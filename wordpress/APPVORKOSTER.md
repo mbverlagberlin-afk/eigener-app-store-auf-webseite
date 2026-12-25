@@ -1,8 +1,7 @@
 # AppVorkoster
 
 WordPress-Erweiterung für die Tester-Anmeldung. Ordner `appvorkoster/` als ZIP hochladen und aktivieren,
-Formular über `[appvorkoster]`. `tester-seite.html` ist der Inhalt der Seite `/app-store/tester/`
-(`LOGO_WEISS` durch die Adresse von `logo-weiss.svg` ersetzen).
+Formular über `[appvorkoster]`. `tester-seite.html` ist der Inhalt der Seite `/app-store/tester/`.
 
 Ablauf im Menü „AppVorkoster“: CSV herunterladen, in der Play Console hochladen, Einladungen senden.
 Die CSV enthält immer alle Tester, weil ein Upload die Liste bei Google ersetzt.
