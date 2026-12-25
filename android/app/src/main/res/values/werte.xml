@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HolDirApps</string>
+    <color name="rot">#D3091C</color>
+    <color name="rot_text">#C20819</color>
+    <color name="gelb">#FFC629</color>
+    <color name="grund">#FFFFFF</color>
+    <color name="flaeche">#F6F2F1</color>
+    <color name="text">#1C1413</color>
+    <color name="leise">#6B5F5D</color>
+    <color name="linie">#E7DFDD</color>
+    <bool name="hell">true</bool>
+    <style name="Thema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/grund</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/rot</item>
+        <item name="android:colorControlHighlight">#22888888</item>
+    </style>
+</resources>

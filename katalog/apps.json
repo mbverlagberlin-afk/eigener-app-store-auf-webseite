@@ -1,0 +1,298 @@
+{
+ "format": 1,
+ "apps": [
+  {
+   "id": "klangblick",
+   "name": "Klangblick",
+   "kurz": "OneBerlinRadio live, Alben und Hörbücher",
+   "kategorie": "Musik & Audio",
+   "suche": "radio radiosender hören offline onestream",
+   "symbol": "img/klangblick-symbol.webp",
+   "paket": "de.onemultimedia.onestream",
+   "signatur": [
+    "b618dacfb43b64c9699ca3724b7385932ecd2ec903ff13000c4a5a0735dea222"
+   ],
+   "minSdk": 26,
+   "version": "2.1.0",
+   "groesse": "",
+   "bewertung": "onestream",
+   "bilder": [
+    {
+     "datei": "img/klangblick-1.webp",
+     "text": "Startseite mit OneBerlinRadio und Alben"
+    },
+    {
+     "datei": "img/klangblick-2.webp",
+     "text": "Player mit Album"
+    },
+    {
+     "datei": "img/klangblick-3.webp",
+     "text": "OneBerlinRadio live mit Sendungen"
+    },
+    {
+     "datei": "img/klangblick-4.webp",
+     "text": "einzelne Titel und Hörbücher"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "Klangblick ist die Hör-App von OneBerlinMedia: OneBerlinRadio live, dazu ausgewählte Alben, einzelne Titel und Hörbücher. Alles kostenlos, ohne Werbung in der App und ohne Anmeldung. Als Zusatz sind zehn weitere Radiosender aus Berlin dabei. Die Wiedergabe läuft im Hintergrund weiter."
+    },
+    {
+     "titel": "Neu in 2.1",
+     "text": "Titel, Alben und Hörbücher herunterladen und ohne Internet hören. Dazu zwei Widgets für den Startbildschirm, eins für den Player und eins für OneBerlinRadio.\n\nKlangblick hieß früher OneStream. Wer OneStream schon hat, bekommt die neue Version als Update."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Datenschutzerklärung Klangblick",
+     "link": "https://oneberlinmedia.de/datenschutz/"
+    }
+   ],
+   "quelle": {
+    "github": "onestream-app1",
+    "datei": "Klangblick.apk"
+   }
+  },
+  {
+   "id": "blitzputz",
+   "name": "Blitzputz",
+   "kurz": "Räumt Fotos, Dateien, SMS und Kalender auf",
+   "kategorie": "Werkzeuge",
+   "suche": "speicher löschen anrufe termine cleaner widget oneclean",
+   "symbol": "img/blitzputz-symbol.webp",
+   "paket": "de.onemultimedia.oneclean",
+   "signatur": [
+    "b618dacfb43b64c9699ca3724b7385932ecd2ec903ff13000c4a5a0735dea222"
+   ],
+   "minSdk": 26,
+   "version": "2.4.0",
+   "groesse": "",
+   "bewertung": "oneclean",
+   "bilder": [
+    {
+     "datei": "img/blitzputz-neu-1.webp",
+     "text": "Startseite mit Speicheranzeige und Kacheln"
+    },
+    {
+     "datei": "img/blitzputz-widgets.webp",
+     "text": "drei Widgets für den Startbildschirm"
+    },
+    {
+     "datei": "img/blitzputz-neu-2.webp",
+     "text": "Ergebnis der Prüfung"
+    },
+    {
+     "datei": "img/blitzputz-neu-3.webp",
+     "text": "Startseite im dunklen Design"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "Blitzputz räumt dein Android-Handy auf. Ein Tipp auf „Jetzt prüfen“ zeigt, wie viel Platz du gewinnst: doppelte Fotos und Dateien, Datenreste, alte APK-Dateien und leere Ordner. Du wählst jede Datei einzeln aus, gelöscht wird erst nach deiner Bestätigung. Nur die Reinigung per Widget löscht nach einmaligem Einverständnis sofort.\n\nDazu findest du große Videos und Fotos, Screenshots, alte Downloads, ungenutzte Apps und doppelte Termine im Kalender. Ab Android 11 leerst du den Zwischenspeicher aller Apps auf einmal.\n\nBlitzputz ist der Nachfolger von OneClean und in 24 Sprachen verfügbar. Eine installierte OneClean-APK wird ersetzt."
+    },
+    {
+     "titel": "Widgets",
+     "text": "Ab Version 2.4 reinigst du mit einem Tipp auf das Widget. Blitzputz löscht dann sofort und ohne Rückfrage doppelte Fotos, Videos und Dateien (ein Exemplar bleibt), Datenreste, Installationsdateien schon installierter Apps, leere Ordner und den Papierkorb der Galerie. Beim ersten Mal erklärt die App, was gelöscht wird, und fragt nach deinem Einverständnis. Ein weiteres Widget öffnet Fotos, SMS, Anrufe und Kalender direkt."
+    },
+    {
+     "titel": "Kalender aufräumen",
+     "text": "Ab Version 2.3 löschst du alle vergangenen Termine auf einmal, auf Wunsch nur die, die älter als 1 Monat, 6 Monate oder 1 Jahr sind. Bei laufenden Serien bleiben die zukünftigen Termine stehen. Ist dein Kalender mit einem Konto verbunden, werden die Termine auch auf deinen anderen Geräten gelöscht."
+    },
+    {
+     "titel": "SMS und Anrufe aufräumen",
+     "text": "Ab Version 2.1 findet Blitzputz auch alte Bestätigungscodes, Nachrichten von Firmen und SMS, die älter als ein Jahr sind. In der Anrufliste entfernst du verpasste, abgelehnte und alte Anrufe. Nichts ist vorausgewählt.\n\nAndroid lässt nur die eingestellte SMS-App Nachrichten löschen. Blitzputz bittet dich deshalb, es kurz als SMS-App auszuwählen, und führt dich danach zurück. Neue SMS werden in dieser Zeit gespeichert, MMS können verloren gehen. Chats (RCS) bleiben unberührt.\n\nMeldet Android eine eingeschränkte Einstellung? Öffne die App-Info von Blitzputz, tippe oben rechts auf ⋮ und lass eingeschränkte Einstellungen zu."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Datenschutzerklärung Blitzputz",
+     "link": "https://oneberlinmedia.de/app-store/oneclean/datenschutz/"
+    }
+   ],
+   "quelle": {
+    "github": "oneclean",
+    "datei": "Blitzputz.apk"
+   }
+  },
+  {
+   "id": "schuldenblick",
+   "name": "Schuldenblick",
+   "kurz": "Rechnungen und Mahnungen im Griff",
+   "kategorie": "Finanzen",
+   "suche": "schulden raten inkasso briefe scannen",
+   "symbol": "img/schuldenblick-neu-symbol.webp",
+   "paket": "de.onemultimedia.schulden",
+   "signatur": [
+    "a0d383cbcdbe4b8c62998e1c2bb887e5410037818d0c081aabd814a71f254d9c"
+   ],
+   "minSdk": 26,
+   "version": "1.8.0",
+   "groesse": "6,1 MB",
+   "bewertung": "schuldenblick",
+   "bilder": [
+    {
+     "datei": "img/schuldenblick-neu-1.webp",
+     "text": "Übersicht aller offenen Schulden"
+    },
+    {
+     "datei": "img/schuldenblick-neu-0.webp",
+     "text": "Startseite mit verborgenen Daten"
+    },
+    {
+     "datei": "img/schuldenblick-neu-2.webp",
+     "text": "Ratenplan einer Schuld"
+    },
+    {
+     "datei": "img/schuldenblick-neu-3.webp",
+     "text": "Raten mit Zinsen und Gebühren berechnen"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "Behalte deine Schulden im Blick: Fotografiere Mahnungen und Rechnungen, und die App liest Gläubiger, Betrag, Datum und Aktenzeichen aus. Du kannst auch alles von Hand eintragen, mit Vorschlägen für Inkassobüros und Firmen. So siehst du, wem du wie viel schuldest und welche Frist als Nächstes kommt.\n\nBeim Öffnen sind Beträge und Namen verborgen. Erst wenn du auf „Daten anzeigen“ tippst, erscheinen sie.\n\nDer Ratenrechner zeigt die Monatsrate für 3 bis 120 Monate, auf Wunsch mit gesetzlichen Verzugszinsen und den üblichen Inkassokosten. Die Beträge sind Richtwerte und ersetzen keine Rechts- oder Schuldnerberatung."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Fotos und Beträge bleiben auf deinem Gerät. Es gibt kein Konto und keine Werbung. Für Updates fragt die App höchstens einmal am Tag bei GitHub nach einer neuen Version. Das kannst du abschalten."
+    }
+   ],
+   "quelle": {
+    "json": "https://mbverlagberlin-afk.github.io/schulden-ueberblick/update/version.json"
+   }
+  },
+  {
+   "id": "zaehlerheld",
+   "name": "Zählerheld",
+   "kurz": "Strom, Heizung und Wasser im Blick",
+   "kategorie": "Werkzeuge",
+   "suche": "energie verbrauch stromzähler gas smart meter tibber",
+   "symbol": "img/zaehlerheld-symbol.webp",
+   "paket": "de.onemultimedia.oneenergie",
+   "signatur": [
+    "eb9cd4c81620dc38881c6f8528e2a7086e4938e22faa35df3a492c6d4412492d"
+   ],
+   "minSdk": 26,
+   "version": "1.3.0",
+   "groesse": "29 MB",
+   "bewertung": "zaehlerheld",
+   "bilder": [
+    {
+     "datei": "img/zaehlerheld-1.webp",
+     "text": "Monatsübersicht für Strom, Heizung und Wasser"
+    },
+    {
+     "datei": "img/zaehlerheld-2.webp",
+     "text": "Stromverbrauch pro Tag im Monat"
+    },
+    {
+     "datei": "img/zaehlerheld-3.webp",
+     "text": "Zählerstand fotografieren oder eintippen"
+    },
+    {
+     "datei": "img/zaehlerheld-4.webp",
+     "text": "Widgets für den Startbildschirm"
+    },
+    {
+     "datei": "img/zaehlerheld-5.webp",
+     "text": "Wochenübersicht im dunklen Design"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "Zählerheld zeigt dir, wie viel Strom, Heizung und Wasser du verbrauchst: pro Tag, Woche, Monat und Jahr, mit Kosten und dem Vergleich zum Zeitraum davor.\n\nEinen smarten Stromzähler verbindest du über Inexogy (früher Discovergy), Tibber, Powerfox oder Home Assistant. Dann holt die App deinen Verbrauch selbst ab. Alle anderen Zähler tippst du ab oder fotografierst sie. Kontrolliere den erkannten Stand vor dem Speichern.\n\nMit vier Widgets siehst du deinen Verbrauch direkt auf dem Startbildschirm. Zählerheld ist eine unabhängige App und kein Angebot der genannten Anbieter."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "OneBerlinMedia bekommt deine Zählerdaten nicht. Sie werden auf deinem Handy gespeichert, deine Zugangsdaten verschlüsselt. Verbindest du einen Anbieter, fragt die App ihn direkt ab. Fotos wertet sie auf dem Handy aus. Die Texterkennung stammt von Google und kann technische Nutzungsdaten an Google senden. Für Updates fragt die App bei GitHub nach einer neuen Version."
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/energieverbrauch-app-fur-smarten-zahler/updates/latest.json"
+   }
+  },
+  {
+   "id": "zechkumpel",
+   "name": "Zechkumpel",
+   "kurz": "Dein Bierdeckel auf dem Handy",
+   "kategorie": "Essen & Trinken",
+   "suche": "kneipe bier getränke rechnung striche trinkgeld gastronomie",
+   "symbol": "img/zechkumpel-symbol.webp",
+   "paket": "de.zechkumpel.app",
+   "signatur": [
+    "ecf4a161046c4c5dbe955722a0d884688e1769f5cabee94472339058673256e7"
+   ],
+   "minSdk": 24,
+   "version": "1.1.0",
+   "groesse": "16 MB",
+   "bewertung": "zechkumpel",
+   "bilder": [
+    {
+     "datei": "img/zechkumpel-1.webp",
+     "text": "Bierdeckel mit Strichen und Summe"
+    },
+    {
+     "datei": "img/zechkumpel-2.webp",
+     "text": "Rechnung mit Trinkgeld und Teilen durch Personen"
+    },
+    {
+     "datei": "img/zechkumpel-3.webp",
+     "text": "Widgets für den Startbildschirm"
+    },
+    {
+     "datei": "img/zechkumpel-4.webp",
+     "text": "dunkle Ansicht für den Abend"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "Trag deine Stammkneipe, dein Lieblingsgetränk und den Preis ein. Bei jeder Bestellung tippst du einmal, und auf dem Deckel erscheint ein Strich. Die Summe siehst du sofort.\n\nMit „Zahlen, bitte“ bekommst du die ganze Rechnung. Du kannst Trinkgeld dazurechnen und den Betrag durch mehrere Personen teilen.\n\nDie App merkt sich deine Kneipen mit ihren Preisen. Auf Wunsch sucht sie Lokale in deiner Nähe."
+    },
+    {
+     "titel": "Widgets",
+     "text": "Drei Widgets stehen zur Auswahl: ein Knopf für dein Lieblingsgetränk, der ganze Bierdeckel oder eine kleine Karte mit mehreren Getränken. So schreibst du an, ohne die App zu öffnen."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Deine Kneipen, Getränke und Rechnungen bleiben auf deinem Gerät. Es gibt kein Konto und keine Werbung. Deinen Standort fragt die App nur ab, wenn du nach Kneipen in der Nähe suchst. Dann geht er, auf etwa zehn Meter gerundet, an den Kartendienst Overpass von OpenStreetMap. Nach Updates sucht die App bei GitHub. Das kannst du abschalten."
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/version.json"
+   }
+  }
+ ],
+ "partner": [
+  {
+   "id": "datapods",
+   "name": "Datapods",
+   "von": "Datapods GmbH",
+   "symbol": "img/datapods-app-icon.webp",
+   "url": "https://oneberlinmedia.de/app-store/#datapods"
+  },
+  {
+   "id": "rabot",
+   "name": "rabot.energy",
+   "von": "RABOT Energy DE GmbH",
+   "symbol": "img/rabot-app-icon.webp",
+   "url": "https://oneberlinmedia.de/app-store/#rabot"
+  },
+  {
+   "id": "revolut",
+   "name": "Revolut",
+   "von": "Revolut Ltd",
+   "symbol": "img/revolut-app-icon.webp",
+   "url": "https://oneberlinmedia.de/app-store/#revolut"
+  },
+  {
+   "id": "woolsocks",
+   "name": "Woolsocks",
+   "von": "Woolsocks AG",
+   "symbol": "img/woolsocks-app-icon.webp",
+   "url": "https://oneberlinmedia.de/app-store/#woolsocks"
+  }
+ ]
+}

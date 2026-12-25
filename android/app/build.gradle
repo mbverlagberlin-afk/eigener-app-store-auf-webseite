@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+// Der Signaturschlüssel liegt nie im Repo. Pfad und Passwort kommen aus der Umgebung:
+// HDA_KEYSTORE=/pfad/holdirapps.p12 HDA_PASSWORT=... gradle assembleRelease
+def schluessel = System.getenv('HDA_KEYSTORE')
+
+android {
+    namespace 'de.onemultimedia.holdirapps'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'de.onemultimedia.holdirapps'
+        minSdk 26
+        targetSdk 36
+        versionCode 10000
+        versionName '1.0.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (schluessel) release {
+            storeFile file(schluessel)
+            storeType 'PKCS12'
+            storePassword System.getenv('HDA_PASSWORT')
+            keyAlias 'holdirapps'
+            keyPassword System.getenv('HDA_PASSWORT')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (schluessel) signingConfig signingConfigs.release
+        }
+    }
+    sourceSets { main { assets.srcDirs += "$buildDir/katalog" } }
+    dependenciesInfo { includeInApk false }
+}
+
+dependencies { testImplementation 'junit:junit:4.13.2' }
+
+// Katalog und App-Symbole liegen der App bei, damit sie auch ohne Internet startet.
+tasks.register('katalog', Copy) {
+    from(rootProject.file('../katalog')) { include 'apps.json' }
+    from(rootProject.file('../img')) { include '*-symbol.webp', '*-app-icon.webp'; into 'img' }
+    into "$buildDir/katalog"
+}
+tasks.named('preBuild') { dependsOn 'katalog' }

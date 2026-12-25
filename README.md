@@ -19,3 +19,16 @@ Zum Ansehen `index.html` im Browser öffnen. Versionen und Downloadzahlen sind f
 
 `node pruefen.js <Bilderordner>` testet die Dateien im echten Seitenrahmen, mit dem Zusatz `live` die veröffentlichte Seite.
 Im Skript kein `&` verwenden, damit WordPress es nicht verändern kann.
+
+## Android-App
+
+`android/` ist die Store-App (Paket `de.onemultimedia.holdirapps`, Java, ohne fremde Bibliotheken, ab Android 8).
+
+- Inhalte kommen aus `katalog/apps.json`. `python3 katalog/bauen.py` erzeugt die Datei aus den Texten in `wordpress/`; dort steht auch, wie eine neue App dazukommt. Nach dem Hochladen sehen alle Nutzer die Änderung, ohne die Store-App zu aktualisieren.
+- Neue Versionen holt die App direkt aus den Quellen der einzelnen Apps (GitHub-Release oder Versionsdatei).
+- Vor jeder Installation werden Prüfsumme (falls angegeben), Paketname und Signatur geprüft.
+- Bauen: `HDA_KEYSTORE=/pfad/holdirapps.p12 HDA_PASSWORT=... gradle -p android assembleRelease`
+
+**Der Signaturschlüssel liegt nicht in diesem Repo.** Ohne ihn sind keine Updates der Store-App möglich.
+
+Neue Version der Store-App: `versionCode` und `versionName` in `android/app/build.gradle` erhöhen, bauen und als GitHub-Release `vX.Y.Z` mit der Datei `HolDirApps.apk` veröffentlichen.
