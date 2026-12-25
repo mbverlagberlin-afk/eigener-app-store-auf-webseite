@@ -1,0 +1,29 @@
+<!-- wp:html -->
+<script>(function(){
+function $(i){return document.getElementById(i)}
+function all(q,r){return [].slice.call((r||document).querySelectorAll(q))}
+function el(t,c,x){var e=document.createElement(t);if(c){e.className=c}if(x!=null){e.textContent=x}return e}
+function json(u){return fetch(u).then(function(r){if(!r.ok){throw 0}return r.json()})}
+var home=$('hd-home'),det=$('hd-detail'),find=$('hd-find'),tiles=all('#hd-list .hd-t'),cat='Alle',title=document.title,cur=null;
+var alias={oneclean:'blitzputz',onestream:'klangblick'},API='/wp-json/oneberlin-apps/v1/',IMG='https://oneberlinmedia.de/wp-content/uploads/2026/12/';
+function filter(){var q=find.value.trim().toLowerCase(),n=0;tiles.forEach(function(t){var c=cat==='Alle'?true:t.dataset.c===cat,ok=c?(t.textContent+' '+t.dataset.s).toLowerCase().indexOf(q)>-1:false;t.hidden=!ok;if(ok){n++}});$('hd-none').hidden=n>0;all('#hd-chips button').forEach(function(b){b.setAttribute('aria-pressed',String(b.textContent===cat))})}
+var cats=['Alle'];tiles.forEach(function(t){if(cats.indexOf(t.dataset.c)<0){cats.push(t.dataset.c)}});
+cats.forEach(function(c){var b=el('button',null,c);b.type='button';b.onclick=function(){cat=c;filter()};$('hd-chips').appendChild(b)});
+find.oninput=function(){cat='Alle';filter()};find.onkeydown=function(e){if(e.key==='Enter'){$('hd-apps').scrollIntoView()}};filter();
+function set(s,k,v){all('[data-f="'+k+'"]',s).forEach(function(e){e.textContent=v})}
+function facts(s){if(s.dataset.gh){json('https://api.github.com/repos/mbverlagberlin-afk/'+s.dataset.gh+'/releases?per_page=100').then(function(j){var n=0,l=null;j.forEach(function(r){if(!r.draft){if(!r.prerelease){l=l||r}}r.assets.forEach(function(a){if(/\.apk$/.test(a.name)){n+=a.download_count}})});if(l){set(s,'Version',l.tag_name.replace(/^v/,''));set(s,'Aktualisiert',new Date(l.published_at).toLocaleDateString('de-DE'))}if(n){set(s,'Downloads',n.toLocaleString('de-DE'))}}).catch(function(){})}
+if(s.dataset.v){json(s.dataset.v).then(function(v){set(s,'Version',v.version||v.tag_name.replace(/^v/,''));if(v.size){set(s,'Größe',(v.size/1048576).toFixed(1).replace('.',',')+' MB')}if(v.assets){var u=v.assets[0].browser_download_url;if(u.indexOf(s.dataset.v.replace('latest.json',''))===0){s.querySelector('.hd-btn').href=u}}}).catch(function(){})}}
+function stars(n){var e=el('div','hd-st');for(var i=1;i<=5;i++){e.appendChild(el(i<=Math.round(n)?'span':'i',null,'★'))}e.setAttribute('role','img');e.setAttribute('aria-label',String(n).replace('.',',')+' von 5 Sternen');return e}
+function reviews(app){var box=$('hd-rev');box.textContent='';json(API+'reviews?app='+app).then(function(d){if(cur!==app){return}box.textContent='';
+if(d.count){box.appendChild(stars(d.avg));box.appendChild(el('p',null,String(d.avg).replace('.',',')+' von 5 · '+d.count+(d.count===1?' Bewertung':' Bewertungen')))}else{box.appendChild(el('p',null,'Noch keine Bewertungen. Schreib die erste.'))}
+d.reviews.forEach(function(r){var x=el('div','hd-r');x.appendChild(el('b',null,r.name));x.appendChild(el('small',null,r.date));x.appendChild(stars(r.stars));if(r.body){x.appendChild(el('p',null,r.body))}box.appendChild(x)});
+var f=el('form'),pick=el('div','hd-pick'),val=0,bs=[];[1,2,3,4,5].forEach(function(k){var b=el('button',null,'★');b.type='button';b.setAttribute('aria-label',k+(k===1?' Stern':' Sterne'));b.onclick=function(){val=k;bs.forEach(function(y,j){y.className=j<k?'on':'';y.setAttribute('aria-pressed',String(j===k-1))})};bs.push(b);pick.appendChild(b)});f.appendChild(pick);
+function fld(t,l,m,c){var e=el(t,c);e.placeholder=l;e.setAttribute('aria-label',l);e.maxLength=m;f.appendChild(e);return e}
+var nm=fld('input','Dein Name (optional)',40),tx=fld('textarea','Deine Bewertung (optional, keine Links)',1200),hp=fld('input','Website',200,'hp');hp.tabIndex=-1;hp.autocomplete='off';hp.setAttribute('aria-hidden','true');
+var sb=el('button','hd-btn','Bewertung absenden'),msg=el('p');sb.type='submit';msg.setAttribute('role','status');f.appendChild(sb);f.appendChild(msg);
+f.onsubmit=function(e){e.preventDefault();if(!val){msg.textContent='Bitte zuerst Sterne auswählen.';return}sb.disabled=true;fetch(API+'review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({app:app,stars:val,name:nm.value,body:tx.value,website:hp.value})}).then(function(r){return r.json().then(function(j){if(r.ok){reviews(app)}else{msg.textContent=j.message||'Das hat nicht geklappt.';sb.disabled=false}})}).catch(function(){msg.textContent='Die Bewertung konnte nicht gesendet werden.';sb.disabled=false})};box.appendChild(f)}).catch(function(){if(cur===app){box.textContent='Bewertungen sind gerade nicht verfügbar.'}})}
+function route(first){var h=location.hash.slice(1),id=alias[h]||h,s=null;all('.hd-d').forEach(function(d){d.hidden=d.id!==id;if(d.id===id){s=d}});home.hidden=!!s;det.hidden=!s;$('hd-help').hidden=s?!s.dataset.r:true;cur=s?s.dataset.r:null;
+if(s){document.title=s.dataset.n+' – HolDirApps';var g=s.querySelector('.hd-shots');if(!g.firstChild){g.dataset.i.split(';').forEach(function(x){var p=x.split('|'),i=el('img');i.src=IMG+p[0];i.alt=s.dataset.n+': '+p[1];g.appendChild(i)});facts(s)}if(cur){reviews(cur)}$('appstore').scrollIntoView();return}
+document.title=title;if(h){var t=$(h);if(t){t.scrollIntoView()}else if(first!==true){$('appstore').scrollIntoView()}}else if(first!==true){$('appstore').scrollIntoView()}}
+window.addEventListener('hashchange',route);route(true)})();</script>
+<!-- /wp:html -->
