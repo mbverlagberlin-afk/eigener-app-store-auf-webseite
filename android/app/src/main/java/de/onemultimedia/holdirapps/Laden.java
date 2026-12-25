@@ -66,8 +66,7 @@ final class Laden {
         selbst.paket = ctx.getPackageName();
         selbst.version = BuildConfig.VERSION_NAME;
         selbst.minSdk = 26;
-        selbst.github = REPO;
-        selbst.datei = "HolDirApps.apk";
+        selbst.json = BASIS + "update/version.json";
         selbst.signatur.addAll(Pruefer.eigene(ctx));
         String s = null;
         try (InputStream in = new FileInputStream(merker())) { s = liesAlles(in); setze(s); }

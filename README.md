@@ -33,4 +33,4 @@ Im Skript kein `&` verwenden, damit WordPress es nicht verändern kann.
 
 **Der Signaturschlüssel liegt nicht in diesem Repo.** Ohne ihn sind keine Updates der Store-App möglich.
 
-Neue Version der Store-App: `versionCode` und `versionName` in `android/app/build.gradle` erhöhen, bauen und als GitHub-Release `vX.Y.Z` mit der Datei `HolDirApps.apk` veröffentlichen.
+Neue Version der Store-App: `versionCode` und `versionName` in `android/app/build.gradle` erhöhen, bauen, `python3 update/bereitstellen.py "Was ist neu"` ausführen und hochladen. Alle Store-Apps holen sich die neue Fassung aus `update/` dann von selbst.
