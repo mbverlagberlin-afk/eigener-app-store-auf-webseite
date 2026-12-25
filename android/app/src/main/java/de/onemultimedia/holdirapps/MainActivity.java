@@ -68,7 +68,11 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         baueLeiste();
         zeige();
         Laden.neueApps();
-        Laden.pruefen(null);
+        Laden.pruefen(() -> Auto.starte(false));
+        if (b == null && !darfMelden() && !Laden.werte().getBoolean("gefragt", false)) {
+            Laden.werte().edit().putBoolean("gefragt", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -120,6 +124,8 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     @Override protected void onPause() { if (sichtbar == this) sichtbar = null; Laden.weg(this); super.onPause(); }
 
+    static boolean offen() { return sichtbar != null; }
+
     /** Zeigt die Installationsfrage von Android, falls eine wartet und der Store sichtbar ist. */
     static boolean frageJetzt() {
         Intent i = Installierer.rueckfrage;
@@ -139,7 +145,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     /** Alles, wovon das Aussehen der Seite abhängt, außer dem Fortschritt in den Knöpfen. */
     private String zustand() {
-        StringBuilder s = new StringBuilder().append(Laden.prueft).append(Laden.offline);
+        StringBuilder s = new StringBuilder().append(Laden.fassung).append(Laden.prueft).append(Laden.offline);
         for (App a : Laden.alle()) s.append(a.id).append(a.aktuelle()).append(a.installiert).append(a.fehler).append(a.laeuft());
         return s.toString();
     }
@@ -303,6 +309,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             h.setPadding(rand, 0, rand - ui.dp(8), 0);
             h.setClipToPadding(false);
             ((LinearLayout) liste.getParent()).setClipToPadding(false);
+            ((LinearLayout) liste.getParent()).setClipChildren(false);
             liste.setClipChildren(false);
             liste.addView(h, p);
         }
@@ -333,6 +340,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             b.setScaleType(ImageView.ScaleType.FIT_XY);
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ui.dp(124), ui.dp(268), Gravity.END | Gravity.TOP);
             p.topMargin = ui.dp(22);
+            p.bottomMargin = -ui.dp(76); // das Bild läuft unten aus dem Feld
             p.rightMargin = ui.dp(18);
             f.addView(b, p);
         }
@@ -565,7 +573,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         s.addView(t, ui.voll(4));
         long g = Laden.werte().getLong("geprueft", 0);
         String wann = Laden.prueft ? "Suche nach Updates …" : Laden.offline ? "Keine Verbindung" : g == 0 ? "Noch nicht geprüft"
-                : "Zuletzt geprüft: " + android.text.format.DateUtils.formatDateTime(this, g, android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_TIME);
+                : "Zuletzt geprüft: " + new java.text.SimpleDateFormat("d. MMMM, HH:mm 'Uhr'", java.util.Locale.GERMAN).format(new java.util.Date(g));
         s.addView(ui.text(wann, 14, 400, R.color.leise), ui.voll(6));
 
         List<App> u = Laden.updates();
@@ -595,20 +603,15 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         neu.setOnClickListener(v -> Laden.pruefen(null));
         s.addView(neu, ui.voll(8));
 
-        LinearLayout sch = ui.zeile();
+        LinearLayout sch = ui.spalte();
         sch.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 20));
-        sch.setPadding(ui.dp(16), ui.dp(14), ui.dp(12), ui.dp(14));
-        LinearLayout x = ui.spalte();
-        x.addView(ui.text("Bescheid geben", 16, 700, R.color.text), ui.voll(0));
-        x.addView(ui.text("Einmal am Tag nach neuen Apps und Updates schauen", 14, 400, R.color.leise), ui.voll(3));
-        sch.addView(x, ui.rest());
-        Switch w = new Switch(this);
-        w.setChecked(Laden.werte().getBoolean("melden", false) && darfMelden());
-        w.setContentDescription("Bescheid geben");
-        w.setMinHeight(ui.dp(48));
-        w.setMinWidth(ui.dp(56));
-        w.setOnCheckedChangeListener((v, an) -> melden(an));
-        sch.addView(w, ui.eng());
+        sch.setPadding(ui.dp(16), ui.dp(6), ui.dp(12), ui.dp(6));
+        sch.addView(schalter("Automatisch aktualisieren", Build.VERSION.SDK_INT >= 31
+                        ? "HolDirApps und alle Apps, die du hier geholt hast. Große Downloads nur im WLAN."
+                        : "Sucht von selbst nach Updates. Dein Android fragt vor jeder Installation nach.",
+                Auto.an(), an -> { Laden.werte().edit().putBoolean("auto", an).apply(); PruefDienst.plane(this); if (an) Auto.starte(false); }));
+        sch.addView(schalter("Bescheid geben", "Bei neuen Apps und Updates, die du bestätigen musst.",
+                Laden.werte().getBoolean("melden", true) && darfMelden(), this::melden));
         s.addView(sch, ui.voll(16));
 
         boolean kopf = false;
@@ -621,6 +624,23 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             z.addView(new AppKnopf(this, a, false, this::tippe), p);
             s.addView(z, ui.voll(4));
         }
+    }
+
+    private View schalter(String titel, String text, boolean an, java.util.function.Consumer<Boolean> tun) {
+        LinearLayout z = ui.zeile();
+        z.setPadding(0, ui.dp(10), 0, ui.dp(10));
+        LinearLayout x = ui.spalte();
+        x.addView(ui.text(titel, 16, 700, R.color.text), ui.voll(0));
+        x.addView(ui.text(text, 14, 400, R.color.leise), ui.voll(3));
+        z.addView(x, ui.rest());
+        Switch w = new Switch(this);
+        w.setChecked(an);
+        w.setContentDescription(titel);
+        w.setMinHeight(ui.dp(48));
+        w.setMinWidth(ui.dp(56));
+        w.setOnCheckedChangeListener((v, neu) -> tun.accept(neu));
+        z.addView(w, ui.eng());
+        return z;
     }
 
     private TextView knopf(String s) {
@@ -637,10 +657,11 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     private void melden(boolean an) {
         if (an && !darfMelden()) { requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1); return; }
         Laden.werte().edit().putBoolean("melden", an).apply();
-        PruefDienst.schalte(this, an);
+        PruefDienst.plane(this);
     }
 
     @Override public void onRequestPermissionsResult(int nr, String[] p, int[] r) {
+        if (nr == 2) return;
         if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) melden(true);
         else new AlertDialog.Builder(this).setTitle("Benachrichtigungen sind aus").setMessage("Erlaube sie in den Einstellungen, dann meldet dir HolDirApps neue Apps und Updates.")
                 .setPositiveButton("Einstellungen", (d, w) -> starte(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())))
@@ -684,7 +705,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     private void erlaubt(App a, List<App> l) {
         if (getPackageManager().canRequestPackageInstalls()) { Installierer.hole(a != null ? Collections.singletonList(a) : l); return; }
         new AlertDialog.Builder(this).setTitle("Einmal erlauben")
-                .setMessage("Damit HolDirApps Apps installieren kann, schaltest du auf der nächsten Seite „Dieser Quelle vertrauen“ ein und gehst dann zurück. Das ist nur einmal nötig.")
+                .setMessage("Damit HolDirApps Apps installieren kann, schaltest du auf der nächsten Seite den Schalter ein und gehst dann zurück. Das ist nur einmal nötig.")
                 .setPositiveButton("Weiter", (d, w) -> {
                     nachErlaubnis = a;
                     alleNachErlaubnis = l;

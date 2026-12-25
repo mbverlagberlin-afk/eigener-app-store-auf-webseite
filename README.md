@@ -27,6 +27,8 @@ Im Skript kein `&` verwenden, damit WordPress es nicht verändern kann.
 - Inhalte kommen aus `katalog/apps.json`. `python3 katalog/bauen.py` erzeugt die Datei aus den Texten in `wordpress/`; dort steht auch, wie eine neue App dazukommt. Nach dem Hochladen sehen alle Nutzer die Änderung, ohne die Store-App zu aktualisieren.
 - Neue Versionen holt die App direkt aus den Quellen der einzelnen Apps (GitHub-Release oder Versionsdatei).
 - Vor jeder Installation werden Prüfsumme (falls angegeben), Paketname und Signatur geprüft.
+- **Automatische Updates sind an.** Zweimal am Tag prüft der Store sich selbst und alle Apps. Ab Android 12 spielt er Updates
+  still ein (sich selbst und alles, was er installiert hat; Apps nur im WLAN). Sonst meldet er sie zum Bestätigen.
 - Bauen: `HDA_KEYSTORE=/pfad/holdirapps.p12 HDA_PASSWORT=... gradle -p android assembleRelease`
 
 **Der Signaturschlüssel liegt nicht in diesem Repo.** Ohne ihn sind keine Updates der Store-App möglich.

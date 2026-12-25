@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
+import android.util.Log;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -44,8 +45,17 @@ final class Installierer {
             try {
                 a.fortschritt = 0;
                 Laden.melde(true);
-                Laden.quelle(a);
-                Netz.lade(a.url, f, p -> { a.fortschritt = p; Laden.melde(true); });
+                for (int versuch = 1; ; versuch++) {
+                    try {
+                        Laden.quelle(a);
+                        Netz.lade(a.url, f, p -> { a.fortschritt = p; Laden.melde(true); });
+                        break;
+                    } catch (IOException e) {
+                        Log.w("HolDirApps", a.id + ", Versuch " + versuch, e);
+                        if (versuch == 3) throw e;
+                        Thread.sleep(2000L * versuch);
+                    }
+                }
                 a.fortschritt = App.INSTALLIERT_GERADE;
                 Laden.melde(true);
                 Pruefer.pruefe(Laden.ctx, a, f);

@@ -49,6 +49,9 @@ final class Laden {
     /** Der Store selbst, damit er sich genauso aktualisiert wie alle anderen Apps. */
     static App selbst;
     static volatile boolean prueft, offline;
+    /** Zählt mit jedem neuen Katalog hoch, damit die Oberfläche ihn übernimmt. */
+    static volatile int fassung;
+    private static String gesetzt;
 
     private Laden() {}
 
@@ -86,7 +89,8 @@ final class Laden {
         return new String(b.toByteArray(), StandardCharsets.UTF_8);
     }
 
-    private static void setze(String s) throws JSONException {
+    private static synchronized void setze(String s) throws JSONException {
+        if (s.equals(gesetzt)) return;
         JSONObject o = new JSONObject(s);
         List<App> neu = new ArrayList<>();
         JSONArray l = o.getJSONArray("apps");
@@ -114,6 +118,8 @@ final class Laden {
         }
         apps = neu;
         partner = pl;
+        gesetzt = s;
+        fassung++;
     }
 
     static App finde(String id) {
@@ -173,10 +179,11 @@ final class Laden {
     static void quelle(App a) throws IOException, JSONException {
         if (a.github != null) {
             String repo = "https://github.com/mbverlagberlin-afk/" + a.github + "/releases/";
-            String z = Netz.ziel(repo + "latest");
-            int i = z.indexOf("/releases/tag/");
-            if (i < 0) throw new IOException("Noch keine Veröffentlichung");
-            String marke = z.substring(i + 14);
+            // Leitet auf .../download/<Marke>/<Datei> weiter, ganz ohne Abfragelimit
+            String z = Netz.ziel(repo + "latest/download/" + a.datei);
+            int i = z.indexOf("/releases/download/"), j = z.lastIndexOf('/');
+            if (i < 0 || j <= i + 19) throw new IOException("Noch keine Veröffentlichung");
+            String marke = z.substring(i + 19, j);
             a.url = repo + "download/" + marke + "/" + a.datei;
             a.sha256 = null;
             a.neu = Version.ohneV(marke);

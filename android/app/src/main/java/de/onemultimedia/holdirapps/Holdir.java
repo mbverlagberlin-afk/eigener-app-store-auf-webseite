@@ -6,5 +6,6 @@ public final class Holdir extends Application {
     @Override public void onCreate() {
         super.onCreate();
         Laden.start(this);
+        PruefDienst.plane(this);
     }
 }

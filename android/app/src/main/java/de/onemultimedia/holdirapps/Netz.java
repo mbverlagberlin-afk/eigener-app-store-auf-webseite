@@ -25,16 +25,24 @@ final class Netz {
         return c;
     }
 
-    private static void pruefe(HttpURLConnection c) throws IOException {
-        int s = c.getResponseCode();
-        if (s != 200) throw new IOException("Antwort " + s);
-        if (!"https".equals(c.getURL().getProtocol())) throw new IOException("Nur https erlaubt");
+    /** Öffnet die Adresse und folgt Weiterleitungen, solange jede Station verschlüsselt ist. */
+    private static HttpURLConnection hole(String url) throws IOException {
+        for (int i = 0; i < 6; i++) {
+            HttpURLConnection c = auf(url);
+            c.setInstanceFollowRedirects(false);
+            int s = c.getResponseCode();
+            if (s == 200) return c;
+            String l = c.getHeaderField("Location"), wo = c.getURL().getHost(), wer = c.getHeaderField("Server");
+            c.disconnect();
+            if (s < 300 || s > 399 || l == null) throw new IOException("Antwort " + s + " von " + wo + " (" + wer + ")");
+            url = new URL(new URL(url), l).toString();
+        }
+        throw new IOException("Zu viele Weiterleitungen");
     }
 
     static String text(String url) throws IOException {
-        HttpURLConnection c = auf(url);
+        HttpURLConnection c = hole(url);
         try {
-            pruefe(c);
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             try (InputStream in = c.getInputStream()) { kopiere(in, b, 4 << 20); }
             return new String(b.toByteArray(), StandardCharsets.UTF_8);
@@ -55,10 +63,9 @@ final class Netz {
     }
 
     static void lade(String url, File ziel, Stand stand) throws IOException {
-        HttpURLConnection c = auf(url);
+        HttpURLConnection c = hole(url);
         File teil = new File(ziel.getPath() + ".teil");
         try {
-            pruefe(c);
             long ganz = c.getContentLengthLong(), da = 0;
             int zuletzt = -1;
             try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(teil)) {
