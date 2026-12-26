@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirImmo
  * Description: Aussehen und Name der Immobilienbörse HolDirImmo (/immobilien/), einfache Registrierung für Anbieter, Ansicht für die Android-App. Ergänzt „OneBerlin Immobilien“, das Objekte, Tarife und Konten verwaltet.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDI_VERSION = '1.0.1';
+const HDI_VERSION = '1.0.2';
 
 /** Pfad der aufgerufenen Seite, ohne Fragezeichen-Teil. */
 function hdi_pfad() {
@@ -33,7 +33,7 @@ add_action( 'wp_enqueue_scripts', function () {
 add_action( 'wp_head', function () {
 	?>
 <script>if(/HolDirImmoApp/.test(navigator.userAgent))document.documentElement.classList.add('hdi-app');if(/[?&](angebot|art|ort|preis_max|zimmer_min|flaeche_min|sort)=[^&]/.test(location.search))document.documentElement.classList.add('hdi-suche');</script>
-<style>.hdi-app header.wp-block-template-part,.hdi-app footer.wp-block-template-part,.hdi-app .hdi-bar,.hdi-app .hdi-nur-web,.hdi-app .woocommerce-store-notice,.hdi-app .wordads-tag,.hdi-app .oneradio-bar,.hdi-app #oneradio-bar{display:none!important}.hdi-app body{padding-bottom:0!important}</style>
+<style>.hdi-app header.wp-block-template-part,.hdi-app footer.wp-block-template-part,.hdi-app .hdi-bar,.hdi-app .hdi-nur-web,.hdi-app .woocommerce-store-notice,.hdi-app .wordads-tag,.hdi-app .onx-slot,.hdi-app .onx-overlay,.hdi-app .oneradio-bar,.hdi-app #oneradio-bar{display:none!important}.hdi-app body{padding-bottom:0!important}</style>
 	<?php
 }, 1 );
 
