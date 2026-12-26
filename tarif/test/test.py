@@ -38,7 +38,7 @@ def bild(n): (B / f'{API}-{n}.png').write_bytes(adb('exec-out', 'screencap', '-p
 def pruefe(name, ok):
     print('ok   ' if ok else 'FEHLER', name, flush=True)
     if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:25])
-def nummer(): return re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P))[1]
+def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]  # beim Einspielen kurz leer
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 
 apk = (H / 'apk/2.apk').read_bytes()
