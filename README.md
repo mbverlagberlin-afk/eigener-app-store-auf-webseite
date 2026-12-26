@@ -10,7 +10,7 @@ Zum Ansehen `index.html` im Browser öffnen. Versionen und Downloadzahlen sind f
 
 ## Live-Seite
 
-`wordpress/` enthält den Inhalt von https://oneberlinmedia.de/app-store/ (WordPress-Seite 221054, drei HTML-Blöcke):
+`wordpress/` enthält den Inhalt von https://oneberlinmedia.de/app-store/ (WordPress-Seite 221054, HTML-Blöcke):
 
 - `1-start.html`: Gestaltung und Startseite
 - `2-details.html`: Detailseiten der Apps
