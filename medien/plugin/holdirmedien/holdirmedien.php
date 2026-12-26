@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirMedien
  * Description: Bücher, Musik und Film auf einer gemeinsamen Seite (/medien/). Führt OneBerlin Verlag, OneBerlin Records und OneBerlin Pictures zusammen. Neue Filme mit Starttermin werden im Menü „Filme“ eingetragen. Shortcode: [holdirmedien] oder [holdirmedien bereich="buecher|musik|film"].
- * Version: 1.0.3
+ * Version: 1.0.4
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDM_VERSION = '1.0.3';
+const HDM_VERSION = '1.0.4';
 
 function hdm_bereiche() { return array( 'buecher' => 'Bücher', 'musik' => 'Musik', 'film' => 'Film' ); }
 function hdm_pfad() {
@@ -298,6 +298,6 @@ add_action( 'rest_api_init', function () {
 add_action( 'wp_head', function () {
 	?>
 <script>if(/HolDirMedienApp/.test(navigator.userAgent))document.documentElement.classList.add('hdm-in-app')</script>
-<style>.hdm-in-app header.wp-block-template-part,.hdm-in-app footer.wp-block-template-part,.hdm-in-app .hdm-nur-web,.hdm-in-app .hdm-bar,.hdm-in-app .woocommerce-store-notice,.hdm-in-app .wordads-tag,.hdm-in-app .oneradio-bar,.hdm-in-app #oneradio-bar{display:none!important}.hdm-in-app body{padding-bottom:0!important}</style>
+<style>.hdm-in-app header.wp-block-template-part,.hdm-in-app footer.wp-block-template-part,.hdm-in-app .hdm-nur-web,.hdm-in-app .hdm-bar,.hdm-in-app .woocommerce-store-notice,.hdm-in-app .wordads-tag,.hdm-in-app .onx-slot,.hdm-in-app .onx-overlay,.hdm-in-app .oneradio-bar,.hdm-in-app #oneradio-bar{display:none!important}.hdm-in-app body{padding-bottom:0!important}</style>
 	<?php
 }, 1 );
