@@ -17,7 +17,7 @@ def knoten():
     return []
 def texte(): return [t for n in knoten() for t in (n['text'], n['content-desc']) if t]
 def finde(t):
-    for n in knoten():
+    for n in reversed(knoten()):  # die Leiste unten steht am Ende
         if t in (n['text'], n['content-desc']):
             a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); return (a + c) // 2, (b + d) // 2
 def tippe(t, sek=30):
@@ -47,6 +47,10 @@ srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 adb('logcat', '-c'); print(adb('install', str(H / 'apk/1.apk')).strip())
 sh('settings put secure show_ime_with_hard_keyboard 0')
+for _ in range(8):  # erst wenn das Testgerät fertig hochgefahren und im Internet ist
+    if sh('getprop sys.boot_completed').strip() == '1' and 'bytes from' in sh('ping -c 1 -W 3 oneberlinmedia.de') + sh('ping -c 1 -W 3 github.com'): break
+    time.sleep(3)
+time.sleep(20)
 
 start(); pruefe('Startseite', warte('Finde dein neues Zuhause', 90)); time.sleep(6); bild('start')
 pruefe('Kopf der Webseite ist ausgeblendet', not any('OneNews' == t for t in texte()))
@@ -85,8 +89,10 @@ pruefe('Update durch Tippen', nummer() == '2')
 # Update ganz von selbst, ab Android 12
 if API >= 31:
     adb('uninstall', P); adb('install', str(H / 'apk/1.apk')); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
+    time.sleep(25)  # Android erlaubt stille Updates derselben App nur alle 30 Sekunden
     start(); time.sleep(12); sh('input keyevent 3'); time.sleep(3); print(sh(f'cmd jobscheduler run -f {P} 7').strip())
-    for _ in range(30):
+    for i in range(45):
+        if i == 20: sh(f'cmd jobscheduler run -f {P} 7')  # Android bremst stille Updates kurz nach dem Installieren
         if nummer() == '2': break
         time.sleep(2)
     pruefe('Update ohne Nachfrage', nummer() == '2')
