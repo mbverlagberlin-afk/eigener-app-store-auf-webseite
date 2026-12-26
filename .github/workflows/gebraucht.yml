@@ -3,6 +3,7 @@ on:
   push:
     paths: ['gebraucht/android/**', 'gebraucht/test/**', '.github/workflows/gebraucht.yml']
   workflow_dispatch:
+permissions: { contents: write }
 jobs:
   testen:
     runs-on: ubuntu-latest
@@ -37,3 +38,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'bilder-${{ matrix.api }}', path: gebraucht/test/bilder }
+      - name: Bilder zum Ansehen ablegen
+        if: always()
+        run: |
+          mkdir /tmp/b && cp gebraucht/test/bilder/* /tmp/b/ && cd /tmp/b && git init -q -b "testbilder-${{ matrix.api }}"
+          git add . && git -c user.name=test -c user.email=test@example.invalid commit -qm "Testbilder"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

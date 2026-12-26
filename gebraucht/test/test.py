@@ -66,7 +66,9 @@ w.close(); start()
 
 for name, seite in (('Verkaufen', 'Anmelden oder Konto erstellen'), ('Meine', 'Anmelden')):
     tippe(name); pruefe(name, warte(seite)); time.sleep(2); bild(name.lower())
-tippe('Anmelden'); pruefe('Anmeldeseite', warte('Registrieren')); time.sleep(3); bild('konto')
+tippe('Anmelden'); time.sleep(4); w2 = texte()
+if not any('Registrieren' in t for t in w2): sh('input swipe 500 1500 500 900 300'); time.sleep(2); tippe('Anmelden')
+pruefe('Anmeldeseite', warte('Registrieren')); time.sleep(3); bild('konto')
 l = texte(); pruefe('Registrierung ohne Firma und Funktion', not any('Firma' in t or 'Funktion' in t for t in l))
 tippe('Mehr'); pruefe('Mehr', warte('Regeln und Sicherheitstipps')); bild('mehr')
 
@@ -94,4 +96,15 @@ sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); sh(f'am force-sto
 pruefe('Hinweis ohne Internet', warte('Keine Verbindung', 60)); bild('offline')
 abst = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in abst)
 if P in abst: print(abst[-3000:])
+
+# Die echte, unterschriebene App: Start und Bilder für den Store
+sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P); print(adb('install', str(H / '../update/HolDirGebraucht.apk')).strip())
+sh('settings put global sysui_demo_allowed 1')
+for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
+    sh('am broadcast -a com.android.systemui.demo -e command ' + d)
+start(); pruefe('Echte App startet', warte('Suchen', 60)); time.sleep(8); bild('store1')
+sh('input swipe 500 1700 500 700 400'); time.sleep(3); bild('store2')
+for i, n in ((3, 'Verkaufen'), (4, 'Meine')): tippe(n); time.sleep(10); bild('store%d' % i)
+tippe('Mehr'); tippe('So verkaufst du'); time.sleep(9); bild('store5')
+tippe('Mehr'); pruefe('Echte App ist aktuell', warte('neueste Version', 20)); bild('store6')
 sys.exit(1 if fehler else 0)
