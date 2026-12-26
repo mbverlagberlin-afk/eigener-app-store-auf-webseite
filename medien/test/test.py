@@ -96,6 +96,7 @@ if API >= 31:
 sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); sh(f'am force-stop {P}'); start()
 pruefe('Hinweis ohne Internet', warte('Keine Verbindung', 60)); bild('offline')
 abst = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in abst)
+(B / f'{API}-absturz.txt').write_text(abst)
 if P in abst: print(abst[-3000:])
 
 # Die echte, unterschriebene App: Start und Bilder für den Store
