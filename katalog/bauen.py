@@ -31,6 +31,8 @@ APPS = {
                          json=RAW + 'eigener-app-store-auf-webseite/main/medien/update/version.json'),
     'holdirshop': dict(paket='de.onemultimedia.holdirshop', sig='c7754bdca953ef9e5240353d15d2330f2e1b8a45c63f6ad257f1e578ce9df41d', sdk=26,
                        json=RAW + 'eigener-app-store-auf-webseite/main/shop/update/version.json'),
+    'holdirtarif': dict(paket='de.onemultimedia.holdirtarif', sig='c7754bdca953ef9e5240353d15d2330f2e1b8a45c63f6ad257f1e578ce9df41d', sdk=26,
+                       json=RAW + 'eigener-app-store-auf-webseite/main/tarif/update/version.json'),
 }
 
 def lies(n): return open(os.path.join(W, 'wordpress', n), encoding='utf-8').read()

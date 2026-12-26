@@ -47,6 +47,7 @@ srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 adb('logcat', '-c'); print(adb('install', str(H / 'apk/1.apk')).strip())
 sh('settings put secure show_ime_with_hard_keyboard 0')
+sh('settings put global hide_error_dialogs 1')  # Meldungen fremder Apps verdecken sonst alles; eigene Abstürze stehen im Protokoll
 
 start(); pruefe('Update wird gemeldet', warte('9.9.9')); time.sleep(25); bild('shop')
 import urllib.request
