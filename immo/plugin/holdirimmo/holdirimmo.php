@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirImmo
  * Description: Aussehen und Name der Immobilienbörse HolDirImmo (/immobilien/), einfache Registrierung für Anbieter, Ansicht für die Android-App. Ergänzt „OneBerlin Immobilien“, das Objekte, Tarife und Konten verwaltet.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDI_VERSION = '1.0.0';
+const HDI_VERSION = '1.0.1';
 
 /** Pfad der aufgerufenen Seite, ohne Fragezeichen-Teil. */
 function hdi_pfad() {

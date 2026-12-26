@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirGebraucht
  * Description: Aussehen und Name des Marktplatzes HolDirGebraucht (/markt/), einfache Registrierung für Käufer und Verkäufer, Ansicht für die Android-App. Ergänzt „OneBerlin Markt“, das Anzeigen und Konten verwaltet.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDG_VERSION = '1.0.1';
+const HDG_VERSION = '1.0.2';
 
 /** Pfad der aufgerufenen Seite, ohne Fragezeichen-Teil. */
 function hdg_pfad() {

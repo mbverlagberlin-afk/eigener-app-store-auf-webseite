@@ -2,10 +2,10 @@
 .hdg{position:relative;margin-top:0!important;width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);background:#fff;color:#1c1413;font:16px/1.55 Inter,system-ui,sans-serif}
 .hdg *{box-sizing:border-box;min-width:0}.hdg img{max-width:100%;height:auto;display:block}
 .hdg h1,.hdg h2,.hdg h3,.hdg p{margin:0;padding:0;border:0;background:none;color:inherit;font-family:inherit;text-transform:none;text-align:left}.hdg a{color:#b80617}
-.hdg h1{font-size:clamp(34px,4.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.035em}
+.hdg h1{font-size:36px;font-size:clamp(34px,4.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.035em}
 .hdg h2{font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.025em}.hdg h3{font-size:19px;line-height:1.25;font-weight:700}
 .hdg :focus-visible,.obm :focus-visible{outline:3px solid #ffc629;outline-offset:3px}
-.hdg-w{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}.hdg-s{padding:clamp(32px,4vw,56px) 0}
+.hdg-w{max-width:1240px;margin:0 auto;padding:0 16px;padding:0 max(4vw,16px)}.hdg-s{padding:36px 0;padding:clamp(32px,4vw,56px) 0}
 .hdg-bar .hdg-w{display:flex;align-items:center;flex-wrap:wrap;gap:4px 24px;padding-top:12px;padding-bottom:12px}.hdg-bar .hdg-logo img{width:236px}
 .hdg-bar nav{margin-left:auto;display:flex;flex-wrap:wrap}.hdg-bar nav a{color:#1c1413;text-decoration:none;padding:10px 12px;font-weight:500}.hdg-bar nav a:hover,.hdg-bar nav a[aria-current]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .hdg-hero{background:#d3091c;color:#fff;overflow:hidden}.hdg-hero .hdg-w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:32px;align-items:center;min-height:460px}
@@ -15,10 +15,10 @@
 .hdg .hdg-btn.rot{background:#d3091c;color:#fff}.hdg .hdg-btn.rot:hover{background:#b00516}.hdg .hdg-btn.dunkel{background:#1c1413;color:#fff}.hdg .hdg-btn.dunkel:hover{background:#3a2c2a}
 .hdg-hero .hdg-btn{margin-top:14px}.hdg .hdg-find .hdg-btn{margin:0}.hdg .hdg-hero a.frei{color:#fff;margin-left:18px;font-weight:500}
 .hdg-tel{width:290px;justify-self:center;align-self:end;background:#fff;border:8px solid #1c1413;border-bottom:0;border-radius:36px 36px 0 0;overflow:hidden;height:410px;margin-top:40px}.hdg-tel img{width:100%}
-.hdg-klein .hdg-w{display:block;min-height:0;padding-top:44px;padding-bottom:44px}.hdg-klein h1{font-size:clamp(30px,3.6vw,44px)}.hdg-klein p{margin-bottom:0;max-width:60ch}
+.hdg-klein .hdg-w{display:block;min-height:0;padding-top:44px;padding-bottom:44px}.hdg-klein h1{font-size:32px;font-size:clamp(30px,3.6vw,44px)}.hdg-klein p{margin-bottom:0;max-width:60ch}
 .hdg-kat{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:12px;margin-top:22px}.hdg .hdg-kat a{border:1px solid #e6dbd8;border-radius:20px;padding:16px;font-weight:700;font-size:15px;color:#1c1413;text-decoration:none;line-height:1.3}.hdg .hdg-kat a:hover{border-color:#d3091c;background:#fdf6f5}.hdg-kat svg{width:32px;height:32px;color:#d3091c;display:block;margin-bottom:12px}
 .hdg-app-band{background:#ffc629;scroll-margin-top:90px}.hdg-app-band .hdg-w{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:40px;align-items:center}.hdg-app-band .t{padding:48px 0}.hdg-app-band p{margin-top:12px;max-width:56ch}.hdg-app-band ul{padding-left:20px;margin:14px 0 22px}.hdg-app-band small{display:block;margin-top:10px;font-size:14px}.hdg-app-band .hdg-tel{width:260px;height:330px}
-.hdg-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:28px;margin-top:20px}.hdg-3 p{color:#665855;margin-top:4px}
+.hdg-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:28px;margin-top:20px}.hdg-3 p{color:#665855;margin-top:4px}
 .hdg-preis{border:1px solid #e6dbd8;border-radius:20px;padding:22px}.hdg-preis b{display:block;font-size:34px;letter-spacing:-.03em;margin:6px 0 2px}.hdg-preis.top{border:2px solid #ffc629}
 .hdg-text{max-width:70ch}.hdg-text h2{margin:34px 0 10px;font-size:24px}.hdg-text h2:first-child{margin-top:0}.hdg-text ul{margin:0;padding-left:22px}.hdg-text li{margin-bottom:6px}
 
@@ -27,7 +27,7 @@
 html:not(.hdg-suche) .obm-markt .obm-chips{display:none}
 
 /* Bereiche von OneBerlin Markt: Liste, Anzeige, Formular, Konto */
-.obm{--navy:#1c1413;--gold:#ffc629;--grau:#665855;--hell:#f7f1ef;--rand:#e6dbd8;max-width:1240px;padding:clamp(24px,3vw,40px) max(4vw,16px) 56px;color:#1c1413;font-family:Inter,system-ui,sans-serif}
+.obm{--navy:#1c1413;--gold:#ffc629;--grau:#665855;--hell:#f7f1ef;--rand:#e6dbd8;max-width:1240px;padding:24px 16px 56px;padding:clamp(24px,3vw,40px) max(4vw,16px) 56px;color:#1c1413;font-family:Inter,system-ui,sans-serif}
 .obm a{color:#b80617}.obm h1.obm-titel,.obm h2.obm-titel{font-size:28px;font-weight:800;letter-spacing:-.025em;color:#1c1413;border:0;padding:0}
 .obm-markt .obm-kopf{display:none}
 .obm .obm-btn{border-radius:14px;border:1px solid #1c1413;background:#fff;color:#1c1413!important;padding:14px 22px;font-family:inherit}.obm .obm-btn:hover{background:#1c1413;color:#fff!important}

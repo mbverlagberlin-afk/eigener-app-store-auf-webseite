@@ -106,5 +106,7 @@ start(); pruefe('Echte App startet', warte('Finde dein neues Zuhause', 60)); tim
 sh('input swipe 500 1700 500 1000 600'); time.sleep(3); bild('store2')
 for i, n in ((3, 'Einstellen'), (4, 'Meine')): tippe(n); time.sleep(10); bild('store%d' % i)
 tippe('Mehr'); tippe('Tarife und Preise'); time.sleep(9); bild('store5')
-tippe('Mehr'); pruefe('Echte App ist aktuell', warte('neueste Version', 20)); bild('store6')
+tippe('Mehr'); time.sleep(3)
+if finde('Nach Updates suchen'): tippe('Nach Updates suchen')
+pruefe('Echte App ist aktuell', warte('neueste Version', 30)); bild('store6')
 sys.exit(1 if fehler else 0)
