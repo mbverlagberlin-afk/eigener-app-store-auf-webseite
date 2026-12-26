@@ -48,7 +48,9 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 adb('logcat', '-c'); print(adb('install', str(H / 'apk/1.apk')).strip())
 sh('settings put secure show_ime_with_hard_keyboard 0')
 
-start(); pruefe('Startseite', warte('Film aus Berlin', 90)); time.sleep(6); bild('start')
+start()
+if not warte('Film aus Berlin', 60): time.sleep(60); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
+pruefe('Startseite', warte('Film aus Berlin', 60)); time.sleep(6); bild('start')
 pruefe('Kopf der Webseite ist ausgeblendet', not any('Telekom Shop' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 

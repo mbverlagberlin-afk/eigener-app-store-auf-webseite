@@ -4,7 +4,7 @@ plugins { id 'com.android.application' }
 def schluessel = System.getenv('HDA_KEYSTORE')
 // Nur für Tests: andere Adressen und Version (-Pseite=... -Pupdate=http://10.0.2.2:8000/version.json -Pnummer=1)
 def testUpdate = findProperty('update')
-def version = '1.0.2'
+def version = '1.0.3'
 
 android {
     namespace 'de.onemultimedia.holdirmedien'
@@ -13,7 +13,7 @@ android {
         applicationId 'de.onemultimedia.holdirmedien'
         minSdk 26
         targetSdk 36
-        versionCode((findProperty('nummer') ?: 10002) as int)
+        versionCode((findProperty('nummer') ?: 10003) as int)
         versionName version
         buildConfigField 'String', 'UPDATE', "\"${testUpdate ?: 'https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/medien/update/version.json'}\""
         buildConfigField 'String', 'NEUES', "\"${testUpdate ? testUpdate.replace('version.json', 'neu.json') : 'https://oneberlinmedia.de/wp-json/holdirmedien/v1/neu'}\""

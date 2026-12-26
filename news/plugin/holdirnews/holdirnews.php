@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirNews
  * Description: Die Online-Zeitung HolDirNews (/news/): führt Blogbeiträge, OneNews-Meldungen und Magazinseiten auf einer Titelseite mit Rubriken, Suche und Live-Bereich zusammen. Shortcodes: [holdirnews], [holdirnews_kopf], [holdirnews_rubrik], [holdirnews_vorspann], [holdirnews_mehr].
- * Version: 1.0.5
+ * Version: 1.0.6
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDN_VERSION  = '1.0.5';
+const HDN_VERSION  = '1.0.6';
 const HDN_MAGAZIN  = 'testmagazin'; // Seiten darunter sind Magazinbeiträge
 const HDN_JE_SEITE = 20;
 
@@ -315,7 +315,7 @@ add_action( 'rest_api_init', function () {
 add_action( 'wp_head', function () {
 	?>
 <script>if(/HolDirNewsApp/.test(navigator.userAgent))document.documentElement.classList.add('hdn-in-app')</script>
-<style>.hdn-in-app header.wp-block-template-part,.hdn-in-app footer.wp-block-template-part,.hdn-in-app .hdn-nur-web,.hdn-in-app .hdn-logo,.hdn-in-app .woocommerce-store-notice,.hdn-in-app .wordads-tag,.hdn-in-app .oneradio-bar,.hdn-in-app #oneradio-bar{display:none!important}.hdn-in-app body{padding-bottom:0!important}</style>
+<style>.hdn-in-app header.wp-block-template-part,.hdn-in-app footer.wp-block-template-part,.hdn-in-app .hdn-nur-web,.hdn-in-app .hdn-logo,.hdn-in-app .woocommerce-store-notice,.hdn-in-app .wordads-tag,.hdn-in-app .onx-slot,.hdn-in-app .onx-overlay,.hdn-in-app .oneradio-bar,.hdn-in-app #oneradio-bar{display:none!important}.hdn-in-app body{padding-bottom:0!important}</style>
 	<?php
 }, 1 );
 

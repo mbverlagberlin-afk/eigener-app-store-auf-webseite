@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirGebraucht
  * Description: Aussehen und Name des Marktplatzes HolDirGebraucht (/markt/), einfache Registrierung für Käufer und Verkäufer, Ansicht für die Android-App. Ergänzt „OneBerlin Markt“, das Anzeigen und Konten verwaltet.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDG_VERSION = '1.0.2';
+const HDG_VERSION = '1.0.3';
 
 /** Pfad der aufgerufenen Seite, ohne Fragezeichen-Teil. */
 function hdg_pfad() {
@@ -30,7 +30,7 @@ add_action( 'wp_enqueue_scripts', function () {
 add_action( 'wp_head', function () {
 	?>
 <script>if(/HolDirGebrauchtApp/.test(navigator.userAgent))document.documentElement.classList.add('hdg-app');if(/[?&](q|kat|ort|pmin|pmax|zustand|sort)=[^&]/.test(location.search))document.documentElement.classList.add('hdg-suche');</script>
-<style>.hdg-app header.wp-block-template-part,.hdg-app footer.wp-block-template-part,.hdg-app .hdg-bar,.hdg-app .hdg-nur-web,.hdg-app .woocommerce-store-notice,.hdg-app .wordads-tag,.hdg-app .oneradio-bar,.hdg-app #oneradio-bar{display:none!important}.hdg-app body{padding-bottom:0!important}</style>
+<style>.hdg-app header.wp-block-template-part,.hdg-app footer.wp-block-template-part,.hdg-app .hdg-bar,.hdg-app .hdg-nur-web,.hdg-app .woocommerce-store-notice,.hdg-app .wordads-tag,.hdg-app .onx-slot,.hdg-app .onx-overlay,.hdg-app .oneradio-bar,.hdg-app #oneradio-bar{display:none!important}.hdg-app body{padding-bottom:0!important}</style>
 	<?php
 }, 1 );
 

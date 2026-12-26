@@ -432,7 +432,7 @@ public final class MainActivity extends Activity {
         /** Das schwebende Siegel der Webseite würde Knöpfe verdecken, und die App ist ohne Werbung. */
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             String u = r.getUrl().toString(), h = String.valueOf(r.getUrl().getHost());
-            return !r.isForMainFrame() && (u.startsWith("https://www.it-recht-kanzlei.de/trustwidget/") || h.endsWith("pubmine.com") || u.contains("/wordads/"))
+            return !r.isForMainFrame() && (u.startsWith("https://www.it-recht-kanzlei.de/trustwidget/") || h.endsWith("pubmine.com") || u.contains("/wordads"))
                     ? new WebResourceResponse("text/javascript", "utf-8", new java.io.ByteArrayInputStream(new byte[0])) : null;
         }
         @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap b) { kaputt = false; markiereNach(url); zeigeTeilen(url); }
