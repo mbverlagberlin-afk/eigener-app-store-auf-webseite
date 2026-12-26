@@ -98,7 +98,7 @@ if API >= 31:
 sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); sh(f'am force-stop {P}'); start()
 pruefe('Hinweis ohne Internet', warte('Keine Verbindung', 60)); bild('offline')
 abst = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in abst)
-if P in abst: print(abst[-3000:])
+if P in abst: print('\n'.join('ABSTURZ ' + z for z in abst.splitlines() if not re.search(r'crashpad: (?!-----)', z))[:9000])
 
 if not (H / '../update/HolDirPartner.apk').exists(): print('Noch keine unterschriebene App, Rest entfällt'); sys.exit(1 if fehler else 0)
 
