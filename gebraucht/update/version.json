@@ -1,10 +1,10 @@
 {
-  "version": "1.0.1",
-  "build": 10001,
-  "apk": "HolDirGebraucht.apk?v=1.0.1",
-  "size": 136992,
-  "sha256": "874b6819870206272bdf1dcb8cfeddb96c5d43aafa41beccebda37cca29879f5",
+  "version": "1.0.2",
+  "build": 10002,
+  "apk": "HolDirGebraucht.apk?v=1.0.2",
+  "size": 137072,
+  "sha256": "69ac4b4d2dde216c86267527c4c54bc64ce57244c48dd51a0d35edfd03d95f2a",
   "neu": [
-    "Beschriftung und Ansicht verbessert"
+    "Ohne Werbeplätze der Webseite"
   ]
 }
