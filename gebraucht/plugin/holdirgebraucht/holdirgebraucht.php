@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirGebraucht
  * Description: Aussehen und Name des Marktplatzes HolDirGebraucht (/markt/), einfache Registrierung für Käufer und Verkäufer, Ansicht für die Android-App. Ergänzt „OneBerlin Markt“, das Anzeigen und Konten verwaltet.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDG_VERSION = '1.0.0';
+const HDG_VERSION = '1.0.1';
 
 /** Pfad der aufgerufenen Seite, ohne Fragezeichen-Teil. */
 function hdg_pfad() {
@@ -98,7 +98,7 @@ f.querySelectorAll('#obp_firma,#obp_funktion').forEach(function(x){x.required=fa
 	<?php
 } );
 
-add_filter( 'woocommerce_registration_errors', function ( $fehler ) {
+function hdg_fehler( $fehler ) {
 	if ( ! hdg_von_markt() || ! is_wp_error( $fehler ) ) { return $fehler; }
 	$rest = new WP_Error();
 	foreach ( $fehler->get_error_codes() as $code ) {
@@ -107,7 +107,15 @@ add_filter( 'woocommerce_registration_errors', function ( $fehler ) {
 		}
 	}
 	return $rest;
-}, 9999 );
+}
+add_filter( 'woocommerce_process_registration_errors', 'hdg_fehler', 9999 );
+add_filter( 'woocommerce_registration_errors', 'hdg_fehler', 9999 );
+
+/** Probelauf (Feld „hdg_probe“): prüft das Formular, legt aber nie ein Konto an. */
+add_filter( 'woocommerce_registration_errors', function ( $fehler ) {
+	if ( isset( $_POST['hdg_probe'] ) && is_wp_error( $fehler ) ) { $fehler->add( 'hdg_probe', 'Probelauf, es wurde kein Konto angelegt.' ); }
+	return $fehler;
+}, PHP_INT_MAX );
 
 /** Nach Anmeldung oder Registrierung zurück zum Marktplatz. */
 function hdg_zurueck( $ziel ) {

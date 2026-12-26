@@ -187,6 +187,7 @@ public final class MainActivity extends Activity {
         i.setImageResource(bild);
         k.addView(i, new LinearLayout.LayoutParams(dp(24), dp(24)));
         TextView t = text(name, 12, true, R.color.leise);
+        t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(3), 0, 0);
         k.addView(t);
         k.setOnClickListener(l);
@@ -353,6 +354,11 @@ public final class MainActivity extends Activity {
             if (!r.isForMainFrame() || bleibt(r.getUrl())) return false;
             draussen(r.getUrl());
             return true;
+        }
+        /** Das schwebende Siegel der Webseite würde in der App Knöpfe und Texte verdecken. */
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            return r.getUrl().toString().startsWith("https://www.it-recht-kanzlei.de/trustwidget/")
+                    ? new WebResourceResponse("text/javascript", "utf-8", new java.io.ByteArrayInputStream(new byte[0])) : null;
         }
         @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap b) { kaputt = false; markiereNach(url); }
         @Override public void doUpdateVisitedHistory(WebView v, String url, boolean neu) { markiereNach(url); }

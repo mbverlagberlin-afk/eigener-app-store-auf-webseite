@@ -45,3 +45,6 @@ html:not(.hdg-suche) .obm-markt .obm-chips{display:none}
 @media(max-width:820px){.hdg-hero .hdg-w{grid-template-columns:1fr;padding-top:32px;gap:0}.hdg-klein .hdg-w{padding-top:30px;padding-bottom:30px}.hdg-app-band .hdg-w{grid-template-columns:1fr;gap:0}.hdg-app-band .t{padding-bottom:0}.hdg-hero .hdg-tel{display:none}.hdg-hero .hdg-w{padding-bottom:32px}.hdg-app-band .hdg-tel{height:300px}.hdg-bar nav{margin-left:-8px}.hdg-bar nav a{padding:8px;font-size:15px}.hdg-kat{grid-template-columns:1fr 1fr;gap:10px}.hdg-kat a:last-child:nth-child(odd){grid-column:1/-1}}
 .hdg-app .hdg-hero .hdg-tel{display:none}.hdg-app .hdg-hero .hdg-w{min-height:0;padding-top:28px;padding-bottom:28px;grid-template-columns:1fr}
 @media(max-width:400px){.hdg .hdg-hero a.frei{display:inline-block;margin:14px 0 0}}
+
+/* Die Überschrift steht schon im roten Kopf */
+.obm-login .obm-titel{display:none}

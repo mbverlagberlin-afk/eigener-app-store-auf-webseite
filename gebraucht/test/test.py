@@ -103,7 +103,7 @@ sh('settings put global sysui_demo_allowed 1')
 for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
 start(); pruefe('Echte App startet', warte('Suchen', 60)); time.sleep(8); bild('store1')
-sh('input swipe 500 1700 500 700 400'); time.sleep(3); bild('store2')
+sh('input swipe 500 1700 500 1000 600'); time.sleep(3); bild('store2')
 for i, n in ((3, 'Verkaufen'), (4, 'Meine')): tippe(n); time.sleep(10); bild('store%d' % i)
 tippe('Mehr'); tippe('So verkaufst du'); time.sleep(9); bild('store5')
 tippe('Mehr'); pruefe('Echte App ist aktuell', warte('neueste Version', 20)); bild('store6')
