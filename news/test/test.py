@@ -18,7 +18,7 @@ def knoten():
 def texte(): return [t for n in knoten() for t in (n['text'], n['content-desc']) if t]
 def finde(t):
     for n in knoten():
-        if t in (n['text'], n['content-desc']):
+        if t in (n['text'], n['content-desc'], re.sub(' (ON|OFF)$', '', n['text'])):  # ältere Geräte hängen den Zustand an
             a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); return (a + c) // 2, (b + d) // 2
 def tippe(t, sek=30):
     e = time.time() + sek
