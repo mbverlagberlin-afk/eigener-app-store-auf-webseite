@@ -42,4 +42,4 @@
 
 /* Hinweis auf die App */
 .hds-appband{background:#ffc629;margin-top:64px;scroll-margin-top:20px}.hds-appband .hds-w{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:center;padding-top:40px;padding-bottom:40px}.hds-appband h2{margin:0;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.025em;color:#1c1413}.hds-appband p{max-width:56ch;margin:8px 0 0;color:#1c1413}.hds-appband small{display:block;margin-top:10px;font-size:14px;color:#1c1413}.hds-appband small a{color:#1c1413!important;text-decoration:underline}
-@media(max-width:820px){.hds-appband .hds-w{display:block;padding-top:32px;padding-bottom:32px}.hds-appband .hds-btn{margin-top:20px}}
+@media(max-width:820px){.hds-appband .hds-w{display:block;padding-top:32px;padding-bottom:32px}.hds-appband .hds-w>div+div{margin-top:20px}}

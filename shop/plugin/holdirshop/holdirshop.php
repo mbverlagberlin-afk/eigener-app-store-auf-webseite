@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirShop
  * Description: Aussehen und Name des Shops HolDirShop (/shop/): Kopf mit Logo und Menü auf allen Shopseiten, Startbereich, Ansicht für die Android-App. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDS_VERSION = '1.1.0';
+const HDS_VERSION = '1.1.1';
 
 function hds_ist_liste() {
 	return function_exists( 'is_shop' ) && is_shop() && ! is_search() && ! is_paged();
