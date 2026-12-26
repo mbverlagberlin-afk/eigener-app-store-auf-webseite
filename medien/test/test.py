@@ -56,7 +56,7 @@ for name, seite in (('Bücher', 'Neu erschienen'), ('Musik', 'Alben'), ('Film', 
     tippe(name); pruefe(name, warte(seite)); time.sleep(4); bild(name.lower().replace('ü', 'ue'))
 sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/film/drehbuecher/')
 pruefe('Drehbücher für Filmschaffende', warte('Roter Horizont', 60)); time.sleep(4); bild('drehbuch')
-pruefe('Kein Preis ohne Anmeldung', not any('€' in t for t in texte()) and warte('Preis nach Registrierung', 5))
+pruefe('Kein Preis ohne Anmeldung', warte('Preis nach Registrierung', 40) and not any('€' in t for t in texte()))
 sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/wp-content/plugins/woocommerce/assets/fonts/WooCommerce.woff2')
 time.sleep(12); pruefe('Dateien landen auf dem Handy', 'WooCommerce' in sh('ls /sdcard/Download'))
 
