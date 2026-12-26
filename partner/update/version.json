@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "build": 10000,
+  "apk": "HolDirPartner.apk?v=1.0.0",
+  "size": 137220,
+  "sha256": "8f3b47791f7555cd267ac2d4ed0cd12aa2cfc26d02731b877f3a7e233ccf0b11",
+  "neu": [
+    "Erste Version"
+  ]
+}
