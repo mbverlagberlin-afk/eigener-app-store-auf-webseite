@@ -91,14 +91,13 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 
 `startseite/` enthält die zwei geänderten HTML-Blöcke der Startseite https://oneberlinmedia.de/ (Seite 2227): roter Startbereich und Kacheln der Bereiche.
 
-<<<<<<< HEAD
 ## HolDirTarif (Telekom-Beratung)
 
 `tarif/` ist die persönliche App von Michel Nörenberg zum Telekom-Profis-Shop, mit Unterstützung von OneBerlinMedia.
 
 - `android/`: die App, sie öffnet direkt den Shop (Paket `de.onemultimedia.holdirtarif`, gleicher Schlüssel wie HolDirShop) mit automatischen Updates
 - `logo/`, `update/` und `test/`: wie bei HolDirShop
-=======
+
 ## HolDirPartner (Partnernetzwerk)
 
 `partner/` gehört zu https://oneberlinmedia.de/partner/ (früher AffiNetOne, `/affinetone/` leitet weiter):
@@ -108,4 +107,3 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 - `android/`: die App (Paket `de.onemultimedia.holdirpartner`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates, Dateiauswahl und Herunterladen von Berichten
 - `update/`: aktuelle Version. Neue Version mit `python3 partner/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
->>>>>>> origin/main
