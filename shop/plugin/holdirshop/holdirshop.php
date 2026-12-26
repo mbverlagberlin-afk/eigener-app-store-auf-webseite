@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirShop
  * Description: Aussehen und Name des Shops HolDirShop (/shop/): Kopf mit Logo und Menü auf allen Shopseiten, Startbereich, Ansicht für die Android-App. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
- * Version: 1.1.1
+ * Version: 1.1.2
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDS_VERSION = '1.1.1';
+const HDS_VERSION = '1.1.2';
 
 function hds_ist_liste() {
 	return function_exists( 'is_shop' ) && is_shop() && ! is_search() && ! is_paged();
@@ -101,3 +101,10 @@ add_filter( 'render_block_core/template-part', function ( $html, $block ) {
 	return '<div class="hds hds-appband hds-nur-web" id="app"><div class="hds-w"><div><h2>HolDirShop als App</h2><p>Bücher, Shirts, Software und Abos auf deinem Android-Handy. Updates kommen automatisch.</p></div>'
 		. '<div><a class="hds-btn dunkel" href="https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/shop/update/HolDirShop.apk" rel="nofollow">App herunterladen</a><small>Kostenlos, ab Android 8. Auch bei <a href="' . esc_url( home_url( '/app-store/#holdirshop' ) ) . '">HolDirApps</a>.</small></div></div></div>' . $html;
 }, 20, 2 );
+
+/*
+ * Preise immer in Euro, im Browser und in der App. WooPayments schätzt sonst das Land
+ * des Besuchers und rechnet die Preise um.
+ */
+add_filter( 'pre_option_wcpay_multi_currency_enable_auto_currency', function () { return 'no'; } );
+add_filter( 'wcpay_multi_currency_override_selected_currency', function () { return 'EUR'; }, 99 );
