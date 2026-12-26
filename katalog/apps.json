@@ -311,6 +311,54 @@
    "quelle": {
     "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/gebraucht/update/version.json"
    }
+  },
+  {
+   "id": "holdirimmo",
+   "name": "HolDirImmo",
+   "kurz": "Immobilien suchen und einstellen",
+   "kategorie": "Wohnen",
+   "suche": "immobilien wohnung haus miete kaufen makler grundstück gewerbe zimmer wg",
+   "symbol": "img/holdirimmo-symbol.webp",
+   "paket": "de.onemultimedia.holdirimmo",
+   "signatur": [
+    "559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec"
+   ],
+   "minSdk": 26,
+   "version": "1.0.0",
+   "groesse": "0,1 MB",
+   "bewertung": "holdirimmo",
+   "bilder": [
+    {
+     "datei": "img/holdirimmo-1.webp",
+     "text": "Startseite mit Suche und Objektarten"
+    },
+    {
+     "datei": "img/holdirimmo-2.webp",
+     "text": "Objekt einstellen"
+    },
+    {
+     "datei": "img/holdirimmo-3.webp",
+     "text": "Tarife und Preise"
+    },
+    {
+     "datei": "img/holdirimmo-4.webp",
+     "text": "Menü mit Hilfe und Updates"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "HolDirImmo ist die Immobilienbörse von OneBerlinMedia. Du suchst Wohnungen, Häuser, Grundstücke und Gewerbe zum Kaufen oder Mieten, nach Ort, Preis, Zimmern und Größe.\n\nEigene Objekte stellst du selbst ein. Fotos nimmst du direkt mit der Kamera auf. Die Basis-Anzeige kostet nichts. Mehr Platz und Bilder gibt es mit Plus, Premium oder einem Makler-Paket."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Die App zeigt die Immobilienbörse von oneberlinmedia.de. Zum Einstellen brauchst du dort ein kostenloses Konto. Deine E-Mail-Adresse sehen andere nicht. Kamera und Fotos nutzt die App nur, wenn du ein Bild für ein Objekt auswählst. Nach Updates sucht sie bei GitHub. Das kannst du abschalten. Mehr steht in der Datenschutzerklärung.",
+     "link": "https://oneberlinmedia.de/datenschutzerklaerung/"
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/immo/update/version.json"
+   }
   }
  ],
  "partner": [

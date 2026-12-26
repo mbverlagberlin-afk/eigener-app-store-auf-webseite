@@ -23,6 +23,8 @@ APPS = {
                        json=RAW + 'zechkumpel/main/update/version.json'),
     'holdirgebraucht': dict(paket='de.onemultimedia.holdirgebraucht', sig='559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec', sdk=26,
                             json=RAW + 'eigener-app-store-auf-webseite/main/gebraucht/update/version.json'),
+    'holdirimmo': dict(paket='de.onemultimedia.holdirimmo', sig='559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec', sdk=26,
+                       json=RAW + 'eigener-app-store-auf-webseite/main/immo/update/version.json'),
 }
 
 def lies(n): return open(os.path.join(W, 'wordpress', n), encoding='utf-8').read()
