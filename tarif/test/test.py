@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prüft die App auf einem Android-Gerät: Start, Shop, Beratung, Offline-Hinweis und beide Update-Wege."""
+"""Prüft die App auf einem Android-Gerät: Shop, Offline-Hinweis und beide Update-Wege."""
 import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 import xml.etree.ElementTree as ET
 H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); P = 'de.onemultimedia.holdirtarif'
@@ -48,17 +48,11 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 adb('logcat', '-c'); print(adb('install', str(H / 'apk/1.apk')).strip())
 sh('settings put secure show_ime_with_hard_keyboard 0')
 
-start(); pruefe('Startseite', warte('Tarife ansehen')); bild('start')
-pruefe('Update wird gemeldet', warte('9.9.9'))
-tippe('Beratung'); pruefe('Beratung', warte('anrufen') and warte('E-Mail schreiben')); bild('beratung')
-tippe('Mehr'); pruefe('Mehr', warte('Impressum')); bild('mehr')
-tippe('Impressum'); time.sleep(12); bild('impressum'); tippe('Start')
-tippe('Tarife ansehen'); time.sleep(25); bild('shop')
+start(); pruefe('Update wird gemeldet', warte('9.9.9')); time.sleep(25); bild('shop')
 import urllib.request
 pid = sh('pidof ' + P).strip(); adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
 s = json.load(urllib.request.urlopen('http://localhost:9222/json')); print([(x['url'], x['title']) for x in s])
-pruefe('Shop ist in der App offen', any('telekom-profis.de' in x['url'] for x in s) and not finde('Keine Verbindung'))
-sh('input keyevent 4'); time.sleep(3); sh('input keyevent 4'); pruefe('Zurück führt zum Start', warte('Tarife ansehen', 15))
+pruefe('Shop öffnet direkt in der App', any('telekom' in x['url'] for x in s) and P in sh('dumpsys window | grep mCurrentFocus') and not finde('Keine Verbindung'))
 
 # Update mit Tippen
 sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); sh('input keyevent 3'); start(); tippe('Einspielen')
@@ -80,7 +74,7 @@ if API >= 31:
     pruefe('Update ohne Nachfrage', nummer() == '2')
 
 # Ohne Internet
-sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); sh(f'am force-stop {P}'); start(); tippe('Tarife ansehen')
+sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); sh(f'am force-stop {P}'); start()
 pruefe('Hinweis ohne Internet', warte('Keine Verbindung', 60)); bild('offline')
 abst = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in abst)
 if P in abst: print(abst[-3000:])
@@ -92,8 +86,7 @@ sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P
 sh('settings put global sysui_demo_allowed 1')
 for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-start(); pruefe('Echte App startet', warte('Tarife ansehen', 60)); time.sleep(3); bild('store1')
-tippe('Tarife'); time.sleep(25); bild('store2')
-tippe('Beratung'); time.sleep(3); bild('store3')
-tippe('Mehr'); pruefe('Echte App ist aktuell', warte('neueste Version', 20)); bild('store4')
+start(); time.sleep(30); bild('store1')
+pruefe('Echte App startet', P in sh('dumpsys window | grep mCurrentFocus') and not finde('Keine Verbindung'))
+sh('input swipe 540 1700 540 500 400'); time.sleep(5); bild('store2')
 sys.exit(1 if fehler else 0)

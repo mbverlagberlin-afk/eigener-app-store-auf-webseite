@@ -95,5 +95,5 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 
 `tarif/` ist die App zum Telekom-Profis-Shop, für den OneBerlinMedia berät. Eine eigene Webseite gibt es dazu nicht.
 
-- `android/`: die App (Paket `de.onemultimedia.holdirtarif`, gleicher Schlüssel wie HolDirShop) mit automatischen Updates
+- `android/`: die App, sie öffnet direkt den Shop (Paket `de.onemultimedia.holdirtarif`, gleicher Schlüssel wie HolDirShop) mit automatischen Updates
 - `logo/`, `update/` und `test/`: wie bei HolDirShop
