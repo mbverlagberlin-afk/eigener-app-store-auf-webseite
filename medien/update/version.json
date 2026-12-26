@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0",
-  "build": 10000,
-  "apk": "HolDirMedien.apk?v=1.0.0",
-  "size": 139964,
-  "sha256": "3e1a357c3634985c1c84e988b9842f3f1dfc34e1a738ccf61a7e36581c1d2be6",
+  "version": "1.0.1",
+  "build": 10001,
+  "apk": "HolDirMedien.apk?v=1.0.1",
+  "size": 140636,
+  "sha256": "797670bfe83feaffb1b57a91b82ee00628232eb842bbd37cd81e4fd2bdeb0b7f",
   "neu": [
-    "Erste Version: Bücher, Musik und Filmstarts an einem Ort und auf Wunsch Meldungen über Neues"
+    "Drehbücher für Filmschaffende, Exposé und Serienbibel nach Registrierung herunterladen"
   ]
 }

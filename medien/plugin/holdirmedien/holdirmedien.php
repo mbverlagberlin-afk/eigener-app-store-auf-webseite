@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirMedien
  * Description: Bücher, Musik und Film auf einer gemeinsamen Seite (/medien/). Führt OneBerlin Verlag, OneBerlin Records und OneBerlin Pictures zusammen. Neue Filme mit Starttermin werden im Menü „Filme“ eingetragen. Shortcode: [holdirmedien] oder [holdirmedien bereich="buecher|musik|film"].
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDM_VERSION = '1.0.1';
+const HDM_VERSION = '1.0.2';
 
 function hdm_bereiche() { return array( 'buecher' => 'Bücher', 'musik' => 'Musik', 'film' => 'Film' ); }
 function hdm_pfad() {
@@ -200,7 +200,7 @@ function hdm_label( $logo, $name, $titel, $text, $knopf, $id = '' ) {
 	return '<div class="hdm-label"' . ( $id ? ' id="' . $id . '"' : '' ) . '><div class="hdm-w"><img src="' . esc_url( content_url( '/uploads/2026/12/' . $logo ) ) . '" alt="' . esc_attr( $name ) . '" width="360" height="180" loading="lazy"><div><h2>' . esc_html( $titel ) . '</h2>' . $text . ( $knopf ? '<p class="hdm-k"><a class="hdm-btn" href="/kontakt/">' . esc_html( $knopf ) . '</a></p>' : '' ) . '</div></div></div>';
 }
 function hdm_app() {
-	return '<div class="hdm-app hdm-nur-web" id="app"><div class="hdm-w"><div><h2>HolDirMedien als App</h2><p>Bücher, Musik und Filmstarts auf deinem Android-Handy. Auf Wunsch meldet sie dir Neues, Updates kommen automatisch.</p></div><div><a class="hdm-btn" href="https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/medien/update/HolDirMedien.apk" rel="nofollow">App herunterladen</a><small>Kostenlos, ab Android 8. Auch bei <a href="/app-store/#holdirmedien">HolDirApps</a>.</small></div></div></div>';
+	return '<div class="hdm-app hdm-nur-web" id="app"><div class="hdm-w"><div><h2>HolDirMedien als App</h2><p>Bücher, Musik, Filmstarts und Drehbücher auf deinem Android-Handy. Auf Wunsch meldet sie dir Neues, Updates kommen automatisch.</p></div><div><a class="hdm-btn" href="https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/medien/update/HolDirMedien.apk" rel="nofollow">App herunterladen</a><small>Kostenlos, ab Android 8. Auch bei <a href="/app-store/#holdirmedien">HolDirApps</a>.</small></div></div></div>';
 }
 
 function hdm_seite_start() {
@@ -250,8 +250,7 @@ function hdm_seite_musik() {
 function hdm_seite_film() {
 	$html = '<div class="hdm-w"><h1 class="hdm-gross">Film</h1>' . hdm_h( 'Filmstarts', '', '', 'filmstarts' ) . hdm_filmkarten( hdm_filme() ) . '</div>';
 	if ( ! shortcode_exists( 'obp_film_katalog' ) ) { return $html; }
-	// Drehbücher gibt es nur auf der Webseite, die App zeigt diesen Teil nicht.
-	$html .= '<div class="hdm-nur-web"><div class="hdm-w">' . hdm_h( 'Drehbücher für Filmschaffende', '', '', 'stoffe' ) . '<div class="hdm-buehne"><div>' . do_shortcode( '[obp_film_katalog]' ) . '</div><div><p class="hdm-warn"><b>Nur für Filmschaffende, kein freier Verkauf.</b> Unsere Drehbücher werden ausschließlich an registrierte Fachleute der Film- und Fernsehbranche vergeben: Produktionsfirmen, Sender, Redaktionen, Regie und Produzenten. Preise, Exposé, Serienbibel und Vertrag sehen Sie erst nach kostenloser Registrierung mit Firma und Funktion. Privatpersonen können nicht kaufen.</p>'
+	$html .= '<div><div class="hdm-w">' . hdm_h( 'Drehbücher für Filmschaffende', '', '', 'stoffe' ) . '<div class="hdm-buehne"><div>' . do_shortcode( '[obp_film_katalog]' ) . '</div><div><p class="hdm-warn"><b>Nur für Filmschaffende, kein freier Verkauf.</b> Unsere Drehbücher werden ausschließlich an registrierte Fachleute der Film- und Fernsehbranche vergeben: Produktionsfirmen, Sender, Redaktionen, Regie und Produzenten. Preise, Exposé, Serienbibel und Vertrag sehen Sie erst nach kostenloser Registrierung mit Firma und Funktion. Privatpersonen können nicht kaufen.</p>'
 		. '<h3>So läuft der Drehbuchkauf</h3><ol><li><b>Registrieren.</b> Kostenloses Konto mit E-Mail, Firma oder Produktion und Funktion. Exposé, Treatment und Serienbibel laden Sie danach kostenlos herunter.</li><li><b>Drehbuch bestellen.</b> Angemeldet bestellen Sie das Drehbuch im Bereich. Preise netto zzgl. MwSt., jedes Drehbuch wird nur einmal vergeben.</li><li><b>Vertrag unterzeichnen.</b> Sie erhalten den Vertrag zum gewählten Drehbuch per E-Mail, unterschreiben ihn und schicken ihn zurück.</li><li><b>Freigabe und Download.</b> Nach Eingang des unterschriebenen Vertrags schalten wir den Download im Kundenkonto frei und informieren Sie per E-Mail.</li></ol>'
 		. '<p class="hdm-k"><a class="hdm-btn" href="/mein-konto/">Kostenlos registrieren</a><a class="hdm-btn zwei" href="/film/drehbuecher/">Zum Drehbuch-Bereich</a></p></div></div><div class="hdm-zahlen">' . ( shortcode_exists( 'obp_film_zahlen' ) ? do_shortcode( '[obp_film_zahlen]' ) : '' ) . '</div></div>'
 		. hdm_label( 'OneBerlin-Pictures-Logo-zugeschnitten.png', 'OneBerlin Pictures', 'Fragen zu Option, Lizenz oder Zusammenarbeit?', '<p>OneBerlin Pictures, Michel Nörenberg<br>Fehmarner Straße 3, 13353 Berlin<br>Telefon: <a href="tel:+493043970651">030 43970651</a><br>E-Mail: <a href="mailto:kontakt@oneberlinmedia.de?subject=Anfrage%20OneBerlin%20Pictures">kontakt@oneberlinmedia.de</a></p>', '' ) . '</div>';
@@ -299,6 +298,6 @@ add_action( 'rest_api_init', function () {
 add_action( 'wp_head', function () {
 	?>
 <script>if(/HolDirMedienApp/.test(navigator.userAgent))document.documentElement.classList.add('hdm-in-app')</script>
-<style>.hdm-in-app header.wp-block-template-part,.hdm-in-app footer.wp-block-template-part,.hdm-in-app .hdm-nur-web,.hdm-in-app .hdm-bar,.hdm-in-app .product_cat-drehbuecher,.hdm-in-app .woocommerce-store-notice,.hdm-in-app .wordads-tag,.hdm-in-app .oneradio-bar,.hdm-in-app #oneradio-bar{display:none!important}.hdm-in-app body{padding-bottom:0!important}</style>
+<style>.hdm-in-app header.wp-block-template-part,.hdm-in-app footer.wp-block-template-part,.hdm-in-app .hdm-nur-web,.hdm-in-app .hdm-bar,.hdm-in-app .woocommerce-store-notice,.hdm-in-app .wordads-tag,.hdm-in-app .oneradio-bar,.hdm-in-app #oneradio-bar{display:none!important}.hdm-in-app body{padding-bottom:0!important}</style>
 	<?php
 }, 1 );

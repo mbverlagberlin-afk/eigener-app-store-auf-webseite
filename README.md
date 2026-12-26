@@ -66,3 +66,14 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 - `android/`: die App (Paket `de.onemultimedia.holdirnews`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates und Meldungen über neue Artikel
 - `update/`: aktuelle Version. Neue Version mit `python3 news/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
+
+## HolDirMedien (Bücher, Musik, Film)
+
+`medien/` gehört zu https://oneberlinmedia.de/medien/ und fasst OneBerlin Verlag, Records und Pictures zusammen:
+
+- `logo/`, `bilder/`: Logo und Bilder aus der App
+- `plugin/holdirmedien/`: WordPress-Plugin mit den Seiten, dem Menü „Filme“ für Starttermine und Weiterleitungen von `/verlag/`, `/buecher/`, `/musik/` und `/film/`. Bücher und Alben erscheinen von selbst. Drehbücher erscheinen wie auf der Webseite: Preis und Unterlagen erst nach Registrierung.
+- `android/`: die App (Paket `de.onemultimedia.holdirmedien`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates
+- `update/`: aktuelle Version. Neue Version mit `python3 medien/update/bereitstellen.py "Was ist neu"`.
+- `test/`: Prüfung auf Android 10, 14 und 16
+

@@ -125,6 +125,7 @@ public final class MainActivity extends Activity {
         richteWebEin(web);
         web.setWebChromeClient(new Rahmen());
         web.setWebViewClient(new Seiten());
+        web.setDownloadListener((url, agent, inhalt, art, laenge) -> lade(url, agent, inhalt, art));
         markiere(0);
         if (b == null || web.restoreState(b) == null) web.loadUrl(ziel(getIntent()));
         Updater.anzeige = this::zeigeUpdate;
@@ -214,7 +215,7 @@ public final class MainActivity extends Activity {
     private void markiereNach(String url) {
         if (url == null || mehr.getVisibility() == View.VISIBLE) return;
         String p = Uri.parse(url).getPath() == null ? "" : Uri.parse(url).getPath();
-        markiere(p.startsWith("/medien/buecher") || p.startsWith("/shop") ? 1 : p.startsWith("/medien/musik") || p.startsWith("/stream") ? 2 : p.startsWith("/medien/film") ? 3 : 0);
+        markiere(p.startsWith("/medien/buecher") || p.startsWith("/shop") ? 1 : p.startsWith("/medien/musik") || p.startsWith("/stream") ? 2 : p.startsWith("/medien/film") || p.startsWith("/film") ? 3 : 0);
     }
 
     /** Teilen geht bei einzelnen Büchern, Liedern und den drei Bereichen. */
@@ -274,6 +275,8 @@ public final class MainActivity extends Activity {
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(dp(20), dp(20), dp(20), dp(28));
         l.addView(text("Mehr", 28, true, R.color.text));
+        zeile(l, "Drehbücher für Filmschaffende", HAUS + "/film/drehbuecher/");
+        zeile(l, "Mein Konto", HAUS + "/mein-konto/");
         zeile(l, "Manuskript einreichen", TITEL + "buecher/#manuskripte");
         zeile(l, "Demo einreichen", TITEL + "musik/#demos");
         zeile(l, "Kontakt", HAUS + "/kontakt/");
@@ -389,10 +392,29 @@ public final class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " HolDirMedienApp/" + BuildConfig.VERSION_NAME);
     }
 
-    /** Eigene Seiten bleiben in der App, alles andere öffnet der Browser. Drehbücher gibt es nur auf der Webseite. */
+    /** Eigene Seiten bleiben in der App, alles andere öffnet der Browser. */
     static boolean bleibt(Uri u) {
-        String h = u.getHost(), p = String.valueOf(u.getPath());
-        return !p.contains("drehb") && "https".equals(u.getScheme()) && ("oneberlinmedia.de".equals(h) || "www.oneberlinmedia.de".equals(h));
+        String h = u.getHost();
+        return "https".equals(u.getScheme()) && ("oneberlinmedia.de".equals(h) || "www.oneberlinmedia.de".equals(h));
+    }
+
+    /** Exposé, Serienbibel und Drehbücher landen als Datei auf dem Handy. Die Anmeldung geht nur an die eigene Seite. */
+    private void lade(String url, String agent, String inhalt, String art) {
+        Uri u = Uri.parse(url);
+        if (!bleibt(u)) { draussen(u); return; }
+        String datei = android.webkit.URLUtil.guessFileName(url, inhalt, art), kekse = CookieManager.getInstance().getCookie(url);
+        try {
+            android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(u).setTitle(datei).setMimeType(art)
+                    .addRequestHeader("User-Agent", agent)
+                    .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            if (kekse != null) r.addRequestHeader("Cookie", kekse);
+            if (Build.VERSION.SDK_INT >= 29) r.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, datei);
+            else r.setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS, datei);
+            getSystemService(android.app.DownloadManager.class).enqueue(r);
+            android.widget.Toast.makeText(this, "Datei wird geladen. Du findest sie oben in den Meldungen.", android.widget.Toast.LENGTH_LONG).show();
+        } catch (RuntimeException e) {
+            android.widget.Toast.makeText(this, "Die Datei lässt sich gerade nicht laden.", android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private void draussen(Uri u) {

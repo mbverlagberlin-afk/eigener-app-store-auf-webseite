@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prüft die App auf einem Android-Gerät: Bereiche ohne Drehbücher, Teilen, Meldungen über Neues, Offline-Hinweis und beide Update-Wege."""
+"""Prüft die App auf einem Android-Gerät: Bereiche, Drehbücher, Herunterladen, Teilen, Meldungen über Neues, Offline-Hinweis und beide Update-Wege."""
 import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 import xml.etree.ElementTree as ET
 H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); P = 'de.onemultimedia.holdirmedien'
@@ -54,7 +54,11 @@ pruefe('Update wird gemeldet', warte('9.9.9'))
 
 for name, seite in (('Bücher', 'Neu erschienen'), ('Musik', 'Alben'), ('Film', 'Filmstarts')):
     tippe(name); pruefe(name, warte(seite)); time.sleep(4); bild(name.lower().replace('ü', 'ue'))
-sh('input swipe 500 1700 500 500 300'); time.sleep(2); pruefe('Keine Drehbücher in der App', not any('Filmschaffende' in t or 'Roter Horizont' in t for t in texte()))
+sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/film/drehbuecher/')
+pruefe('Drehbücher für Filmschaffende', warte('Roter Horizont', 60)); time.sleep(4); bild('drehbuch')
+pruefe('Kein Preis ohne Anmeldung', not any('€' in t for t in texte()) and warte('Preis nach Registrierung', 5))
+sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/wp-content/plugins/woocommerce/assets/fonts/WooCommerce.woff2')
+time.sleep(12); pruefe('Dateien landen auf dem Handy', 'WooCommerce' in sh('ls /sdcard/Download'))
 
 # Meldung über ein neues Buch: einschalten, Dienst anstoßen, antippen
 tippe('Mehr'); pruefe('Mehr', warte('Neues melden')); bild('mehr'); tippe('Neues melden')
@@ -105,4 +109,5 @@ for i, s in enumerate(('buecher', 'musik', 'film'), 2):
 tippe('Mehr'); time.sleep(3)
 if finde('Nach Updates suchen'): tippe('Nach Updates suchen')
 pruefe('Echte App ist aktuell', warte('neueste Version', 30)); bild('store5')
+sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/film/drehbuecher/'); time.sleep(12); bild('store6')
 sys.exit(1 if fehler else 0)
