@@ -83,7 +83,7 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 
 - `logo/`: Logo, Symbol und Kachel. `node shop/logo/bauen.js` erzeugt sie aus `symbol.svg`.
 - `plugin/holdirshop/`: WordPress-Plugin für Kopf, Startbereich und Aussehen aller Shopseiten. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
-- `android/`: die App (Paket `de.onemultimedia.holdirshop`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates
+- `android/`: die App (Paket `de.onemultimedia.holdirshop`) mit automatischen Updates. Sie hat einen eigenen Schlüssel: `HDS_KEYSTORE=/pfad/holdirshop.p12 HDS_PASSWORT=... gradle -p shop/android assembleRelease`. Er liegt nicht in diesem Repo.
 - `update/`: aktuelle Version. Neue Version mit `python3 shop/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
 
