@@ -48,7 +48,9 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 adb('logcat', '-c'); print(adb('install', str(H / 'apk/1.apk')).strip())
 sh('settings put secure show_ime_with_hard_keyboard 0')
 
-start(); pruefe('Startseite', warte('Suchen', 90)); time.sleep(6); bild('start')
+start()
+if not warte('Suchen', 60): time.sleep(60); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
+pruefe('Startseite', warte('Suchen', 60)); time.sleep(6); bild('start')
 pruefe('Kopf der Webseite ist ausgeblendet', not any('OneNews' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
@@ -59,6 +61,7 @@ w = websocket.create_connection(s['webSocketDebuggerUrl'], suppress_origin=True)
 def js(c): w.send(json.dumps(dict(id=1, method='Runtime.evaluate', params=dict(expression=c)))); return json.loads(w.recv())['result']['result'].get('value')
 pruefe('Ansicht für die App ist an', 'hds-app' in (js('document.documentElement.className') or ''))
 pruefe('Nichts ragt seitlich heraus', js('document.documentElement.scrollWidth-innerWidth') == 0)
+pruefe('Keine Werbeplätze', js("[...document.querySelectorAll('.wordads-tag,.onx-slot,.onx-overlay')].filter(e=>e.offsetHeight).length") == 0)
 w.close()
 
 for name, seite in (('Abos', 'HolDirImmo'), ('Warenkorb', 'Warenkorb')):

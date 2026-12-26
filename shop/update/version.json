@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "build": 10000,
   "apk": "HolDirShop.apk?v=1.0.0",
-  "size": 135560,
-  "sha256": "bc4b5dbf179bd50090cc5604f57993045e0e55e199137ab901ca39f517945fad",
+  "size": 135628,
+  "sha256": "ae1cf50bf4bce7409badbea0e3dbe74310b403a814357df16405d5de999f9af5",
   "neu": [
     "Die erste Version: Shop, Abos und Warenkorb in einer App"
   ]
