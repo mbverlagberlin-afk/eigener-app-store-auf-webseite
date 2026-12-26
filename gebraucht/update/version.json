@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "build": 10000,
+  "apk": "HolDirGebraucht.apk?v=1.0.0",
+  "size": 136808,
+  "sha256": "ade1d8c6a2f55860ec0ee38459ae0988f2244dddb0bcebed05b5dc93ad5f1b0c",
+  "neu": [
+    "Erste Version"
+  ]
+}
