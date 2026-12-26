@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+// Der Signaturschlüssel liegt nie im Repo: HDA_KEYSTORE=/pfad/holdirapps.p12 HDA_PASSWORT=... gradle assembleRelease
+def schluessel = System.getenv('HDA_KEYSTORE')
+// Nur für Tests: andere Adressen und Version (-Pseite=... -Pupdate=http://10.0.2.2:8000/version.json -Pnummer=1)
+def testUpdate = findProperty('update')
+def version = '1.0.0'
+
+android {
+    namespace 'de.onemultimedia.holdirnews'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'de.onemultimedia.holdirnews'
+        minSdk 26
+        targetSdk 36
+        versionCode((findProperty('nummer') ?: 10000) as int)
+        versionName version
+        buildConfigField 'String', 'UPDATE', "\"${testUpdate ?: 'https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/news/update/version.json'}\""
+        buildConfigField 'String', 'NEUES', "\"${testUpdate ? testUpdate.replace('version.json', 'neu.json') : 'https://oneberlinmedia.de/wp-json/holdirnews/v1/neu'}\""
+        buildConfigField 'boolean', 'TEST', "${testUpdate != null}"
+        manifestPlaceholders = [klartext: testUpdate != null]
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (schluessel) release {
+            storeFile file(schluessel)
+            storeType 'PKCS12'
+            storePassword System.getenv('HDA_PASSWORT')
+            keyAlias 'holdirapps'
+            keyPassword System.getenv('HDA_PASSWORT')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (schluessel) signingConfig signingConfigs.release
+        }
+    }
+    dependenciesInfo { includeInApk false }
+}
