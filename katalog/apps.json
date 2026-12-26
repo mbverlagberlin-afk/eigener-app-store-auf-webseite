@@ -263,6 +263,54 @@
    "quelle": {
     "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/zechkumpel/main/update/version.json"
    }
+  },
+  {
+   "id": "holdirgebraucht",
+   "name": "HolDirGebraucht",
+   "kurz": "Kleinanzeigen: kaufen und verkaufen",
+   "kategorie": "Einkaufen",
+   "suche": "kleinanzeigen gebraucht verkaufen kaufen markt flohmarkt verschenken anzeige",
+   "symbol": "img/holdirgebraucht-symbol.webp",
+   "paket": "de.onemultimedia.holdirgebraucht",
+   "signatur": [
+    "559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec"
+   ],
+   "minSdk": 26,
+   "version": "1.0.1",
+   "groesse": "0,1 MB",
+   "bewertung": "holdirgebraucht",
+   "bilder": [
+    {
+     "datei": "img/holdirgebraucht-1.webp",
+     "text": "Startseite mit Suche und Kategorien"
+    },
+    {
+     "datei": "img/holdirgebraucht-2.webp",
+     "text": "Anzeige aufgeben"
+    },
+    {
+     "datei": "img/holdirgebraucht-3.webp",
+     "text": "So verkaufst du"
+    },
+    {
+     "datei": "img/holdirgebraucht-4.webp",
+     "text": "Menü mit Hilfe und Updates"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "HolDirGebraucht ist der Kleinanzeigenmarkt von OneBerlinMedia. Du suchst nach Gebrauchtem in deiner Nähe oder verkaufst, was du nicht mehr brauchst.\n\nFotos für deine Anzeige nimmst du direkt mit der Kamera auf. Das Einstellen kostet nichts. Auf Wunsch buchst du einen Platz ganz oben in der Liste."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Die App zeigt den Marktplatz von oneberlinmedia.de. Zum Verkaufen brauchst du dort ein kostenloses Konto. Deine E-Mail-Adresse sehen andere nicht. Kamera und Fotos nutzt die App nur, wenn du ein Bild für eine Anzeige auswählst. Nach Updates sucht sie bei GitHub. Das kannst du abschalten. Mehr steht in der Datenschutzerklärung.",
+     "link": "https://oneberlinmedia.de/datenschutzerklaerung/"
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/gebraucht/update/version.json"
+   }
   }
  ],
  "partner": [

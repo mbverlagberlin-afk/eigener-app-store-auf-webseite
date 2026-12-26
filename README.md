@@ -34,3 +34,14 @@ Im Skript kein `&` verwenden, damit WordPress es nicht verändern kann.
 **Der Signaturschlüssel liegt nicht in diesem Repo.** Ohne ihn sind keine Updates der Store-App möglich.
 
 Neue Version der Store-App: `versionCode` und `versionName` in `android/app/build.gradle` erhöhen, bauen, `python3 update/bereitstellen.py "Was ist neu"` ausführen und hochladen. Alle Store-Apps holen sich die neue Fassung aus `update/` dann von selbst.
+
+## HolDirGebraucht (Marktplatz)
+
+`gebraucht/` enthält alles zum Kleinanzeigenmarkt https://oneberlinmedia.de/markt/ (früher OneOfferMarket):
+
+- `logo/`: Logo, Symbol und Kachel für die Startseite
+- `seiten/`: Inhalt der Markt-Seiten. `python3 gebraucht/seiten/bauen.py` erzeugt sie neu.
+- `plugin/holdirgebraucht/`: WordPress-Plugin für Aussehen, Namen und einfache Registrierung. Anzeigen und Konten verwaltet weiter das Plugin „OneBerlin Markt“.
+- `android/`: die App (Paket `de.onemultimedia.holdirgebraucht`, gleicher Schlüssel wie HolDirApps). Sie sucht zweimal am Tag nach Updates und spielt sie ab Android 12 still ein.
+- `update/`: aktuelle Version. Neue Version: `version` und `nummer` in `android/app/build.gradle` erhöhen, bauen, `python3 gebraucht/update/bereitstellen.py "Was ist neu"`, hochladen.
+- `test/`: Prüfung auf Android 10, 14 und 16. Sie läuft bei jeder Änderung auf GitHub von selbst.
