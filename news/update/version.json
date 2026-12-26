@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0",
-  "build": 10000,
-  "apk": "HolDirNews.apk?v=1.0.0",
-  "size": 139432,
-  "sha256": "ac7cd473b8e4594c60939761f6b33814340c18193cc9c7d2f907b155040f2230",
+  "version": "1.0.1",
+  "build": 10001,
+  "apk": "HolDirNews.apk?v=1.0.1",
+  "size": 139516,
+  "sha256": "76d10da57aa2767fc149110cc5cd72bb53a756bd78cc812bc4670d5d8b1dba27",
   "neu": [
-    "Erste Version: die Zeitung lesen, Artikel teilen und auf Wunsch Meldungen über neue Artikel bekommen"
+    "Ohne Werbeplätze der Webseite"
   ]
 }
