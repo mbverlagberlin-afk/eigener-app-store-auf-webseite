@@ -86,7 +86,7 @@ sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P
 sh('settings put global sysui_demo_allowed 1')
 for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-start(); time.sleep(30); bild('store1')
+start(); time.sleep(20); tippe('Optionale ablehnen', 30); time.sleep(8); bild('store1')
 pruefe('Echte App startet', P in sh('dumpsys window | grep mCurrentFocus') and not finde('Keine Verbindung'))
 sh('input swipe 540 1700 540 500 400'); time.sleep(5); bild('store2')
 sys.exit(1 if fehler else 0)

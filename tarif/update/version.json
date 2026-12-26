@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "build": 10000,
   "apk": "HolDirTarif.apk?v=1.0.0",
-  "size": 129616,
-  "sha256": "40106a67f042d58157c3797b2cd33b39cca3235b84905a6614cc8f2e1414a3cf",
+  "size": 129816,
+  "sha256": "531b3dc57a90da13fc0066d21d2641a208f0bed4bf0a432333363af6f0acd9dd",
   "neu": [
     "Die erste Version: öffnet direkt den Telekom-Shop"
   ]

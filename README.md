@@ -93,7 +93,7 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 
 ## HolDirTarif (Telekom-Beratung)
 
-`tarif/` ist die App zum Telekom-Profis-Shop, für den OneBerlinMedia berät. Eine eigene Webseite gibt es dazu nicht.
+`tarif/` ist die persönliche App von Michel Nörenberg zum Telekom-Profis-Shop, mit Unterstützung von OneBerlinMedia.
 
 - `android/`: die App, sie öffnet direkt den Shop (Paket `de.onemultimedia.holdirtarif`, gleicher Schlüssel wie HolDirShop) mit automatischen Updates
 - `logo/`, `update/` und `test/`: wie bei HolDirShop

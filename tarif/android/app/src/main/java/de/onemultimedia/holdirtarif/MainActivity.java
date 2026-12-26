@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ProgressBar balken;
     private LinearLayout fehlt, band;
-    private boolean kaputt, wollteUpdate;
+    private boolean kaputt, nochmal, wollteUpdate;
     private long zurueckUm;
 
     private int dp(float x) { return Math.round(x * dichte); }
@@ -217,10 +217,14 @@ public final class MainActivity extends Activity {
         @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap b) { kaputt = false; }
         @Override public void onPageFinished(WebView v, String url) {
             fehlt.setVisibility(kaputt ? View.VISIBLE : View.GONE);
+            if (!kaputt) nochmal = false;
             CookieManager.getInstance().flush();
         }
         @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-            if (r.isForMainFrame()) { kaputt = true; fehlt.setVisibility(View.VISIBLE); }
+            if (!r.isForMainFrame()) return;
+            kaputt = true;
+            fehlt.setVisibility(View.VISIBLE);
+            if (!nochmal) { nochmal = true; v.postDelayed(() -> { if (kaputt && !isDestroyed()) v.loadUrl(r.getUrl().toString()); }, 2000); } // kurze Aussetzer
         }
         @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) {
             if (r.isForMainFrame() && e.getStatusCode() >= 500) { kaputt = true; fehlt.setVisibility(View.VISIBLE); }
