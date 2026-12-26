@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirShop
  * Description: Aussehen und Name des Shops HolDirShop (/shop/): Kopf mit Logo und Menü auf allen Shopseiten, Startbereich, Ansicht für die Android-App. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
- * Version: 1.1.2
+ * Version: 1.1.3
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDS_VERSION = '1.1.2';
+const HDS_VERSION = '1.1.3';
 
 function hds_ist_liste() {
 	return function_exists( 'is_shop' ) && is_shop() && ! is_search() && ! is_paged();
@@ -34,7 +34,7 @@ add_filter( 'body_class', function ( $k ) {
  */
 add_action( 'wp_head', function () {
 	?>
-<script>if(/HolDirShopApp/.test(navigator.userAgent))document.documentElement.classList.add('hds-app');</script>
+<script>if(/HolDir(Shop|Tarif)App/.test(navigator.userAgent))document.documentElement.classList.add('hds-app');</script>
 <style>.hds-app header.wp-block-template-part,.hds-app footer.wp-block-template-part,.hds-app .hds-bar,.hds-app .hds-nur-web,.hds-app .woocommerce-store-notice,.hds-app .wordads-tag,.hds-app .onx-slot,.hds-app .onx-overlay,.hds-app .oneradio-bar,.hds-app #oneradio-bar{display:none!important}.hds-app body{padding-bottom:0!important}</style>
 	<?php
 }, 1 );

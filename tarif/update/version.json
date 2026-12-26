@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "build": 10000,
+  "apk": "HolDirTarif.apk?v=1.0.0",
+  "size": 136992,
+  "sha256": "0e4eae5429f37fa8145cd067d8e5905a70476ed1629fbb4634b18a8e87be9d24",
+  "neu": [
+    "Die erste Version: Tarife ansehen und Beratung holen"
+  ]
+}
