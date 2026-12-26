@@ -8,14 +8,14 @@
 header.wp-block-template-part,.ogs-header{margin-bottom:0!important}
 .hdm .hdm-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:16px;background:#d3091c;color:#fff;font-weight:700;text-decoration:none}.hdm .hdm-btn:hover{background:#b00516}
 .hdm .hdm-btn.zwei{background:#fff;color:#b80617;box-shadow:inset 0 0 0 2px #d3091c}.hdm .hdm-btn.zwei:hover{background:#f7f1ef}.hdm .hdm-btn.hell{background:#fff;color:#b80617}.hdm .hdm-btn.hell:hover{background:#ffc629;color:#1c1413}.hdm .hdm-btn.rand{background:none;box-shadow:inset 0 0 0 2px #fff}.hdm .hdm-btn.rand:hover{background:#b00516}
-.hdm .hdm-k{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.hdm .hdm-k{display:flex;flex-wrap:wrap;margin-top:12px}.hdm .hdm-k>a{margin:12px 12px 0 0}
 
 .hdm-bar .hdm-w{display:flex;align-items:center;flex-wrap:wrap;gap:4px 24px;padding-top:12px;padding-bottom:0}.hdm-bar .hdm-logo img{width:224px}.hdm-bar{border-bottom:1px solid #e6dbd8}
 .hdm-bar nav{margin-left:auto;display:flex}.hdm .hdm-bar nav a{color:#1c1413;text-decoration:none;padding:14px 14px 11px;font-weight:600;border-bottom:3px solid transparent}.hdm .hdm-bar nav a:hover{color:#d3091c}.hdm .hdm-bar nav a[aria-current]{color:#d3091c;border-color:#d3091c}
 
 .hdm-hero{background:#d3091c;color:#fff;overflow:hidden}.hdm-hero .hdm-w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;height:460px}
 .hdm h1{font-size:36px;font-size:clamp(34px,4.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.035em}.hdm-hero p{margin-top:16px;font-size:18px;max-width:38ch}
-.hdm-stapel{display:flex;gap:22px;align-self:start;align-items:flex-start;justify-content:center}.hdm-stapel a{flex:0 1 210px;margin-top:84px;box-shadow:0 14px 30px rgba(60,0,6,.35)}.hdm-stapel a.quadrat{flex-basis:230px;margin-top:150px}.hdm-stapel a:last-child:not(.quadrat){margin-top:40px}.hdm-stapel img{width:100%}
+.hdm-stapel{display:flex;align-self:start;align-items:flex-start;justify-content:center}.hdm-stapel a+a{margin-left:22px}.hdm-stapel a{flex:0 1 210px;margin-top:84px;box-shadow:0 14px 30px rgba(60,0,6,.35)}.hdm-stapel a.quadrat{flex-basis:230px;margin-top:150px}.hdm-stapel a:last-child:not(.quadrat){margin-top:40px}.hdm-stapel img{width:100%}
 .hdm .hdm-gross{padding:32px 0 0}
 
 .hdm-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:52px 0 22px;scroll-margin-top:24px}.hdm-h a{font-weight:600;padding:8px 0;white-space:nowrap}.hdm-gross+.hdm-h{margin-top:28px}
@@ -43,10 +43,10 @@ header.wp-block-template-part,.ogs-header{margin-bottom:0!important}
 @media(max-width:1000px){.hdm-buecher,.hdm-alben{grid-template-columns:repeat(3,minmax(0,1fr))}.hdm-autoren,.hdm .hdm-autoren{grid-template-columns:1fr 1fr}.hdm .hdm-lieder{columns:2}.hdm-buehne,.hdm-label .hdm-w{grid-template-columns:240px minmax(0,1fr);gap:32px}.hdm-stapel{gap:14px}}
 @media(max-width:720px){
 .hdm-bar .hdm-w{display:block;padding-left:0;padding-right:0}.hdm-bar .hdm-logo{display:block;padding:0 16px}.hdm-bar .hdm-logo img{width:200px}.hdm-bar nav{margin:4px 0 0;padding:0 4px}.hdm .hdm-bar nav a{padding:12px 12px 9px}
-.hdm-hero .hdm-w{display:block;height:auto;padding-top:32px}.hdm-stapel{height:230px;gap:12px;margin-top:8px}.hdm-stapel a{margin-top:42px}.hdm-stapel a.quadrat{margin-top:76px}.hdm-stapel a:last-child:not(.quadrat){margin-top:20px}
+.hdm-hero .hdm-w{display:block;height:auto;padding-top:32px}.hdm-stapel a+a{margin-left:12px}.hdm-stapel{height:230px;margin-top:8px}.hdm-stapel a{margin-top:42px}.hdm-stapel a.quadrat{margin-top:76px}.hdm-stapel a:last-child:not(.quadrat){margin-top:20px}
 .hdm-buecher,.hdm-alben{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px}.hdm-buecher img{height:240px}.hdm-alben img,.hdm-ohne{height:165px}.hdm h2{font-size:25px}.hdm-h{margin-top:42px}
 @supports(aspect-ratio:1){.hdm-buecher img,.hdm-alben img,.hdm-ohne{height:auto}}
 .hdm-neu .hdm-w,.hdm-buehne,.hdm-label .hdm-w,.hdm-app .hdm-w{display:block}.hdm-neu .hdm-w,.hdm-label .hdm-w{padding-top:32px;padding-bottom:32px}.hdm-neu img{width:180px;margin-bottom:22px}.hdm-neu h2{font-size:32px}.hdm-label img{width:240px;margin-bottom:16px}.hdm-app .hdm-btn{margin-top:20px}
 .hdm-buehne>div:first-child{max-width:280px;margin-bottom:24px}.hdm .hdm-autoren{grid-template-columns:1fr}.hdm .hdm-lieder{columns:1}.hdm-zahlen .wp-block-columns{grid-template-columns:1fr 1fr}.hdm-leer{padding:22px 20px}
-.hdm-f{grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:start}.hdm-f img{width:104px}.hdm-f h3{font-size:20px}.hdm-f .hdm-k{margin-top:14px}
+.hdm-f{grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:start}.hdm-f img{width:104px}.hdm-f h3{font-size:20px}.hdm-f .hdm-k{margin-top:4px}
 .hdm-neu .hdm-btn,.hdm-buehne .hdm-btn,.hdm-label .hdm-btn{width:100%}}

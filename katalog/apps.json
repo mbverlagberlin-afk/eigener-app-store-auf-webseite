@@ -407,6 +407,54 @@
    "quelle": {
     "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/news/update/version.json"
    }
+  },
+  {
+   "id": "holdirmedien",
+   "name": "HolDirMedien",
+   "kurz": "Bücher, Musik und Film",
+   "kategorie": "Bücher & Medien",
+   "suche": "verlag bücher buch krimi records musik album pictures film kino starttermin drehbuch",
+   "symbol": "img/holdirmedien-symbol.webp",
+   "paket": "de.onemultimedia.holdirmedien",
+   "signatur": [
+    "559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec"
+   ],
+   "minSdk": 26,
+   "version": "1.0.1",
+   "groesse": "0,1 MB",
+   "bewertung": "holdirmedien",
+   "bilder": [
+    {
+     "datei": "img/holdirmedien-1.webp",
+     "text": "Startseite mit allen Bereichen"
+    },
+    {
+     "datei": "img/holdirmedien-2.webp",
+     "text": "Bücher aus dem Verlag"
+    },
+    {
+     "datei": "img/holdirmedien-3.webp",
+     "text": "Alben zum Anhören"
+    },
+    {
+     "datei": "img/holdirmedien-4.webp",
+     "text": "Filmstarts und Drehbücher"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "HolDirMedien zeigt dir alles von OneBerlin Verlag, OneBerlin Records und OneBerlin Pictures an einem Ort: Bücher mit Leseinfos und Link zum Kaufen, Alben zum Anhören und Starttermine von Filmen.\n\nFilmschaffende finden auch unsere Drehbücher. Preise, Exposé und Serienbibel siehst du erst nach kostenloser Registrierung mit Firma und Funktion.\n\nBücher und Musik teilst du direkt aus der App. Wenn du möchtest, meldet sie dir Neues. Diese Meldungen sind am Anfang ausgeschaltet."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Die App zeigt Seiten von oneberlinmedia.de. Ein Konto brauchst du nur für die Drehbücher. Hast du Meldungen eingeschaltet, fragt die App alle paar Stunden bei oneberlinmedia.de nach Neuem. Nach Updates sucht sie bei GitHub. Beides kannst du abschalten. Mehr steht in der Datenschutzerklärung.",
+     "link": "https://oneberlinmedia.de/datenschutzerklaerung/"
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/medien/update/version.json"
+   }
   }
  ],
  "partner": [

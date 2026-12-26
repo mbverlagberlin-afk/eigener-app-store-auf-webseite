@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirMedien
  * Description: Bücher, Musik und Film auf einer gemeinsamen Seite (/medien/). Führt OneBerlin Verlag, OneBerlin Records und OneBerlin Pictures zusammen. Neue Filme mit Starttermin werden im Menü „Filme“ eingetragen. Shortcode: [holdirmedien] oder [holdirmedien bereich="buecher|musik|film"].
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDM_VERSION = '1.0.2';
+const HDM_VERSION = '1.0.3';
 
 function hdm_bereiche() { return array( 'buecher' => 'Bücher', 'musik' => 'Musik', 'film' => 'Film' ); }
 function hdm_pfad() {
