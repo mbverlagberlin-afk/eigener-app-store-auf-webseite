@@ -47,6 +47,7 @@ srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 adb('logcat', '-c'); print(adb('install', str(H / 'apk/1.apk')).strip())
 sh('settings put secure show_ime_with_hard_keyboard 0')
+sh('settings put global hide_error_dialogs 1')  # Meldungen fremder Apps verdecken sonst alles; eigene Abstürze stehen im Protokoll
 for _ in range(8):  # erst wenn das Testgerät fertig hochgefahren und im Internet ist
     if sh('getprop sys.boot_completed').strip() == '1' and 'bytes from' in sh('ping -c 1 -W 3 oneberlinmedia.de') + sh('ping -c 1 -W 3 github.com'): break
     time.sleep(3)
