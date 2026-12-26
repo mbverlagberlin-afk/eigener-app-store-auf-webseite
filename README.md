@@ -77,3 +77,16 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 - `update/`: aktuelle Version. Neue Version mit `python3 medien/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
 
+## HolDirShop (Shop)
+
+`shop/` gehört zu https://oneberlinmedia.de/shop/ (früher OneBerlin Shop):
+
+- `logo/`: Logo, Symbol und Kachel. `node shop/logo/bauen.js` erzeugt sie aus `symbol.svg`.
+- `plugin/holdirshop/`: WordPress-Plugin für Kopf, Startbereich und Aussehen aller Shopseiten. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
+- `android/`: die App (Paket `de.onemultimedia.holdirshop`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates
+- `update/`: aktuelle Version. Neue Version mit `python3 shop/update/bereitstellen.py "Was ist neu"`.
+- `test/`: Prüfung auf Android 10, 14 und 16
+
+## Startseite
+
+`startseite/` enthält die zwei geänderten HTML-Blöcke der Startseite https://oneberlinmedia.de/ (Seite 2227): roter Startbereich und Kacheln der Bereiche.
