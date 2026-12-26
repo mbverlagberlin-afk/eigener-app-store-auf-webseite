@@ -55,3 +55,14 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 - `android/`: die App (Paket `de.onemultimedia.holdirimmo`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates
 - `update/`: aktuelle Version. Neue Version wie bei HolDirGebraucht, nur mit `python3 immo/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
+
+## HolDirNews (Zeitung)
+
+`news/` gehört zu https://oneberlinmedia.de/news/ und fasst Blog, OneNews und OneMagazin zusammen:
+
+- `logo/`, `bilder/`: Logo und Bilder aus der App
+- `plugin/holdirnews/`: WordPress-Plugin mit Titelseite, Rubriken, Suche, Kopf für alle Artikel und Weiterleitungen von `/blog/` und `/testmagazin/`. Neue Blogbeiträge, OneNews-Meldungen und Unterseiten von „OneMagazin“ erscheinen von selbst in der Zeitung.
+- `vorlagen/artikel.html`: Vorlage für Artikel im Theme (Vorlagen `single`, `single-onenews_story` und `single-onetest_report`)
+- `android/`: die App (Paket `de.onemultimedia.holdirnews`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates und Meldungen über neue Artikel
+- `update/`: aktuelle Version. Neue Version mit `python3 news/update/bereitstellen.py "Was ist neu"`.
+- `test/`: Prüfung auf Android 10, 14 und 16

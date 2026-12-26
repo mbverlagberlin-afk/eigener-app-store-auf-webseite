@@ -80,6 +80,7 @@ pruefe('Update durch Tippen', nummer() == '2')
 # Update ganz von selbst, ab Android 12
 if API >= 31:
     adb('uninstall', P); adb('install', str(H / 'apk/1.apk')); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
+    time.sleep(25)  # Android erlaubt stille Updates derselben App nur alle 30 Sekunden
     start(); time.sleep(12); sh('input keyevent 3'); time.sleep(3); print(sh(f'cmd jobscheduler run -f {P} 7').strip())
     for _ in range(30):
         if nummer() == '2': break
@@ -99,7 +100,7 @@ for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false'
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
 start(); pruefe('Echte App startet', warte('Kurz gemeldet', 60)); time.sleep(8); bild('store1')
 sh('input swipe 500 1900 500 700 600'); time.sleep(3); bild('store2')
-tippe('Ratgeber'); time.sleep(9); bild('store3')
+sh(f"am start -n {P}/.MainActivity --es ziel 'https://oneberlinmedia.de/news/?thema=ratgeber'"); time.sleep(12); bild('store3')
 sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/testmagazin/klarstein-marcia/'); time.sleep(12); bild('store4')
 tippe('Mehr'); time.sleep(3)
 if finde('Nach Updates suchen'): tippe('Nach Updates suchen')
