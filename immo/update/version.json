@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "build": 10000,
+  "apk": "HolDirImmo.apk?v=1.0.0",
+  "size": 136820,
+  "sha256": "5fc30f950f540c6f99eb58341d7f25f3ee123baf3ab4c2e4814a1d56c2e9e472",
+  "neu": [
+    "Erste Version: Immobilien suchen, einstellen und verwalten"
+  ]
+}
