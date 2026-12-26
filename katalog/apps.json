@@ -539,6 +539,50 @@
    "quelle": {
     "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/tarif/update/version.json"
    }
+  },
+  {
+   "id": "holdirpartner",
+   "name": "HolDirPartner",
+   "kurz": "Partnernetzwerk für Händler und Publisher",
+   "kategorie": "Business",
+   "suche": "partner partnernetzwerk affiliate affinetone händler publisher provision werbung banner tracking geld verdienen",
+   "symbol": "img/holdirpartner-symbol.webp",
+   "paket": "de.onemultimedia.holdirpartner",
+   "signatur": [
+    "559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec"
+   ],
+   "minSdk": 26,
+   "version": "1.0.0",
+   "groesse": "0,1 MB",
+   "bewertung": "holdirpartner",
+   "bilder": [
+    {
+     "datei": "img/holdirpartner-1.webp",
+     "text": "Startseite mit Anmeldung"
+    },
+    {
+     "datei": "img/holdirpartner-2.webp",
+     "text": "Bereich für Händler"
+    },
+    {
+     "datei": "img/holdirpartner-3.webp",
+     "text": "Menü mit Konto und Updates"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "HolDirPartner ist das Partnernetzwerk von OneBerlinMedia. Händler bieten ihre Produkte an und legen die Provision fest. Publisher bewerben die Produkte auf ihrer Webseite und verdienen an Verkäufen mit.\n\nDie App ist kostenlos, für beide Bereiche brauchst du ein Konto. Publisher machen kostenlos mit. Händler testen 14 Tage kostenlos und zahlen danach ein Abo ab 19 € im Monat."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Die App zeigt das Partnernetzwerk von oneberlinmedia.de. Beim Anmelden und Bestellen gelten dieselben Regeln wie auf der Webseite. Nach Updates sucht die App bei GitHub. Das kannst du abschalten. Mehr steht in der Datenschutzerklärung.",
+     "link": "https://oneberlinmedia.de/datenschutzerklaerung/"
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/partner/update/version.json"
+   }
   }
  ],
  "partner": []
