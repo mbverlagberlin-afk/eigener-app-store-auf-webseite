@@ -29,6 +29,8 @@ APPS = {
                        json=RAW + 'eigener-app-store-auf-webseite/main/news/update/version.json'),
     'holdirmedien': dict(paket='de.onemultimedia.holdirmedien', sig='559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec', sdk=26,
                          json=RAW + 'eigener-app-store-auf-webseite/main/medien/update/version.json'),
+    'holdirshop': dict(paket='de.onemultimedia.holdirshop', sig='c7754bdca953ef9e5240353d15d2330f2e1b8a45c63f6ad257f1e578ce9df41d', sdk=26,
+                       json=RAW + 'eigener-app-store-auf-webseite/main/shop/update/version.json'),
 }
 
 def lies(n): return open(os.path.join(W, 'wordpress', n), encoding='utf-8').read()
