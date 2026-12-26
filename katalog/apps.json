@@ -541,34 +541,5 @@
    }
   }
  ],
- "partner": [
-  {
-   "id": "datapods",
-   "name": "Datapods",
-   "von": "Datapods GmbH",
-   "symbol": "img/datapods-app-icon.webp",
-   "url": "https://oneberlinmedia.de/app-store/#datapods"
-  },
-  {
-   "id": "rabot",
-   "name": "rabot.energy",
-   "von": "RABOT Energy DE GmbH",
-   "symbol": "img/rabot-app-icon.webp",
-   "url": "https://oneberlinmedia.de/app-store/#rabot"
-  },
-  {
-   "id": "revolut",
-   "name": "Revolut",
-   "von": "Revolut Ltd",
-   "symbol": "img/revolut-app-icon.webp",
-   "url": "https://oneberlinmedia.de/app-store/#revolut"
-  },
-  {
-   "id": "woolsocks",
-   "name": "Woolsocks",
-   "von": "Woolsocks AG",
-   "symbol": "img/woolsocks-app-icon.webp",
-   "url": "https://oneberlinmedia.de/app-store/#woolsocks"
-  }
- ]
+ "partner": []
 }

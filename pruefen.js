@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');const S=(process.a
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext();const base='https://oneberlinmedia.de/app-store/';
 let page=await(await ctx.request.get(base+'?p='+Date.now())).text();
 if(!LIVE){const neu=['1-start','2-details','3-script'].map(f=>fs.readFileSync(W+f+'.html','utf8')).join('');const i=page.indexOf('<div class="entry-content'),j=page.indexOf('>',i)+1,k=page.indexOf('</main>',j);page=page.slice(0,j)+neu+'</div>'+page.slice(k)}
-await Promise.all([['s1',1280,2300,''],['s2',390,3000,''],['s3',1280,1900,'#oneclean'],['s4',390,2600,'#zaehlerheld'],['s5',800,1500,'#rabot']].map(async([n,w,h,u])=>{const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log(n,'FEHLER',e.message.slice(0,150)));
+await Promise.all([['s1',1280,2300,''],['s2',390,3000,''],['s3',1280,1900,'#oneclean'],['s4',390,2600,'#zaehlerheld'],['s5',800,1500,'#zechkumpel']].map(async([n,w,h,u])=>{const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log(n,'FEHLER',e.message.slice(0,150)));
 await p.route('https://oneberlinmedia.de/app-store/**',r=>r.request().resourceType()==='document'?r.fulfill({body:page,contentType:'text/html; charset=utf-8'}):r.continue());
 await p.route('https://i0.wp.com/**',r=>r.continue({url:r.request().url().replace('https://i0.wp.com/','https://').split('?')[0]}).catch(()=>{}));
 await p.goto(base+u,{waitUntil:'domcontentloaded',timeout:30000});await p.waitForTimeout(4500);
