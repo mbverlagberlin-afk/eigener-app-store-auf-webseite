@@ -1,9 +1,9 @@
 {
-  "version": "1.0.2",
-  "build": 10002,
-  "apk": "HolDirMedien.apk?v=1.0.2",
-  "size": 140708,
-  "sha256": "1688397e6be0394c52847aa9c60afbc6e28934117890038371013e5d46787f88",
+  "version": "1.0.3",
+  "build": 10003,
+  "apk": "HolDirMedien.apk?v=1.0.3",
+  "size": 140704,
+  "sha256": "268c05792e95d8336ef27c3e31c9f1af228c41e876954cfaf53771f0d219e1ae",
   "neu": [
     "Ohne Werbeplätze der Webseite"
   ]
