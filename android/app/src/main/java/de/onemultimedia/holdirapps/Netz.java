@@ -16,7 +16,7 @@ final class Netz {
 
     private Netz() {}
 
-    private static HttpURLConnection auf(String url) throws IOException {
+    static HttpURLConnection auf(String url) throws IOException {
         if (!url.startsWith("https://")) throw new IOException("Nur https erlaubt");
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
@@ -26,7 +26,7 @@ final class Netz {
     }
 
     /** Öffnet die Adresse und folgt Weiterleitungen, solange jede Station verschlüsselt ist. */
-    private static HttpURLConnection hole(String url) throws IOException {
+    static HttpURLConnection hole(String url) throws IOException {
         for (int i = 0; i < 6; i++) {
             HttpURLConnection c = auf(url);
             c.setInstanceFollowRedirects(false);

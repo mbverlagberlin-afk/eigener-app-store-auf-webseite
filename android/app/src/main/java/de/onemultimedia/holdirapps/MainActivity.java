@@ -291,7 +291,12 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         liste.removeAllViews();
         boolean sucht = !wort.trim().isEmpty();
         List<App> apps = Laden.apps;
-        if (!sucht && kategorie == null) liste.addView(buehne(apps.get(apps.size() - 1)), ui.voll(16));
+        if (!sucht && kategorie == null) {
+            liste.addView(buehne(apps.get(apps.size() - 1)), ui.voll(16));
+            LinearLayout platz = ui.spalte();
+            liste.addView(platz, ui.voll(0));
+            Werbung.hole(w -> { if (platz.getParent() != null && !isDestroyed()) banner(platz, w); });
+        }
         if (Laden.offline) liste.addView(hinweis("Keine Verbindung. Du siehst den zuletzt geladenen Stand."), ui.voll(16));
 
         if (!sucht) {
@@ -328,6 +333,18 @@ public final class MainActivity extends Activity implements Laden.Horcher {
                 liste.addView(z, ui.voll(0));
             }
         }
+    }
+
+    private void banner(LinearLayout platz, Werbung w) {
+        platz.addView(ui.text(w.marke, 12, 600, R.color.leise), ui.voll(16));
+        ImageView b = new ImageView(this);
+        b.setImageBitmap(w.bild);
+        b.setAdjustViewBounds(true);
+        b.setContentDescription(w.titel);
+        ui.runde(b, 16);
+        b.setOnClickListener(v -> netz(w.url));
+        platz.addView(b, ui.voll(6));
+        w.gesehen();
     }
 
     /** Großes Feld für die neueste App. */
@@ -453,7 +470,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         n.setLetterSpacing(-.02f);
         t.addView(n, ui.voll(0));
         t.addView(ui.text("OneBerlinMedia", 15, 600, R.color.rot_text), ui.voll(4));
-        t.addView(ui.text(a.kategorie + " · Kostenlos · Ohne Werbung", 14, 400, R.color.leise), ui.voll(4));
+        t.addView(ui.text(a.kategorie + " · Kostenlos", 14, 400, R.color.leise), ui.voll(4));
         p = ui.rest();
         p.leftMargin = ui.dp(16);
         kopf.addView(t, p);
@@ -677,11 +694,11 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         t.setLetterSpacing(-.02f);
         s.addView(t, ui.voll(4));
         s.addView(ui.titel("Über HolDirApps"), ui.voll(24));
-        s.addView(ui.text("HolDirApps ist der App Store von OneBerlinMedia aus Berlin. Hier findest du unsere eigenen Android-Apps. Sie sind kostenlos und ohne Werbung in der App.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.text("HolDirApps ist der App Store von OneBerlinMedia aus Berlin. Hier findest du unsere eigenen Android-Apps. Sie sind kostenlos.", 16, 400, R.color.text), ui.voll(8));
         s.addView(ui.titel("Sicherheit"), ui.voll(28));
         s.addView(ui.text("Vor jeder Installation prüft HolDirApps, ob die Datei wirklich von OneBerlinMedia stammt und unverändert ist. Stimmt etwas nicht, wird sie nicht installiert.", 16, 400, R.color.text), ui.voll(8));
         s.addView(ui.titel("Datenschutz"), ui.voll(28));
-        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote oder für Firmen, die direkt bei uns gebucht haben. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser.", 16, 400, R.color.text), ui.voll(8));
         s.addView(verweis("Datenschutzerklärung", Laden.SEITE + "/datenschutzerklaerung/"), ui.voll(16));
         s.addView(verweis("Impressum", Laden.SEITE + "/impressum/"), ui.voll(0));
         s.addView(verweis("Kontakt", Laden.SEITE + "/kontakt/"), ui.voll(0));
