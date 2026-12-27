@@ -37,10 +37,10 @@
    "abschnitte": [
     {
      "titel": "Über diese App",
-     "text": "Klangblick ist die Hör-App von OneBerlinMedia: OneBerlinRadio live, dazu ausgewählte Alben, einzelne Titel und Hörbücher. Alles kostenlos, ohne Werbung in der App und ohne Anmeldung. Als Zusatz sind zehn weitere Radiosender aus Berlin dabei. Die Wiedergabe läuft im Hintergrund weiter."
+     "text": "Klangblick ist die Hör-App von OneBerlinMedia: OneBerlinRadio live, dazu ausgewählte Alben, einzelne Titel und Hörbücher. Alles kostenlos und ohne Anmeldung, dafür steht auf der Startseite ein Werbebanner. Als Zusatz sind zehn weitere Radiosender aus Berlin dabei. Die Wiedergabe läuft im Hintergrund weiter."
     },
     {
-     "titel": "Neu in 2.1",
+     "titel": "Seit Version 2.1",
      "text": "Titel, Alben und Hörbücher herunterladen und ohne Internet hören. Dazu zwei Widgets für den Startbildschirm, eins für den Player und eins für OneBerlinRadio.\n\nKlangblick hieß früher OneStream. Wer OneStream schon hat, bekommt die neue Version als Update."
     },
     {
@@ -155,7 +155,7 @@
     },
     {
      "titel": "Datenschutz",
-     "text": "Fotos und Beträge bleiben auf deinem Gerät. Es gibt kein Konto und keine Werbung. Die App erhält regelmäßig Updates. Die automatische Suche danach kannst du abschalten."
+     "text": "Fotos und Beträge bleiben auf deinem Gerät. Es gibt kein Konto. Die App erhält regelmäßig Updates. Die automatische Suche danach kannst du abschalten."
     }
    ],
    "quelle": {
@@ -257,7 +257,7 @@
     },
     {
      "titel": "Datenschutz",
-     "text": "Deine Kneipen, Getränke und Rechnungen bleiben auf deinem Gerät. Es gibt kein Konto und keine Werbung. Deinen Standort fragt die App nur ab, wenn du nach Kneipen in der Nähe suchst. Dann geht er, auf etwa zehn Meter gerundet, an den Kartendienst Overpass von OpenStreetMap. Die App erhält regelmäßig Updates. Die automatische Suche danach kannst du abschalten."
+     "text": "Deine Kneipen, Getränke und Rechnungen bleiben auf deinem Gerät. Es gibt kein Konto. Deinen Standort fragt die App nur ab, wenn du nach Kneipen in der Nähe suchst. Dann geht er, auf etwa zehn Meter gerundet, an den Kartendienst Overpass von OpenStreetMap. Die App erhält regelmäßig Updates. Die automatische Suche danach kannst du abschalten."
     }
    ],
    "quelle": {
