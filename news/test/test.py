@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Prüft die App auf einem Android-Gerät: Rubriken, Teilen, Meldungen über neue Artikel, Offline-Hinweis und beide Update-Wege."""
-import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time
+import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time, urllib.request
 import xml.etree.ElementTree as ET
 H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); P = 'de.onemultimedia.holdirnews'
 B = H / 'bilder'; B.mkdir(exist_ok=True); fehler = []
@@ -41,6 +41,8 @@ def pruefe(name, ok):
 def nummer(): return re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P))[1]
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 
+def hole(u): return urllib.request.urlopen(urllib.request.Request('https://oneberlinmedia.de/wp-json/holdirnews/v1/' + u, headers={'User-Agent': 'HolDirNews-Test'}), timeout=60).read()
+HOROSKOP, NEUES = hole('horoskop'), hole('neu')
 apk = (H / 'apk/2.apk').read_bytes()
 (H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
@@ -71,6 +73,29 @@ sh('cmd statusbar expand-notifications'); pruefe('Meldung kommt an', warte('Test
 tippe('Testartikel ist da'); pruefe('Meldung öffnet den Artikel', warte('Pflanzenmilchbereiter', 60)); time.sleep(4); bild('artikel')
 pruefe('Teilen', tippe('Artikel teilen', 10)); time.sleep(4); a = sh('dumpsys activity activities'); pruefe('Teilen öffnet die Auswahl', 'Chooser' in a or 'ResolverActivity' in a); bild('teilen')
 sh('input keyevent 4'); time.sleep(2)
+
+# Widget: hinzufügen, Sternzeichen wählen, Schlagzeile und Horoskop öffnen. Die Inhalte sind die echten der Webseite.
+(H / 'apk/horoskop.json').write_bytes(HOROSKOP); (H / 'apk/neu.json').write_bytes(NEUES)
+sh(f'am force-stop {P}'); start(); warte('Mehr'); tippe('Mehr'); time.sleep(2)
+for _ in range(3):
+    if finde('Widget hinzufügen'): break
+    sh('input swipe 500 1700 500 900 400'); time.sleep(2)
+bild('widget-mehr'); pruefe('Widget anbieten', tippe('Widget hinzufügen', 10)); time.sleep(3); bild('widget-frage')
+for _ in range(10):
+    if any(tippe(t, 1) for t in ('Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY', 'Add')): break
+time.sleep(4)
+if not finde('Löwe'):
+    sh('input keyevent 3'); time.sleep(3); bild('widget-neu')
+    for n in knoten():
+        if 'anderes Sternzeichen' in n['content-desc']:
+            a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2)); break
+pruefe('Sternzeichen wählen', warte('Welches Sternzeichen', 15)); bild('widget-wahl'); tippe('Löwe'); time.sleep(2)
+sh('input keyevent 3'); time.sleep(2); print(sh(f'cmd jobscheduler run -f {P} 9').strip())
+spruch = list(json.loads(HOROSKOP)['tage'].values())[0]['zeichen']['loewe']['tag']; artikel = json.loads(NEUES)[0]
+pruefe('Widget zeigt den Löwen', warte('Löwe heute', 20)); pruefe('Widget zeigt das Horoskop von heute', warte(spruch[:40], 20)); pruefe('Widget zeigt die neueste Schlagzeile', warte(artikel['titel'][:40], 20)); bild('widget')
+if API >= 31: sh('cmd uimode night yes'); time.sleep(5); bild('widget-dunkel'); sh('cmd uimode night no'); time.sleep(4)
+tippe(artikel['titel']); pruefe('Schlagzeile öffnet die App', warte('Titelseite', 30) and warte(artikel['titel'][:20], 60)); bild('widget-artikel')
+sh('input keyevent 3'); time.sleep(3); tippe('Löwe heute'); pruefe('Horoskop öffnet sich', warte('Der Unterhaltung', 5) or warte('Wohlbefinden', 60)); time.sleep(3); bild('horoskop')
 
 # Update mit Tippen
 sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); sh('input keyevent 3'); start(); tippe('Einspielen')

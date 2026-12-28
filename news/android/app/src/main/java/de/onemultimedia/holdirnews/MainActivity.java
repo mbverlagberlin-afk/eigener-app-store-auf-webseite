@@ -276,6 +276,7 @@ public final class MainActivity extends Activity {
         l.addView(text("Mehr", 28, true, R.color.text));
         zeile(l, "Nachrichten", THEMA + "nachrichten");
         zeile(l, "Leben", THEMA + "leben");
+        zeile(l, "Horoskop", THEMA + "horoskop");
         zeile(l, "Neues von OneBerlin", THEMA + "oneberlin");
         zeile(l, "Kontakt", HAUS + "/kontakt/");
         zeile(l, "Datenschutz", HAUS + "/datenschutzerklaerung/");
@@ -285,6 +286,15 @@ public final class MainActivity extends Activity {
         l.addView(n);
         meldungen = schalter("Neue Artikel melden", NeuDienst.an(this), this::melden);
         l.addView(meldungen, new LinearLayout.LayoutParams(-1, -2));
+        android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);
+        if (m != null && m.isRequestPinAppWidgetSupported()) {
+            TextView w = text("Widget", 20, true, R.color.text), x = text("Tageshoroskop und Schlagzeilen auf deinem Startbildschirm. Tippe dort auf das Zeichen, um dein Sternzeichen zu wählen.", 15, false, R.color.leise);
+            w.setPadding(0, dp(28), 0, dp(6));
+            x.setPadding(0, 0, 0, dp(14));
+            l.addView(w);
+            l.addView(x);
+            l.addView(taste("Widget hinzufügen", false, v -> m.requestPinAppWidget(new android.content.ComponentName(this, Widget.class), null, null)));
+        }
         TextView t = text("Updates", 20, true, R.color.text);
         t.setPadding(0, dp(28), 0, dp(6));
         l.addView(t);

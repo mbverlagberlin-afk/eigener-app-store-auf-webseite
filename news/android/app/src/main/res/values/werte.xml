@@ -6,6 +6,25 @@
     <color name="text">#1C1413</color>
     <color name="leise">#665855</color>
     <color name="linie">#E6DBD8</color>
+    <!-- Widget, dunkle Farben in values-night -->
+    <string name="widget_text">Dein Tageshoroskop und die neuesten Schlagzeilen</string>
+    <color name="w_grund">#FFFFFF</color>
+    <color name="w_text">#1C1413</color>
+    <color name="w_linie">#E6DBD8</color>
+    <color name="w_rot">#D3091C</color>
+    <style name="WidgetZeile">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/widget_linie</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/w_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
     <style name="Thema" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

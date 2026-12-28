@@ -1,21 +1,23 @@
 <?php
 /**
  * Plugin Name: HolDirNews
- * Description: Die Online-Zeitung HolDirNews (/news/): führt Blogbeiträge, OneNews-Meldungen und Magazinseiten auf einer Titelseite mit Rubriken, Suche und Live-Bereich zusammen. Shortcodes: [holdirnews], [holdirnews_kopf], [holdirnews_rubrik], [holdirnews_vorspann], [holdirnews_mehr].
- * Version: 1.1.0
+ * Description: Die Online-Zeitung HolDirNews (/news/): führt Blogbeiträge, OneNews-Meldungen und Magazinseiten auf einer Titelseite mit Rubriken, Tageshoroskop, Suche und Live-Bereich zusammen. Shortcodes: [holdirnews], [holdirnews_kopf], [holdirnews_rubrik], [holdirnews_vorspann], [holdirnews_mehr].
+ * Version: 1.2.0
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDN_VERSION  = '1.1.0';
+const HDN_VERSION  = '1.2.0';
 const HDN_MAGAZIN  = 'testmagazin'; // Seiten darunter sind Magazinbeiträge
 const HDN_JE_SEITE = 20;
 
+require_once __DIR__ . '/horoskop.php';
+
 /** Rubriken in der Reihenfolge des Menüs. */
 function hdn_rubriken() {
-	return array( 'nachrichten' => 'Nachrichten', 'berlin' => 'Berlin', 'leben' => 'Leben', 'ratgeber' => 'Ratgeber', 'oneberlin' => 'In eigener Sache' );
+	return array( 'nachrichten' => 'Nachrichten', 'berlin' => 'Berlin', 'leben' => 'Leben', 'horoskop' => 'Horoskop', 'ratgeber' => 'Ratgeber', 'oneberlin' => 'In eigener Sache' );
 }
 
 function hdn_pfad() {
@@ -210,7 +212,7 @@ function hdn_titelseite() {
 		$teil = $nimm( $zahl, function ( $p ) use ( $k ) { return hdn_rubrik( $p ) === $k; } );
 		if ( $teil ) { $html .= hdn_ueberschrift( $k ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $teil ) ) . '</div>'; }
 	}
-	$html .= '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside>';
+	$html .= hdn_horoskop_vorschau() . '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside>';
 	$ratgeber = $nimm( 3, function ( $p ) { return 'ratgeber' === hdn_rubrik( $p ); } );
 	if ( $ratgeber ) { $html .= hdn_ueberschrift( 'ratgeber' ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $ratgeber ) ) . '</div>'; }
 	return $html . '</div>' . hdn_app() . '</div>';
@@ -223,6 +225,7 @@ add_shortcode( 'holdirnews', function () {
 	$suche = hdn_wert( 'suche' );
 	$thema = hdn_wert( 'thema' );
 	if ( '' === $suche && ! isset( hdn_rubriken()[ $thema ] ) ) { return hdn_titelseite(); }
+	if ( '' === $suche && 'horoskop' === $thema ) { return hdn_horoskop_seite(); }
 	$treffer = array_values( array_filter( hdn_artikel(), function ( $p ) use ( $suche, $thema ) {
 		if ( '' !== $suche ) { return false !== mb_stripos( $p->post_title . ' ' . $p->post_excerpt . ' ' . wp_strip_all_tags( preg_replace( '#<(style|script)\b.*?</\1>#is', '', $p->post_content ) ), $suche ); }
 		return hdn_rubrik( $p ) === $thema;
@@ -312,7 +315,7 @@ add_filter( 'pre_get_document_title', function ( $t ) {
 	if ( ! preg_match( '#^/news/?$#', hdn_pfad() ) ) { return $t; }
 	$r = hdn_rubriken();
 	if ( '' !== hdn_wert( 'suche' ) ) { return 'Suche – HolDirNews'; }
-	return isset( $r[ hdn_wert( 'thema' ) ] ) ? $r[ hdn_wert( 'thema' ) ] . ' – HolDirNews' : 'HolDirNews – Nachrichten, Berlin, Leben und Ratgeber';
+	return 'horoskop' === hdn_wert( 'thema' ) ? 'Horoskop für heute: alle Sternzeichen – HolDirNews' : ( isset( $r[ hdn_wert( 'thema' ) ] ) ? $r[ hdn_wert( 'thema' ) ] . ' – HolDirNews' : 'HolDirNews – Nachrichten, Berlin, Leben und Ratgeber' );
 }, 99 );
 add_filter( 'wp_robots', function ( $r ) {
 	if ( preg_match( '#^/news/?$#', hdn_pfad() ) && '' !== hdn_wert( 'suche' ) ) { $r['noindex'] = true; }
