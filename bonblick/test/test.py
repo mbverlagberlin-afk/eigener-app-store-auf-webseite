@@ -48,9 +48,11 @@ def pruefe(name, ok):
     if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:40], flush=True)
 def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]
 def start(): sh(f'am start -W -n {P}/.MainActivity')
-def schreib(s): sh('input text ' + s.replace(' ', '%s'))
+def schreib(s): time.sleep(.6); sh('input text ' + s.replace(' ', '%s')); time.sleep(.6)
 def tastatur_zu():
-    if 'mInputShown=true' in sh('dumpsys input_method | grep mInputShown'): sh('input keyevent 4'); time.sleep(1)
+    # Solange getippt wird, blendet die App die Leiste unten aus
+    time.sleep(1)
+    if not finde('Preise'): sh('input keyevent 4'); time.sleep(1)
 def ruhig():
     """Kurz nach dem Hochfahren starten die Google-Dienste neu. Android beendet dabei auch Apps mit WebView."""
     alt, seit, ende = None, time.time(), time.time() + 300
@@ -68,7 +70,8 @@ def waehle(*namen):
     for i in range(14):
         t = texte()
         if any(namen[0] in x for x in t): break
-        if any(x.endswith(('.jpg', '.pdf')) for x in t): sh(f'input swipe {b // 2} {int(h * .7)} {b // 2} {int(h * .45)} 500')
+        if i == 4: tippe('Show roots', 3); p = [wo(k) for k in knoten() if k['text'] == 'Downloads'][-1:]; p and sh('input tap %d %d' % p[0]); time.sleep(1)
+        elif any(x.endswith(('.jpg', '.pdf')) for x in t): sh(f'input swipe {b // 2} {int(h * .7)} {b // 2} {int(h * .45)} 500')
         elif i > 1: tippe('Downloads', 2) if 'Downloads' in t else tippe('Show roots', 2)
         time.sleep(1)
     if len(namen) > 1:
