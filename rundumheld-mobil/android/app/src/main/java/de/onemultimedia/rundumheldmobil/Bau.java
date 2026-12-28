@@ -1,5 +1,7 @@
 package de.onemultimedia.rundumheldmobil;
 
+import de.onemultimedia.rundumheldmobil.putz.PutzActivity;
+import android.content.Intent;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -15,7 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** Bausteine der Oberfläche: Texte, Tasten und Flächen im Aussehen der Webseite. */
-final class Bau {
+public final class Bau {
     private final Activity a;
     private final float dichte;
     private final Typeface normal, fett;
@@ -105,4 +107,34 @@ final class Bau {
     View luft(float h) { View v = new View(a); v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h))); return v; }
     LinearLayout senkrecht() { LinearLayout l = new LinearLayout(a); l.setOrientation(LinearLayout.VERTICAL); return l; }
     LinearLayout reihe() { LinearLayout l = new LinearLayout(a); l.setGravity(Gravity.CENTER_VERTICAL); return l; }
+
+    /** Umschalter am unteren Rand: Dateien sichern oder Handy aufräumen. */
+    public static View leiste(Activity a, boolean putz) {
+        Bau u = new Bau(a);
+        LinearLayout l = u.senkrecht(), r = u.reihe();
+        l.setBackgroundColor(Color.WHITE);
+        l.addView(u.linie());
+        String[] namen = {"Sichern", "Aufräumen"};
+        int[] bilder = {R.drawable.i_pc, R.drawable.i_cleaning_services};
+        for (int i = 0; i < 2; i++) {
+            boolean an = (i == 1) == putz;
+            LinearLayout k = u.senkrecht();
+            k.setGravity(Gravity.CENTER);
+            k.setMinimumHeight(u.dp(60));
+            k.addView(u.bild(bilder[i], an ? R.color.marke : R.color.leise), new LinearLayout.LayoutParams(u.dp(24), u.dp(24)));
+            TextView t = u.text(namen[i], 13, true, an ? R.color.marke : R.color.leise);
+            t.setPadding(0, u.dp(2), 0, 0);
+            k.addView(t);
+            k.setContentDescription(namen[i]);
+            k.setSelected(an);
+            k.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), null, new ColorDrawable(Color.WHITE)));
+            if (!an) k.setOnClickListener(v -> {
+                a.startActivity(new Intent(a, putz ? MainActivity.class : PutzActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                if (putz) a.finish();
+            });
+            r.addView(k, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        l.addView(r);
+        return l;
+    }
 }

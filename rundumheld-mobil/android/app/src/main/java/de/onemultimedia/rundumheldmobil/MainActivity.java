@@ -1,5 +1,7 @@
 package de.onemultimedia.rundumheldmobil;
 
+import de.onemultimedia.rundumheldmobil.putz.PutzActivity;
+import de.onemultimedia.rundumheldmobil.putz.SmsCleaner;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -64,6 +66,7 @@ public final class MainActivity extends Activity {
     private FrameLayout buehne;
     private LinearLayout band, unten, updateFeld, werbung;
     private WebView banner;
+    private View leiste;
     private Werbung anzeige;
     private int werbungHoehe;
     private boolean werbungZu;
@@ -179,6 +182,8 @@ public final class MainActivity extends Activity {
         i.addView(t);
         unten.addView(i);
         alles.addView(unten);
+        leiste = Bau.leiste(this, false);
+        alles.addView(leiste);
 
         buehne = new FrameLayout(this);
         buehne.setBackgroundColor(Color.WHITE);
@@ -200,6 +205,8 @@ public final class MainActivity extends Activity {
         SendeDienst.anzeige = this::zeigeStand;
         Updater.suche(this, true);
         ladeWerbung();
+        // Noch als SMS-App eingestellt: gleich dorthin, wo sich das zurückstellen lässt
+        if (b == null && SmsCleaner.INSTANCE.isDefault(this)) startActivity(new Intent(this, PutzActivity.class));
     }
 
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); spalten(); zeigeWerbung(); }
@@ -336,6 +343,7 @@ public final class MainActivity extends Activity {
         for (Datei d : wahl) g += d.groesse;
         zahl.setText(dateien(wahl.size()) + ", " + Kacheln.groesse(g));
         unten.setVisibility(wahl.isEmpty() ? View.GONE : View.VISIBLE);
+        leiste.setVisibility(wahl.isEmpty() ? View.VISIBLE : View.GONE);
         zeigeWerbung();
     }
 
@@ -735,6 +743,7 @@ public final class MainActivity extends Activity {
     }
 
     private void ladeWerbung() {
+        if (BuildConfig.TEST && android.provider.Settings.Global.getInt(getContentResolver(), "ohne_werbung", 0) == 1) return;
         Werbung.hole(w -> {
             if (isFinishing() || isDestroyed()) return;
             Werbung.fenster(this, () -> werbungPasst() && darf(), this::web);

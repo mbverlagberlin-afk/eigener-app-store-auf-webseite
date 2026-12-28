@@ -7,10 +7,10 @@ permissions: { contents: write }
 jobs:
   testen:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { api: [30, 34, 36] }
+      matrix: { api: [30, 34, 36], teil: [test, putz] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -34,13 +34,13 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 rundumheld-mobil/test/test.py ${{ matrix.api }}
+          script: python3 rundumheld-mobil/test/${{ matrix.teil }}.py ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'bilder-${{ matrix.api }}', path: rundumheld-mobil/test/bilder }
+        with: { name: 'bilder-${{ matrix.teil }}-${{ matrix.api }}', path: rundumheld-mobil/test/bilder }
       - name: Bilder zum Ansehen ablegen
         if: always()
         run: |
-          mkdir /tmp/b && cp rundumheld-mobil/test/bilder/* /tmp/b/ && cd /tmp/b && git init -q -b "mobilbilder-${{ matrix.api }}"
+          mkdir /tmp/b && cp rundumheld-mobil/test/bilder/* /tmp/b/ && cd /tmp/b && git init -q -b "mobilbilder-${{ matrix.teil }}-${{ matrix.api }}"
           git add . && git -c user.name=test -c user.email=test@example.invalid commit -qm "Testbilder"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

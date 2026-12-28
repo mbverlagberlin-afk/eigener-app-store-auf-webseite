@@ -2,11 +2,12 @@
   "version": "1.0.0",
   "build": 10000,
   "apk": "RundumheldMobil.apk?v=1.0.0",
-  "size": 217012,
-  "sha256": "89d99d1be55953df6b7d2bdc657ffff6f79a0b5565d66a9b9b622634633d993d",
+  "size": 395861,
+  "sha256": "5613284ca4a2fd97e039bd6fe321bfe5d26efcc625ed76b3894d30e1aa34400b",
   "neu": [
     "Erste Version von Rundumheld Mobil",
-    "Dateien mit Vorschau ansehen und auswählen",
-    "An Rundumheld am PC senden oder auf USB-Stick und SD-Karte kopieren"
+    "Dateien mit Vorschau ansehen, auswählen und an Rundumheld am PC senden",
+    "Auf USB-Stick und SD-Karte kopieren",
+    "Aufräumen: alle Funktionen von Blitzputz sind eingebaut"
   ]
 }

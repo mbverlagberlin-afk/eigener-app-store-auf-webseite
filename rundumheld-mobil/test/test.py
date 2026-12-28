@@ -129,6 +129,7 @@ def laeuft_werbung():
     except Exception as e: print('Banner-Abfrage:', e); return False
 werbung = laeuft_werbung(); print('[Werbebanner läuft: %s]' % werbung)
 if werbung: pruefe('Werbebanner in der Übersicht', warte('Schließen', 40)); time.sleep(3); bild('werbung')
+sh('settings put global ohne_werbung 1')  # sonst schöbe sich je nach Kampagne ein Werbefenster zwischen die Schritte
 tippe_teil('Urlaub Ostsee 001.jpg, '); pruefe('Antippen wählt aus', warte('1 Datei, ', 10))
 pruefe('Beim Auswählen keine Werbung', not finde('Schließen')); pruefe('Auswahl bleibt', warte('1 Datei, ', 10))
 tippe('Urlaub Ostsee 002.jpg groß ansehen'); pruefe('Große Ansicht', warte('Nächste Datei', 10)); time.sleep(3); bild('gross')
@@ -175,7 +176,7 @@ if disk:
     tippe('USE THIS FOLDER', 6) or tippe('Use this folder', 6)
     pruefe('Auf die SD-Karte kopiert', erlaube('Alles gesichert', 60)); bild('sdkarte')
     if vol: adb('pull', f'/storage/{vol[0][2]}/Handy/Garten.jpg', str(O / 'Garten.jpg')); pruefe('Kopie auf der SD-Karte stimmt', gleich('Garten.jpg', O))
-    tippe('Fertig')
+    tippe('Fertig'); sh(f'am force-stop {P}'); sh('sm set-virtual-disk false'); time.sleep(5)  # die Kopie dort zählt sonst mit
 else: print('Dieses Testgerät kann keine SD-Karte nachbilden')
 
 # Update mit Tippen

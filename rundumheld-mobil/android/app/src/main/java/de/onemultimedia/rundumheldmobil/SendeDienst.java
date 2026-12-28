@@ -177,6 +177,6 @@ public final class SendeDienst extends Service {
 
     private Notification meldung(int prozent) {
         return new Notification.Builder(this, "senden").setSmallIcon(R.drawable.i_melden).setContentTitle("Dateien werden übertragen").setProgress(100, prozent, false).setOngoing(true).setOnlyAlertOnce(true)
-                .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build();
+                .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)).build();
     }
 }

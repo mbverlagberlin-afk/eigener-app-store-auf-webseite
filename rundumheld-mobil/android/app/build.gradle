@@ -1,4 +1,7 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
 
 // Der Signaturschlüssel liegt nie im Repo: HDS_KEYSTORE=/pfad/holdirshop.p12 HDS_PASSWORT=... gradle assembleRelease
 def schluessel = System.getenv('HDS_KEYSTORE')
@@ -23,6 +26,7 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    kotlinOptions { jvmTarget = '17' }
     buildFeatures { buildConfig true }
     signingConfigs {
         if (schluessel) release {
