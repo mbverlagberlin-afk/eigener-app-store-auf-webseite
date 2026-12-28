@@ -113,6 +113,8 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         Laden.dazu(this);
         Laden.abgleichen();
         frageJetzt();
+        // Android lässt Apps oft tagelang im Hintergrund offen, deshalb auch beim Zurückkehren nachsehen
+        if (!Laden.prueft && System.currentTimeMillis() - Laden.werte().getLong("geprueft", 0) > 30 * 60_000L) Laden.pruefen(() -> Auto.starte(false));
         if (nachErlaubnis != null || alleNachErlaubnis != null) {
             App a = nachErlaubnis;
             List<App> l = alleNachErlaubnis;
@@ -123,6 +125,13 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     }
 
     @Override protected void onPause() { if (sichtbar == this) sichtbar = null; Laden.weg(this); super.onPause(); }
+
+    /** Beim Verlassen spielt der Store sein eigenes Update ein. Vorher würde es ihn vor den Augen des Nutzers schließen. */
+    @Override protected void onStop() {
+        super.onStop();
+        if (isChangingConfigurations() || nachErlaubnis != null || alleNachErlaubnis != null) return;
+        Laden.haupt.postDelayed(() -> { if (!offen() && Installierer.offen.get() == 0 && Laden.selbst.hatUpdate() && Auto.an() && Auto.still(Laden.selbst)) Installierer.hole(Laden.selbst); }, 1500);
+    }
 
     static boolean offen() { return sichtbar != null; }
 
@@ -291,6 +300,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         liste.removeAllViews();
         boolean sucht = !wort.trim().isEmpty();
         List<App> apps = Laden.apps;
+        if (Laden.selbst.hatUpdate()) liste.addView(selbstUpdate(), ui.voll(16));
         if (!sucht && kategorie == null) {
             liste.addView(buehne(apps.get(apps.size() - 1)), ui.voll(16));
             LinearLayout platz = ui.spalte();
@@ -337,6 +347,19 @@ public final class MainActivity extends Activity implements Laden.Horcher {
                 liste.addView(z, ui.voll(0));
             }
         }
+    }
+
+    /** Auffälliger Hinweis ganz oben, wenn es eine neue Fassung des Stores gibt. */
+    private View selbstUpdate() {
+        App a = Laden.selbst;
+        LinearLayout k = ui.spalte();
+        k.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 20));
+        k.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
+        k.addView(ui.text("Neue Version von HolDirApps", 18, 700, R.color.text), ui.voll(0));
+        k.addView(ui.text("Du hast " + a.installiert + ", neu ist " + a.aktuelle() + ".", 14, 400, R.color.leise), ui.voll(4));
+        if (a.fehler != null) k.addView(ui.text(a.fehler, 14, 500, R.color.rot_text), ui.voll(6));
+        k.addView(new AppKnopf(this, a, true, this::tippe), ui.voll(14));
+        return k;
     }
 
     /** Beschriftung und Platz erscheinen erst, wenn das Banner geladen ist. */
@@ -623,6 +646,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
                 s.addView(a.fehler != null ? mitFehler(z, a) : z, ui.voll(8));
             }
         }
+        if (!Laden.selbst.hatUpdate()) s.addView(zeile(null, Laden.selbst.name, "Version " + Laden.selbst.installiert + (Laden.offline ? "" : " · Aktuell"), null), ui.voll(8));
         TextView neu = ui.text("Nach Updates suchen", 16, 600, R.color.rot_text);
         neu.setMinHeight(ui.dp(48));
         neu.setGravity(Gravity.CENTER_VERTICAL);

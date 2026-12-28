@@ -1,0 +1,18 @@
+name: Store-Version als Release
+# Die allererste Store-App (1.0.0) sucht ihre Updates bei den GitHub-Releases. Neuere Fassungen nehmen update/version.json.
+on:
+  push:
+    branches: [main]
+    paths: ['update/version.json', '.github/workflows/store-release.yml']
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          v=$(jq -r .version update/version.json)
+          echo "$(jq -r .sha256 update/version.json)  update/HolDirApps.apk" | sha256sum -c
+          gh release view "v$v" >/dev/null 2>&1 || gh release create "v$v" update/HolDirApps.apk --latest --target "$GITHUB_SHA" --title "HolDirApps $v" --notes "$(jq -r '.neu[]' update/version.json)"
