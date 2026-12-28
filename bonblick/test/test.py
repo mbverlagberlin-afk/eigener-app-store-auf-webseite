@@ -121,10 +121,10 @@ pruefe('App startet leer', warte('Dein Zettel ist leer', 60)); bild('leer')
 
 if TEIL == 'angebote':
     tippe('Was brauchst du?'); schreib('Milch'); sh('input keyevent 66'); tastatur_zu(); pruefe('Zettel zeigt passende Angebote', warte('2 Angebote ansehen', 40)); bild('zettel')
-    tippe('2 Angebote ansehen'); time.sleep(2); t = texte(); print('   ', t); pruefe('Nur Milch, kein Milchreis, nichts Abgelaufenes', any('Alpenmilch' in x for x in t) and any('H-Milch' in x for x in t) and not any('reis' in x or 'Abgelaufen' in x for x in t)); bild('suche')
+    tippe('2 Angebote ansehen'); time.sleep(2); t = texte(); print('   ', t); pruefe('Nur Milch, kein Milchreis, nichts Abgelaufenes', any('Alpenmilch' in x for x in t) and any('H-Milch' in x for x in t) and not any('Milchreis' in x or 'Abgelaufen' in x for x in t)); bild('suche')
     tippe('MILPRIMA Faire H-Milch'); time.sleep(4); tippe('Zettel'); time.sleep(2); t = texte(); print('   ', t); pruefe('Angebot steht mit Preis auf dem Zettel', any('H-Milch, 1 l' in x for x in t) and any('PENNY, Angebot bis' in x for x in t) and any('1,39 €' in x for x in t)); bild('zettel2')
-    tippe('Angebote'); time.sleep(1); tippe('Milch', 5); [sh('input keyevent 67') for _ in range(8)]; tastatur_zu(); pruefe('Läden zur Auswahl', warte('PENNY', 10)); tippe('Kaufland'); pruefe('Lange Bereiche sind gekürzt', warte('Alle 12 zeigen', 10) and 'Apfelsaft Sorte 7' not in texte()); bild('laden')
-    tippe('Alle 12 zeigen'); pruefe('Bereich klappt auf', warte('Apfelsaft Sorte 7', 10)); bild('alle')
+    tippe('Angebote'); time.sleep(1); tippe('Milch', 5); [sh('input keyevent 67') for _ in range(8)]; tastatur_zu(); pruefe('Läden zur Auswahl', warte('PENNY', 10)); tippe('Kaufland'); pruefe('Lange Bereiche sind gekürzt', warte('Alle 12 zeigen', 10) and 'Apfelsaft Sorte 3' not in texte()); bild('laden')
+    tippe('Alle 12 zeigen'); pruefe('Bereich klappt auf', warte('Apfelsaft Sorte 3', 10) and 'Alle 12 zeigen' not in texte()); bild('alle')
     sh('settings put system font_scale 1.3'); time.sleep(5); pruefe('Große Schrift', 'Ausgaben' in texte()); bild('gross'); sh('settings put system font_scale 1.0'); time.sleep(3)
 
 if TEIL == 'bon':
@@ -212,7 +212,7 @@ elif TEIL == 'bilder':
     for w in ('2 Vollmilch', 'Bananen', 'Butter mild 250g', 'Spaghetti 500g', 'Passata', 'Tomaten Rispe', 'Kaffee Crema 1kg', 'Zahncreme'): schreib(w); sh('input keyevent 66'); time.sleep(.5); print('   ', w, '| Fokus:', [k['content-desc'] or k['text'] or k['class'] for k in knoten() if k['focused'] == 'true'], flush=True)
     t = texte(); pruefe('Alle acht Sachen aufgeschrieben, umbenannte Ware mit Preis', '2 × Vollmilch' in t and '2,30 €' in t and 'Einstellungen' in t and 'Updates' not in t)
     tastatur_zu(); time.sleep(1); print(texte()); bild('1'); tippe('Angebote'); warte('Angebote von', 10); time.sleep(2); pruefe('Echte Angebote geladen', any('bis ' in x for x in texte())); bild('8')
-else:
+elif TEIL == 'rest':
     import urllib.request
     def laeuft_werbung():
         r = urllib.request.Request('https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner', b'{"form":"handy","live":true}', {'Content-Type': 'application/json', 'User-Agent': 'curl/8'})

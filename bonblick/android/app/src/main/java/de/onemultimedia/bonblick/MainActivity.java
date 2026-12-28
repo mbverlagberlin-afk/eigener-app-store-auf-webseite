@@ -962,7 +962,7 @@ public final class MainActivity extends Activity {
 
     // ---- Angebote ----
 
-    private static String gueltig(Angebote.Angebot a) { return a.gilt() ? "bis " + kurzesDatum(a.bis) : a.von == a.bis ? "am " + kurzesDatum(a.von) : "ab " + kurzesDatum(a.von); }
+    private static String gueltig(Angebote.Angebot a) { return a.gilt() ? "bis " + datum(a.bis, KURZ) : a.von == a.bis ? "am " + datum(a.von, KURZ) : "ab " + datum(a.von, KURZ); }
 
     private View angebote() {
         LinearLayout alles = u.senkrecht(), k = u.senkrecht();
