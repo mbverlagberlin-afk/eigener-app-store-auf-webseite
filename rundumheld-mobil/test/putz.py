@@ -656,6 +656,10 @@ sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
 bad = 0
 for f in (t_schnellpruefung, t_einzelauswahl, t_nur_fotos, t_kalender, t_anrufe, t_sms, t_gesperrt, t_apps_und_cache, t_widgets, t_umschalter, t_kein_absturz):
     t0 = time.time()
+    # Auf Android 11 darf nur root Testanrufe eintragen
+    root = SDK == 30 and f is t_anrufe
+    if root:
+        adb("root"); time.sleep(4); adb("wait-for-device")
     try:
         f()
         line = f"OK      {f.__name__[2:]} ({time.time() - t0:.0f} s)"
@@ -665,6 +669,8 @@ for f in (t_schnellpruefung, t_einzelauswahl, t_nur_fotos, t_kalender, t_anrufe,
         line = f"FEHLER  {f.__name__[2:]}: {e}"
         if not isinstance(e, AssertionError):
             line += "\n" + traceback.format_exc()
+    if root:
+        adb("unroot"); time.sleep(4); adb("wait-for-device")
         print("::error::" + line.replace("\n", "%0A")[:3000])
     print(line, flush=True)
     results.append(line)

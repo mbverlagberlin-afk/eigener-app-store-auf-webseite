@@ -37,7 +37,7 @@ def warte(t, sek=45):
 def bild(n): (B / f'{API}-{n}.png').write_bytes(adb('exec-out', 'screencap', '-p', bytes_=True))
 def pruefe(name, ok):
     print('ok   ' if ok else 'FEHLER', name, flush=True)
-    if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:25])
+    if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:25]); print('\n'.join('    ' + z for z in adb('logcat', '-d', '-b', 'events').splitlines() if re.search(r'(wm|am)_.*(rundumheld|permission|nexuslauncher|kill|died|finish)', z))[-5000:])
 def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]  # beim Einspielen kurz leer
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 
