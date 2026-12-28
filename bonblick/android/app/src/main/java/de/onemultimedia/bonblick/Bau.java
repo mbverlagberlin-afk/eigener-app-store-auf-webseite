@@ -37,6 +37,7 @@ public final class Bau {
         t.setTypeface(dick ? fett : normal);
         if (dick) t.setFontVariationSettings("'wght' 700");
         t.setTextColor(a.getColor(farbe));
+        t.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         return t;
     }
 

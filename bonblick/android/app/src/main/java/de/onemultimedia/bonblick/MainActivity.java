@@ -79,7 +79,7 @@ public final class MainActivity extends Activity {
     /** Was über den drei Bereichen liegt, zuletzt geöffnet am Ende. */
     private final List<View> oben = new ArrayList<>();
     private final List<Runnable> obenZu = new ArrayList<>();
-    private LinearLayout zettelListe, vorschlaege, preisListe;
+    private LinearLayout zettelListe, vorschlaege, preisListe, fuss;
     private TextView summe, summeKlein;
     private EditText eingabe;
     private String suchwort = "";
@@ -181,6 +181,7 @@ public final class MainActivity extends Activity {
             k.setMinimumHeight(u.dp(60));
             k.addView(u.bild(bilder[i], an ? R.color.marke : R.color.leise), new LinearLayout.LayoutParams(u.dp(24), u.dp(24)));
             TextView t = u.text(namen[i], 13, true, an ? R.color.marke : R.color.leise);
+            t.setGravity(Gravity.CENTER);
             t.setPadding(0, u.dp(2), 0, 0);
             k.addView(t);
             k.setContentDescription(namen[i]);
@@ -326,7 +327,8 @@ public final class MainActivity extends Activity {
 
         zettelListe = l;
         alles.addView(rollbar(l), new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout fuss = u.reihe(), t = u.senkrecht();
+        LinearLayout t = u.senkrecht();
+        fuss = u.reihe();
         fuss.setBackgroundColor(getColor(R.color.sanft));
         fuss.setPadding(u.dp(16), u.dp(8), u.dp(8), u.dp(8));
         fuss.setMinimumHeight(u.dp(60));
@@ -403,7 +405,8 @@ public final class MainActivity extends Activity {
             l.addView(leer(R.drawable.i_zettel, "Dein Zettel ist leer", d.bons.isEmpty() ? "Schreib oben auf, was du brauchst. Fotografiere nach dem Einkauf den Kassenbon, dann kennt Bonblick beim nächsten Mal die Preise." : "Schreib oben auf, was du brauchst. Preise von deinen Bons kommen automatisch dazu."));
             if (d.bons.isEmpty()) { l.addView(u.luft(20)); l.addView(u.taste("Kassenbon fotografieren", true, v -> kamera()), new LinearLayout.LayoutParams(-1, -2)); }
         }
-        summe.setText(offen == 0 ? d.zettel.isEmpty() ? "Noch nichts aufgeschrieben" : "Alles im Korb" : offen == ohne ? offen == 1 ? "1 Sache" : offen + " Sachen" : "Etwa " + euro(cent));
+        fuss.setVisibility(d.zettel.isEmpty() ? View.GONE : View.VISIBLE);
+        summe.setText(offen == 0 ? "Alles im Korb" : offen == ohne ? offen == 1 ? "1 Sache" : offen + " Sachen" : "Etwa " + euro(cent));
         List<String> t = new ArrayList<>();
         if (ohne > 0) t.add(ohne == 1 ? "1 Sache ohne Preis" : ohne + " Sachen ohne Preis");
         if (fremd > 0) t.add(fremd == 1 ? "1 Preis aus einem anderen Laden" : fremd + " Preise aus anderen Läden");

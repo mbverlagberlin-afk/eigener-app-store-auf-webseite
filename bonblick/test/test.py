@@ -49,6 +49,8 @@ def pruefe(name, ok):
 def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 def schreib(s): sh('input text ' + s.replace(' ', '%s'))
+def tastatur_zu():
+    if 'mInputShown=true' in sh('dumpsys input_method | grep mInputShown'): sh('input keyevent 4'); time.sleep(1)
 def ruhig():
     """Kurz nach dem Hochfahren starten die Google-Dienste neu. Android beendet dabei auch Apps mit WebView."""
     alt, seit, ende = None, time.time(), time.time() + 300
@@ -62,11 +64,12 @@ def waehle(*namen):
     """Holt Fotos über die Dateiauswahl von Android, so wie der Nutzer."""
     adb('logcat', '-c')
     if not tippe('Foto oder PDF auswählen', 10): return False
-    for _ in range(20):
+    b, h = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
+    for i in range(14):
         t = texte()
         if any(namen[0] in x for x in t): break
-        if 'Downloads' in t and not any('.jpg' in x for x in t): tippe('Downloads', 3)
-        elif any(x in t for x in ('Show roots',)): tippe('Show roots', 3)
+        if any(x.endswith(('.jpg', '.pdf')) for x in t): sh(f'input swipe {b // 2} {int(h * .7)} {b // 2} {int(h * .45)} 500')
+        elif i > 1: tippe('Downloads', 2) if 'Downloads' in t else tippe('Show roots', 2)
         time.sleep(1)
     if len(namen) > 1:
         p = finde(namen[0], True); sh('input swipe %d %d %d %d 900' % (*p, *p)); time.sleep(1); tippe(namen[1], 10, True); return tippe('SELECT', 4) or tippe('Select', 4) or tippe('OPEN', 4) or tippe('Open', 4)
@@ -88,10 +91,11 @@ pruefe('App startet leer', warte('Dein Zettel ist leer', 60)); bild('leer')
 
 if TEIL == 'bon':
     tippe('Was brauchst du?'); schreib('Milch'); sh('input keyevent 66'); schreib('3x Bananen'); sh('input keyevent 66'); schreib('Klopapier'); tippe('Auf den Zettel')
-    pruefe('Drei Sachen stehen auf dem Zettel', warte('3 Sachen', 10) and '3 × Bananen' in texte()); sh('input keyevent 4')
+    pruefe('Drei Sachen stehen auf dem Zettel', warte('3 Sachen', 10) and '3 × Bananen' in texte()); tastatur_zu()
 
     tippe('Bons'); warte('Noch keine Bons', 10); waehle('rewe.jpg'); ok = warte('Bon prüfen', 60); gelesen(); time.sleep(1); t = texte(); bild('rewe')
     pruefe('REWE-Bon gelesen, Summe passt', ok and any('Die Summe passt' in x for x in t) and 'REWE' in t and '22.12.2026' in t)
+    if not ok: sys.exit('Ohne Bon hat der Rest keinen Sinn')
     pruefe('Menge und Pfand erkannt', '2 × 1,29 €' in t and any('0,616 kg' in x for x in t))
     tippe('Bon speichern'); pruefe('REWE-Bon gespeichert', warte('22. Dezember 2026', 15) and '21,53 €' in texte()); bild('bons')
 
@@ -116,7 +120,7 @@ if TEIL == 'bon':
 
     # Preise und Zuordnung
     tippe('Preise'); pruefe('Preise stehen in der Liste', warte('DINKELBROT', 10) or rolle('DINKELBROT', 5, True)); bild('preise')
-    tippe('Ware suchen'); schreib('vollm'); time.sleep(1); sh('input keyevent 4'); t = texte(); pruefe('Suche findet beide Milchsorten zusammen oder einzeln', any('VOLLMILCH' in x.upper() for x in t)); bild('suche')
+    tippe('Ware suchen'); schreib('vollm'); time.sleep(1); tastatur_zu(); t = texte(); pruefe('Suche findet beide Milchsorten zusammen oder einzeln', any('VOLLMILCH' in x.upper() for x in t)); bild('suche')
     print('   ', t); tippe('Vollmilch 3,8%', 5, True) or tippe('VOLLMILCH 3,8%', 5, True); pruefe('Beide Läden im Vergleich', warte('In deinen Läden', 10) and {'REWE', 'Lidl'} <= set(texte())); bild('ware')
     tippe('Umbenennen'); warte('Gibst du zwei', 10); n = [k for k in knoten() if k['class'].endswith('EditText')][-1]; sh('input tap %d %d' % wo(n)); sh('input keyevent 123 ' + '67 ' * 30); schreib('Milch'); tippe('Fertig'); pruefe('Umbenannt', warte('Alle Einkäufe', 10) and 'Milch' in texte())
     sh('input keyevent 4'); tippe('Zettel'); time.sleep(1); bild('zuordnen'); pruefe('Zettel bietet das Zuordnen an', bool(finde('Preis zuordnen')))
@@ -128,7 +132,7 @@ if TEIL == 'bon':
     time.sleep(1); t = texte(); print('   ', t); pruefe('Kilopreis und Hochrechnung', any('kg' in x and 'Bananen' in x for x in t) and any(x.startswith('Etwa ') for x in t)); bild('zettel2')
     tippe('Preise von REWE'); pruefe('Preise nach Laden', warte('1,29 €', 10)); bild('laden'); tippe('Neueste Preise aus allen Läden')
     tippe('Milch abhaken'); pruefe('Abhaken', warte('Im Korb', 10)); bild('korb'); tippe('Aufräumen'); time.sleep(1); pruefe('Aufräumen entfernt nur Abgehaktes', 'Im Korb' not in texte() and any('Bananen' in x for x in texte()))
-    tippe('Was brauchst du?'); schreib('2 milch'); time.sleep(1); bild('vorschlag'); tippe('Auf den Zettel'); sh('input keyevent 4'); pruefe('Zuordnung bleibt gemerkt', warte('2 × milch', 10) and any('2,30 €' in x for x in texte()))
+    tippe('Was brauchst du?'); schreib('2 milch'); time.sleep(1); bild('vorschlag'); tippe('Auf den Zettel'); tastatur_zu(); pruefe('Zuordnung bleibt gemerkt', warte('2 × milch', 10) and any('2,30 €' in x for x in texte()))
 
     # Bon wieder auf den Zettel, Bon löschen
     tippe('Bons'); warte('Lidl', 10); tippe('27. Dezember 2026'); warte('Alles auf den Zettel', 10) or rolle('Alles auf den Zettel'); bild('bon'); rolle('Alles auf den Zettel'); tippe('Alles auf den Zettel'); pruefe('Alter Einkauf auf dem Zettel', warte('Etwa ', 10) and rolle('Eier Freiland', 5, True)); bild('zettel3')
