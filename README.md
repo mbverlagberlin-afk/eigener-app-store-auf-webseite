@@ -98,6 +98,14 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 - `android/`: die App, sie öffnet direkt den Shop (Paket `de.onemultimedia.holdirtarif`, gleicher Schlüssel wie HolDirShop) mit automatischen Updates
 - `logo/`, `update/` und `test/`: wie bei HolDirShop
 
+## Bonblick (Einkaufszettel)
+
+`bonblick/` ist der Einkaufszettel mit Preisen vom Kassenbon:
+
+- `android/`: die App (Paket `de.onemultimedia.bonblick`, gleicher Schlüssel wie HolDirShop) mit automatischen Updates. `Leser.java` versteht den Text der Bons, die Tests dazu stehen in `LeserTest.java`. Neue Schreibweisen von Läden dort zuerst als Test ergänzen.
+- `update/`: aktuelle Version. Neue Version mit `python3 bonblick/update/bereitstellen.py "Was ist neu"`.
+- `test/`: Prüfung auf Android 9, 12, 14 und 16 mit nachgebauten Bon-Fotos (`bons.py`)
+
 ## HolDirPartner (Partnernetzwerk)
 
 `partner/` gehört zu https://oneberlinmedia.de/partner/ (früher AffiNetOne, `/affinetone/` leitet weiter):
