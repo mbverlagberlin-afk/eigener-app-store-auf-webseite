@@ -1,13 +1,10 @@
 {
-  "version": "2.0.0",
-  "build": 20000,
-  "apk": "HolDirDaten.apk?v=2.0.0",
-  "size": 206960,
-  "sha256": "9e18b0aed8ef0c731e2b1733c55f9ec7d84de15492d6e936bcdd91c7710509d7",
+  "version": "1.0",
+  "build": 1,
+  "apk": "HolDirDaten.apk?v=1.0",
+  "size": 37343,
+  "sha256": "85471c343de3d5e1d470cd8c4c4079d598c0f08e6593056808c30689123699de",
   "neu": [
-    "Neu gemacht: Dateien mit Vorschau ansehen, antippen und auswählen",
-    "Auswahl an Rundumheld auf dem PC senden, ganz ohne Konto",
-    "Auf USB-Stick oder SD-Karte kopieren",
-    "Updates kommen automatisch"
+    "Erste Version"
   ]
 }

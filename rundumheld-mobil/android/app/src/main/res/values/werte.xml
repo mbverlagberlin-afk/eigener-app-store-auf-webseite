@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rundumheld Mobil</string>
+    <color name="marke">#0B7A50</color>
+    <color name="sanft">#CFEEDF</color>
+    <color name="text">#14263F</color>
+    <color name="leise">#54657A</color>
+    <color name="hell">#F3F8F6</color>
+    <color name="fehler">#B3261E</color>
+    <color name="navy">#14263F</color>
+    <color name="gut">#0B7A50</color>
+    <color name="linie">#DCE7E2</color>
+    <style name="Thema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/marke</item>
+        <item name="android:forceDarkAllowed" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="29">false</item>
+        <item name="android:alertDialogTheme">@style/Frage</item>
+    </style>
+    <style name="Frage" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/marke</item>
+        <item name="android:buttonBarButtonStyle">@style/Fragetaste</item>
+    </style>
+    <style name="Fragetaste" parent="android:Widget.Material.Light.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+</resources>

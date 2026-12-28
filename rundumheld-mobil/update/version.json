@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "build": 10000,
+  "apk": "RundumheldMobil.apk?v=1.0.0",
+  "size": 217012,
+  "sha256": "89d99d1be55953df6b7d2bdc657ffff6f79a0b5565d66a9b9b622634633d993d",
+  "neu": [
+    "Erste Version von Rundumheld Mobil",
+    "Dateien mit Vorschau ansehen und auswählen",
+    "An Rundumheld am PC senden oder auf USB-Stick und SD-Karte kopieren"
+  ]
+}
