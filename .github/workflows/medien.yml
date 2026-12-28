@@ -41,6 +41,10 @@ jobs:
       - name: Bilder zum Ansehen ablegen
         if: always()
         run: |
-          mkdir /tmp/b && cp medien/test/bilder/* /tmp/b/ && cd /tmp/b && git init -q -b "medienbilder-${{ matrix.api }}"
+          ls medien/test/bilder/* >/dev/null 2>&1 || exit 0  # ohne Bilder nichts hochladen, sonst träfe es main
+          mkdir /tmp/b
+          cp medien/test/bilder/* /tmp/b/
+          cd /tmp/b
+          git init -q -b "medienbilder-${{ matrix.api }}"
           git add . && git -c user.name=test -c user.email=test@example.invalid commit -qm "Testbilder"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD
