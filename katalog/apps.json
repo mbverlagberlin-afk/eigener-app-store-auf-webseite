@@ -113,7 +113,7 @@
     "c7754bdca953ef9e5240353d15d2330f2e1b8a45c63f6ad257f1e578ce9df41d"
    ],
    "minSdk": 28,
-   "version": "1.1.0",
+   "version": "1.0.0",
    "groesse": "11 MB",
    "bewertung": "bonblick",
    "bilder": [
@@ -124,14 +124,6 @@
     {
      "datei": "img/bonblick-2.webp",
      "text": "Kassenbon einlesen und prüfen"
-    },
-    {
-     "datei": "img/bonblick-6.webp",
-     "text": "Teurer oder günstiger als beim letzten Mal"
-    },
-    {
-     "datei": "img/bonblick-7.webp",
-     "text": "Haushaltsausgaben im Überblick"
     },
     {
      "datei": "img/bonblick-3.webp",
@@ -149,19 +141,15 @@
    "abschnitte": [
     {
      "titel": "Über diese App",
-     "text": "Bonblick ist ein Einkaufszettel, der deine Preise kennt. Du scannst nach dem Einkauf den Kassenbon. Die App liest Waren und Preise aus. Beim nächsten Einkauf siehst du auf dem Zettel, was alles ungefähr kostet.\n\nFehlt ein Preis, hilft eine Preisliste aus dem Internet. Unter „Ausgaben“ siehst du, wofür dein Haushalt Geld ausgibt. Ein Konto brauchst du nicht."
+     "text": "Bonblick ist ein Einkaufszettel, der deine Preise kennt. Du fotografierst nach dem Einkauf den Kassenbon. Die App liest Waren und Preise aus. Beim nächsten Einkauf siehst du auf dem Zettel, was alles ungefähr kostet.\n\nDie Preise stammen von deinen eigenen Bons. Sie sind also so neu wie dein letzter Einkauf. Ein Konto brauchst du nicht."
     },
     {
      "titel": "Bons einlesen",
-     "text": "Der Scanner findet den Rand des Bons, schneidet ihn zu und rückt ihn gerade. Lange Bons scannst du in mehreren Teilen. Du kannst auch ein Foto oder eine PDF-Datei auswählen. Digitale Bons schickst du aus anderen Apps mit „Teilen“ an Bonblick.\n\nBonblick übernimmt nur die Posten über der Summe. Vor dem Speichern siehst du alle Zeilen und kannst sie ändern. Bonblick vergleicht sie mit der Summe auf dem Bon und sagt dir, wenn etwas nicht passt."
+     "text": "Fotografiere den Bon oder wähle ein Foto oder eine PDF-Datei aus. Digitale Bons schickst du aus anderen Apps mit „Teilen“ an Bonblick. Lange Bons gehen auch mit mehreren Fotos.\n\nVor dem Speichern siehst du alle Zeilen und kannst sie ändern. Bonblick vergleicht sie mit der Summe auf dem Bon und sagt dir, wenn etwas nicht passt."
     },
     {
      "titel": "Preise vergleichen",
-     "text": "Nach jedem Einkauf siehst du, was teurer oder günstiger war als beim letzten Mal. Zu jeder Ware stehen dort frühere Preise und deine Läden im Vergleich. Kürzel vom Bon kannst du umbenennen, zum Beispiel in „Milch“.\n\nDie Internetpreise kommen von Open Prices. Dort tragen Freiwillige Preise aus deutschen Läden ein. Die Liste ist nicht vollständig, und im Laden kann der Preis abweichen."
-    },
-    {
-     "titel": "Haushaltsausgaben",
-     "text": "Unter „Ausgaben“ siehst du für jeden Monat die Summe, den Vergleich zum Vormonat und die Aufteilung nach Bereichen und Läden. Bonblick ordnet Waren selbst ein, zum Beispiel unter Getränke oder Obst und Gemüse. Was nicht passt, änderst du mit einem Tipp."
+     "text": "Zu jeder Ware siehst du den letzten Preis, frühere Preise und deine Läden im Vergleich. Kürzel vom Bon kannst du umbenennen, zum Beispiel in „Milch“. Bonblick merkt sich, was du auf dem Zettel damit meinst."
     },
     {
      "titel": "Datenschutz",
