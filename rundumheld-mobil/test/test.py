@@ -116,7 +116,18 @@ def bilder_da(n):
 def da(p): return bool(sh(f'ls "{p}" 2>/dev/null').strip())
 def gleich(n, ordner): p = pathlib.Path(ordner) / n; return p.exists() and p.read_bytes() == (D / n).read_bytes()
 
-lege_an(); aufs_handy(); bilder_da(14); Pc = pc_an(); E = Pc['eingang']
+def ruhig():
+    """Kurz nach dem Hochfahren starten die Google-Dienste neu. Android beendet dabei auch Apps mit WebView."""
+    sh('settings put global hide_error_dialogs 1')
+    alt, seit, ende = None, time.time(), time.time() + 420
+    while time.time() < ende:
+        jetzt = sh('pidof com.google.android.gms.persistent').strip()
+        if jetzt != alt or not jetzt: alt, seit = jetzt, time.time()
+        elif time.time() - seit > 90: print('[Testgerät ist zur Ruhe gekommen]', flush=True); return
+        time.sleep(3)
+    print('[Testgerät kommt nicht zur Ruhe]', flush=True)
+
+ruhig(); lege_an(); aufs_handy(); bilder_da(14); Pc = pc_an(); E = Pc['eingang']
 apk = (H / 'apk/2.apk').read_bytes()
 (H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
