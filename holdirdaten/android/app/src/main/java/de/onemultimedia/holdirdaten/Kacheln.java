@@ -52,7 +52,7 @@ final class Kacheln extends BaseAdapter {
         Vorschau.zeige(t.bild, d, () -> s.setVisibility(View.GONE));
         t.haken.setBackground(u.flaeche(an ? a.getColor(R.color.rot) : zeilen ? Color.WHITE : 0x55000000, 14, an ? Color.WHITE : zeilen ? a.getColor(R.color.leise) : Color.WHITE));
         t.haken.setImageResource(an ? R.drawable.i_haken : 0);
-        String info = groesse(d.groesse) + (fertig ? ", schon gesichert" : zeilen ? ", " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(d.datum)) : "");
+        String info = groesse(d.groesse) + (fertig ? ", schon gesichert" : zeilen ? ", " + DateFormat.getDateInstance(DateFormat.MEDIUM, java.util.Locale.GERMANY).format(new Date(d.datum)) : "");
         t.name.setText(d.name);
         // Fotos brauchen keinen Namen, alles andere schon.
         t.name.setVisibility(zeilen || d.art != Datei.FOTO ? View.VISIBLE : View.GONE);

@@ -11,7 +11,7 @@ def adb(*a, bytes_=False):
 def sh(c): return adb('shell', c)
 def knoten():
     for _ in range(4):
-        sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml')
+        sh('uiautomator dump /data/local/tmp/u.xml'); x = sh('cat /data/local/tmp/u.xml')
         if x.startswith('<?xml'): return [n.attrib for n in ET.fromstring(x).iter('node')]
         time.sleep(1)
     return []
@@ -120,7 +120,7 @@ sh('settings put secure show_ime_with_hard_keyboard 0'); sh('settings put global
 
 # Ansehen und auswählen
 start(); pruefe('Frage nach der Erlaubnis', warte('Fotos anzeigen', 60)); bild('erlaubnis')
-tippe('Erlauben'); pruefe('Fotos sind da', erlaube('12 Dateien')); time.sleep(3); bild('fotos')
+tippe('Erlauben'); pruefe('Fotos sind da', erlaube('14 Dateien')); time.sleep(3); bild('fotos')
 pruefe('Update wird gemeldet', warte('9.9.9', 20))
 tippe_teil('Urlaub Ostsee 001.jpg, '); pruefe('Antippen wählt aus', warte('1 Datei, ', 10))
 tippe('Urlaub Ostsee 002.jpg groß ansehen'); pruefe('Große Ansicht', warte('Nächste Datei', 10)); time.sleep(3); bild('gross')
@@ -135,7 +135,7 @@ pruefe('Verbunden und gesendet', erlaube('Alles gesichert', 60)); bild('gesicher
 pruefe('Fotos kamen unverändert an, mit Aufnahmeort', gleich('Urlaub Ostsee 001.jpg', E) and gleich('Wanderung.jpg', E)); print(sorted(os.listdir(E)))
 
 # Löschen erst danach und nur das Gesicherte
-tippe('2 Dateien vom Handy löschen'); time.sleep(2); bild('loeschen'); pruefe('Nach dem Löschen sind zehn übrig', erlaube('10 Dateien', 40))
+tippe('2 Dateien vom Handy löschen'); time.sleep(2); bild('loeschen'); pruefe('Nach dem Löschen sind zwölf übrig', erlaube('12 Dateien', 40))
 pruefe('Nur die gesicherten Fotos sind weg', not da('/sdcard/DCIM/Camera/Wanderung.jpg') and not da('/sdcard/DCIM/Camera/Urlaub Ostsee 001.jpg') and da('/sdcard/DCIM/Camera/Garten.jpg'))
 
 # Andere Bereiche
@@ -145,8 +145,9 @@ tippe('Dokumente'); pruefe('Dokumente verlangen eigene Freigabe', warte('Zugriff
 sh(f'appops set --uid {P} MANAGE_EXTERNAL_STORAGE allow'); sh(f'appops set {P} MANAGE_EXTERNAL_STORAGE allow'); tippe('Fotos'); tippe('Dokumente')
 pruefe('Dokumente', warte('Rechnung November.pdf', 20)); time.sleep(3); bild('dokumente'); tippe('Alle auswählen')
 tippe('Rechnung November.pdf groß ansehen'); time.sleep(3); bild('pdf'); sh('input keyevent 4')
-sh('input swipe 900 420 200 420 300'); time.sleep(1); tippe('WhatsApp'); pruefe('WhatsApp ohne fremden Status', warte('2 Dateien', 20)); time.sleep(2); bild('whatsapp'); tippe('Alle auswählen')
+tippe('WhatsApp'); pruefe('WhatsApp ohne fremden Status', warte('2 Dateien', 20)); time.sleep(2); bild('whatsapp'); tippe('Alle auswählen')
 pruefe('Auswahl über alle Bereiche', warte('6 Dateien, ', 10))
+tippe('Fotos'); warte('12 Dateien', 20); time.sleep(2); pruefe('WhatsApp-Bild ist auch unter Fotos schon ausgewählt', any('WA0001.jpg' in x and 'ausgewählt' in x for x in texte())); tippe('WhatsApp'); warte('2 Dateien', 20)
 tippe('An PC senden'); pruefe('Zweites Mal ohne Code', warte('Alles gesichert', 90)); bild('gesichert2')
 pruefe('Alles kam unverändert an', all(gleich(n, E) for n in ('Lied.wav', 'Rechnung November.pdf', 'Einkaufsliste.txt', 'IMG-20261224-WA0001.jpg')))
 pruefe('Video kam unverändert an', (pathlib.Path(E) / 'Strand.mp4').exists() and hashlib.sha256((pathlib.Path(E) / 'Strand.mp4').read_bytes()).hexdigest() == sh('sha256sum /sdcard/Movies/Strand.mp4').split()[0])
@@ -154,20 +155,18 @@ tippe('6 Dateien vom Handy löschen'); warte('Behalten', 10); bild('loeschen2');
 pruefe('Dokumente, WhatsApp und Video gelöscht', not da('/sdcard/Documents/Einkaufsliste.txt') and not da(WA + '/IMG-20261224-WA0001.jpg') and not da('/sdcard/Movies/Strand.mp4') and da(WA + '/.Status/Fremder Status.jpg'))
 
 # PC nicht erreichbar: verständlicher Hinweis, nichts wird zum Löschen angeboten
-pc.kill(); pc.wait(); sh('input keyevent 4'); start(); sh('input swipe 200 420 900 420 300'); tippe('Fotos'); warte('10 Dateien', 20); tippe_teil('Garten.jpg, '); tippe('An PC senden')
+pc.kill(); pc.wait(); sh('input keyevent 4'); start(); tippe('Fotos'); warte('12 Dateien', 20); tippe_teil('Garten.jpg, '); tippe('An PC senden')
 pruefe('Hinweis, wenn der PC aus ist', warte('nicht erreichbar', 60)); bild('pc-aus'); pruefe('Dann kein Löschen', not any('vom Handy löschen' in t for t in texte())); tippe('Fertig')
 
 # SD-Karte
 sh('sm set-virtual-disk true'); time.sleep(6); disk = sh('sm list-disks').split(); print(disk)
 if disk:
     sh(f'sm partition {disk[0]} public'); time.sleep(12); vol = [z.split() for z in sh('sm list-volumes public').splitlines() if 'mounted' in z]; print(vol)
-    tippe('Auf USB-Stick'); time.sleep(4); tippe('Show roots', 15); time.sleep(2); bild('speicher'); print(texte()[:30])
-    tippe_teil('irtual', 8) or tippe_teil('SD card', 8); time.sleep(2)
-    if any('Create new folder' == t for t in texte()): pass
-    for t in ('Use this folder', 'USE THIS FOLDER', 'ALLOW ACCESS TO'): 
-        if tippe_teil(t, 4): break
+    tippe('Auf USB-Stick'); pruefe('SD-Karte wird gefunden', warte(' öffnen', 15)); bild('stick'); tippe_teil(' öffnen'); time.sleep(4); bild('speicher')
+    (tippe('CREATE NEW FOLDER', 6) or tippe('New folder', 6)); time.sleep(2); sh('input text Handy'); time.sleep(1); (tippe('OK', 5) or tippe('Ok', 3)); time.sleep(3); bild('ordner')
+    tippe('USE THIS FOLDER', 6) or tippe('Use this folder', 6)
     pruefe('Auf die SD-Karte kopiert', erlaube('Alles gesichert', 60)); bild('sdkarte')
-    if vol: adb('pull', f'/storage/{vol[0][2]}/Garten.jpg', str(O / 'Garten.jpg')); pruefe('Kopie auf der SD-Karte stimmt', gleich('Garten.jpg', O))
+    if vol: adb('pull', f'/storage/{vol[0][2]}/Handy/Garten.jpg', str(O / 'Garten.jpg')); pruefe('Kopie auf der SD-Karte stimmt', gleich('Garten.jpg', O))
     tippe('Fertig')
 else: print('Dieses Testgerät kann keine SD-Karte nachbilden')
 
@@ -197,7 +196,7 @@ adb('uninstall', P); print(adb('install', '-g', str(H / '../update/HolDirDaten.a
 sh('settings put global sysui_demo_allowed 1')
 for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-start(); pruefe('Echte App startet', warte('12 Dateien', 60)); time.sleep(3); bild('store0')
+start(); pruefe('Echte App startet', warte('14 Dateien', 60)); time.sleep(3); bild('store0')
 for n in FOTOS[:2] + FOTOS[4:5]: tippe_teil(n + ', ')
 time.sleep(1); bild('store1'); tippe('Bergsee.jpg groß ansehen'); time.sleep(3); bild('store2'); sh('input keyevent 4')
 tippe('Dokumente'); warte('Rechnung', 20); time.sleep(3); bild('store3'); tippe('An PC senden'); tippe('Adresse selbst eingeben', 40); time.sleep(2)

@@ -15,6 +15,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -28,7 +30,6 @@ import android.view.WindowInsetsController;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.MediaController;
@@ -95,27 +96,26 @@ public final class MainActivity extends Activity {
         band.setBackgroundColor(getColor(R.color.gelb));
         alles.addView(band);
 
-        HorizontalScrollView rolle = new HorizontalScrollView(this);
-        rolle.setHorizontalScrollBarEnabled(false);
         LinearLayout r = u.reihe();
-        r.setPadding(u.dp(12), u.dp(4), u.dp(12), u.dp(4));
+        r.setPadding(u.dp(8), u.dp(4), u.dp(8), u.dp(4));
         for (int i = 0; i < 5; i++) {
             int nr = i;
-            LinearLayout k = reiter[i] = u.reihe();
-            k.setMinimumHeight(u.dp(48));
-            k.setPadding(u.dp(12), 0, u.dp(16), 0);
-            k.addView(u.bild(BILDER[i], R.color.text), new LinearLayout.LayoutParams(u.dp(22), u.dp(22)));
-            TextView t = u.text(NAMEN[i], 15, true, R.color.text);
-            t.setPadding(u.dp(8), 0, 0, 0);
+            LinearLayout k = reiter[i] = u.senkrecht();
+            k.setGravity(Gravity.CENTER);
+            k.setMinimumHeight(u.dp(60));
+            k.addView(u.bild(BILDER[i], R.color.text), new LinearLayout.LayoutParams(u.dp(24), u.dp(24)));
+            TextView t = u.text(NAMEN[i], 12, true, R.color.text);
+            t.setMaxLines(1);
+            t.setLetterSpacing(-.02f);
+            t.setPadding(0, u.dp(3), 0, 0);
             k.addView(t);
             k.setContentDescription(NAMEN[i]);
             k.setOnClickListener(v -> oeffne(nr));
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-            p.setMargins(u.dp(4), 0, u.dp(4), 0);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+            p.setMargins(u.dp(3), 0, u.dp(3), 0);
             r.addView(k, p);
         }
-        rolle.addView(r);
-        alles.addView(rolle);
+        alles.addView(r);
 
         LinearLayout z = u.reihe();
         z.setPadding(u.dp(16), 0, u.dp(8), 0);
@@ -240,7 +240,7 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < 5; i++) {
             boolean an = i == nr;
             int f = getColor(an ? android.R.color.white : R.color.text);
-            reiter[i].setBackground(u.flaeche(getColor(an ? R.color.rot : R.color.hell), 24, 0));
+            reiter[i].setBackground(u.flaeche(getColor(an ? R.color.rot : R.color.hell), 14, 0));
             ((ImageView) reiter[i].getChildAt(0)).setImageTintList(ColorStateList.valueOf(f));
             ((TextView) reiter[i].getChildAt(1)).setTextColor(f);
             reiter[i].setSelected(an);
@@ -316,7 +316,7 @@ public final class MainActivity extends Activity {
     private void auffrischen() {
         kacheln.notifyDataSetChanged();
         int n = kacheln.liste.size();
-        unterzeile.setText(n == 0 ? "" : dateien(n) + (nurTeil() ? " freigegeben" : ". Tipp an, was du sichern willst."));
+        unterzeile.setText(n == 0 ? "" : dateien(n) + (nurTeil() ? " freigegeben" : " zum Antippen"));
         alleTaste.setText(n > 0 && wahl.containsAll(kacheln.liste) ? "Keine auswählen" : "Alle auswählen");
         alleTaste.setVisibility(n == 0 ? View.INVISIBLE : View.VISIBLE);
         long g = 0;
@@ -382,7 +382,7 @@ public final class MainActivity extends Activity {
         t.setMaxLines(1);
         t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         n.addView(t);
-        n.addView(u.text(Kacheln.groesse(d.groesse) + ", " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(d.datum)) + ", " + d.ordner, 14, false, R.color.leise));
+        n.addView(u.text(Kacheln.groesse(d.groesse) + ", " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, java.util.Locale.GERMANY).format(new java.util.Date(d.datum)) + ", " + d.ordner, 14, false, R.color.leise));
         k.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
         s.addView(k);
 
@@ -502,7 +502,11 @@ public final class MainActivity extends Activity {
         e.setHintTextColor(0xFF8A7B78);
         e.setMinHeight(u.dp(56));
         e.setPadding(u.dp(16), 0, u.dp(16), 0);
-        e.setBackground(u.flaeche(Color.WHITE, 14, getColor(R.color.leise)));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(u.dp(14));
+        g.setColor(Color.WHITE);
+        g.setStroke(u.dp(2), getColor(R.color.leise));
+        e.setBackground(g);
         return e;
     }
 
@@ -553,9 +557,26 @@ public final class MainActivity extends Activity {
 
     private void aufStick() {
         if (SendeDienst.laeuft()) { zeigeStand(true); return; }
-        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION), ORDNER); }
-        catch (ActivityNotFoundException e) { hinweisKurz("Dieses Handy kann keinen Ordner auswählen."); return; }
-        hinweisKurz("Wähle links oben deinen USB-Stick oder deine SD-Karte und dann „Diesen Ordner verwenden“.");
+        LinearLayout l = seite("USB-Stick oder SD-Karte", null);
+        List<StorageVolume> da = new ArrayList<>();
+        for (StorageVolume v : getSystemService(StorageManager.class).getStorageVolumes()) if (v.isRemovable() && Environment.MEDIA_MOUNTED.equals(v.getState())) da.add(v);
+        if (da.isEmpty()) {
+            l.addView(u.absatz("Steck den USB-Stick oder die SD-Karte ein. Für einen großen USB-Stecker brauchst du einen Adapter.", 14));
+            l.addView(u.taste("Noch einmal nachsehen", true, v -> aufStick()));
+            l.addView(u.luft(10));
+            l.addView(u.taste("Anderen Ort wählen", false, v -> waehleOrdner(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))));
+            return;
+        }
+        l.addView(u.absatz("Auf der nächsten Seite wählst du den Ordner aus:", 4));
+        String[] s = {"1.  Tippe auf „Neuer Ordner“ und nenn ihn zum Beispiel „Handy“.", "2.  Tippe unten auf „Diesen Ordner verwenden“.", "3.  Bestätige mit „Zulassen“."};
+        for (String x : s) { TextView t = u.text(x, 16, true, R.color.text); t.setPadding(0, u.dp(5), 0, u.dp(5)); l.addView(t); }
+        l.addView(u.luft(16));
+        for (StorageVolume v : da) { l.addView(u.taste(v.getDescription(this) + " öffnen", true, x -> waehleOrdner(v.createOpenDocumentTreeIntent()))); l.addView(u.luft(10)); }
+    }
+
+    private void waehleOrdner(Intent i) {
+        try { startActivityForResult(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION), ORDNER); }
+        catch (ActivityNotFoundException e) { hinweisKurz("Dieses Handy kann keinen Ordner auswählen."); }
     }
 
     @Override protected void onActivityResult(int nr, int e, Intent i) {
@@ -564,7 +585,7 @@ public final class MainActivity extends Activity {
             Uri z = i.getData();
             String ort = DocumentsContract.getTreeDocumentId(z);
             if (ort.startsWith("primary:")) {
-                new AlertDialog.Builder(this).setTitle("Das ist der Speicher vom Handy").setMessage("Dort wären die Dateien nur doppelt auf demselben Gerät. Wähle links oben den USB-Stick oder die SD-Karte aus.")
+                new AlertDialog.Builder(this).setTitle("Das ist der Speicher vom Handy").setMessage("Dort wären die Dateien nur doppelt auf demselben Gerät. Wähle den USB-Stick oder die SD-Karte aus.")
                         .setPositiveButton("Neu wählen", (d, w) -> aufStick()).setNegativeButton("Trotzdem kopieren", (d, w) -> sende(z, "diesen Ordner")).show();
             } else sende(z, "den Speicher");
         } else if (nr == LOESCHEN) {

@@ -43,11 +43,11 @@ final class Sammlung {
     }
 
     private static void medien(Context c, List<Datei> l, Uri wo, int art) {
-        String[] s = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.BUCKET_DISPLAY_NAME};
+        String[] s = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.BUCKET_DISPLAY_NAME, MediaStore.MediaColumns.DATA};
         try (Cursor k = c.getContentResolver().query(wo, s, MediaStore.MediaColumns.SIZE + ">0", null, MediaStore.MediaColumns.DATE_MODIFIED + " DESC")) {
             while (k != null && k.moveToNext()) {
                 String n = k.getString(1), o = k.getString(4);
-                l.add(new Datei(ContentUris.withAppendedId(wo, k.getLong(0)), null, n == null ? "Datei" : n, o == null ? "Handy" : o, art, k.getLong(2), k.getLong(3) * 1000));
+                l.add(new Datei(ContentUris.withAppendedId(wo, k.getLong(0)), null, k.getString(5), n == null ? "Datei" : n, o == null ? "Handy" : o, art, k.getLong(2), k.getLong(3) * 1000));
             }
         } catch (SecurityException e) { /* ohne Erlaubnis bleibt die Liste leer */ }
     }
@@ -62,7 +62,7 @@ final class Sammlung {
             if (k != null) for (File x : k) gehe(x, x.isDirectory() || tiefe > 0 || alles ? o : ordner, alles, tiefe + 1, l);
         } else if (f.length() > 0) {
             int a = art(n);
-            if (alles ? a >= 0 || !n.startsWith("nomedia") : a == Datei.DOKUMENT) l.add(new Datei(null, f, n, ordner, a < 0 ? Datei.DOKUMENT : a, f.length(), f.lastModified()));
+            if (alles ? a >= 0 || !n.startsWith("nomedia") : a == Datei.DOKUMENT) l.add(new Datei(null, f, f.getPath(), n, ordner, a < 0 ? Datei.DOKUMENT : a, f.length(), f.lastModified()));
         }
     }
 

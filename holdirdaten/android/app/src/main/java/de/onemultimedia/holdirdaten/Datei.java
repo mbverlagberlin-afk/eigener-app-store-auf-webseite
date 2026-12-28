@@ -15,16 +15,16 @@ final class Datei {
 
     final Uri uri;
     final File pfad;
-    final String name, ordner;
+    final String name, ordner, ort;
     final int art;
     final long groesse, datum;
 
-    Datei(Uri uri, File pfad, String name, String ordner, int art, long groesse, long datum) {
-        this.uri = uri; this.pfad = pfad; this.name = name; this.ordner = ordner; this.art = art; this.groesse = groesse; this.datum = datum;
+    Datei(Uri uri, File pfad, String ort, String name, String ordner, int art, long groesse, long datum) {
+        this.ort = ort != null ? ort : uri.toString(); this.uri = uri; this.pfad = pfad; this.name = name; this.ordner = ordner; this.art = art; this.groesse = groesse; this.datum = datum;
     }
 
-    /** Bleibt gleich, solange sich die Datei nicht ändert. */
-    String schluessel() { return (uri != null ? uri.toString() : pfad.getPath()) + "|" + groesse + "|" + datum; }
+    /** Bleibt gleich, solange sich die Datei nicht ändert, egal in welchem Bereich sie auftaucht. */
+    String schluessel() { return ort + "|" + groesse + "|" + datum / 1000; }
 
     ParcelFileDescriptor oeffne(Context c) throws IOException {
         if (pfad != null) return ParcelFileDescriptor.open(pfad, ParcelFileDescriptor.MODE_READ_ONLY);
