@@ -55,67 +55,6 @@
    }
   },
   {
-   "id": "blitzputz",
-   "name": "Blitzputz",
-   "kurz": "Räumt Fotos, Dateien, SMS und Kalender auf",
-   "kategorie": "Werkzeuge",
-   "suche": "speicher löschen anrufe termine cleaner widget oneclean",
-   "symbol": "img/blitzputz-symbol.webp",
-   "paket": "de.onemultimedia.oneclean",
-   "signatur": [
-    "b618dacfb43b64c9699ca3724b7385932ecd2ec903ff13000c4a5a0735dea222"
-   ],
-   "minSdk": 26,
-   "version": "2.5.0",
-   "groesse": "",
-   "bewertung": "oneclean",
-   "bilder": [
-    {
-     "datei": "img/blitzputz-neu-1.webp",
-     "text": "Startseite mit Speicheranzeige und Kacheln"
-    },
-    {
-     "datei": "img/blitzputz-widgets.webp",
-     "text": "drei Widgets für den Startbildschirm"
-    },
-    {
-     "datei": "img/blitzputz-neu-2.webp",
-     "text": "Ergebnis der Prüfung"
-    },
-    {
-     "datei": "img/blitzputz-neu-3.webp",
-     "text": "Startseite im dunklen Design"
-    }
-   ],
-   "abschnitte": [
-    {
-     "titel": "Über diese App",
-     "text": "Blitzputz räumt dein Android-Handy auf. Ein Tipp auf „Jetzt prüfen“ zeigt, wie viel Platz du gewinnst: doppelte Fotos und Dateien, Datenreste, alte APK-Dateien und leere Ordner. Du wählst jede Datei einzeln aus, gelöscht wird erst nach deiner Bestätigung. Nur die Reinigung per Widget löscht nach einmaligem Einverständnis sofort.\n\nDazu findest du große Videos und Fotos, Screenshots, alte Downloads, ungenutzte Apps und doppelte Termine im Kalender. Ab Android 11 leerst du den Zwischenspeicher aller Apps auf einmal.\n\nBlitzputz ist der Nachfolger von OneClean und in 24 Sprachen verfügbar. Eine installierte OneClean-APK wird ersetzt."
-    },
-    {
-     "titel": "Widgets",
-     "text": "Ab Version 2.4 reinigst du mit einem Tipp auf das Widget. Blitzputz löscht dann sofort und ohne Rückfrage doppelte Fotos, Videos und Dateien (ein Exemplar bleibt), Datenreste, Installationsdateien schon installierter Apps, leere Ordner und den Papierkorb der Galerie. Beim ersten Mal erklärt die App, was gelöscht wird, und fragt nach deinem Einverständnis. Ein weiteres Widget öffnet Fotos, SMS, Anrufe und Kalender direkt."
-    },
-    {
-     "titel": "Kalender aufräumen",
-     "text": "Ab Version 2.3 löschst du alle vergangenen Termine auf einmal, auf Wunsch nur die, die älter als 1 Monat, 6 Monate oder 1 Jahr sind. Bei laufenden Serien bleiben die zukünftigen Termine stehen. Ist dein Kalender mit einem Konto verbunden, werden die Termine auch auf deinen anderen Geräten gelöscht."
-    },
-    {
-     "titel": "SMS und Anrufe aufräumen",
-     "text": "Ab Version 2.1 findet Blitzputz auch alte Bestätigungscodes, Nachrichten von Firmen und SMS, die älter als ein Jahr sind. In der Anrufliste entfernst du verpasste, abgelehnte und alte Anrufe. Nichts ist vorausgewählt.\n\nAndroid lässt nur die eingestellte SMS-App Nachrichten löschen. Blitzputz bittet dich deshalb, es kurz als SMS-App auszuwählen, und führt dich danach zurück. Neue SMS werden in dieser Zeit gespeichert, MMS können verloren gehen. Chats (RCS) bleiben unberührt.\n\nMeldet Android eine eingeschränkte Einstellung? Öffne die App-Info von Blitzputz, tippe oben rechts auf ⋮ und lass eingeschränkte Einstellungen zu."
-    },
-    {
-     "titel": "Datenschutz",
-     "text": "Datenschutzerklärung Blitzputz",
-     "link": "https://oneberlinmedia.de/app-store/oneclean/datenschutz/"
-    }
-   ],
-   "quelle": {
-    "github": "oneclean",
-    "datei": "Blitzputz.apk"
-   }
-  },
-  {
    "id": "schuldenblick",
    "name": "Schuldenblick",
    "kurz": "Rechnungen und Mahnungen im Griff",
@@ -218,7 +157,7 @@
    "name": "Rundumheld Mobil",
    "kurz": "Dateien sichern und Handy aufräumen",
    "kategorie": "Werkzeuge",
-   "suche": "rundumheld holdirdaten blitzputz whatsapp cache sms daten übertragen fotos sichern speicher aufräumen pc usb backup dateien",
+   "suche": "rundumheld holdirdaten blitzputz oneclean löschen kalender termine anrufe widget whatsapp cache sms daten übertragen fotos sichern speicher aufräumen pc usb backup dateien",
    "symbol": "img/rundumheldmobil-symbol.webp",
    "paket": "de.onemultimedia.rundumheldmobil",
    "signatur": [
@@ -262,11 +201,11 @@
     },
     {
      "titel": "Aufräumen",
-     "text": "Alle Funktionen von Blitzputz sind eingebaut. Ein Tipp auf „Jetzt prüfen“ findet doppelte Fotos und Dateien, Datenreste, alte APK-Dateien und leere Ordner. Du entscheidest, was gelöscht wird. Dazu kommen ungenutzte Apps, Zwischenspeicher, Kalender, SMS und Anrufliste sowie drei Widgets.\n\nAndroid sperrt SMS und Anrufe oft für Apps, die nicht aus Google Play kommen. Die App zeigt dir, wie du sie freischaltest."
+     "text": "Ein Tipp auf „Jetzt prüfen“ findet doppelte Fotos und Dateien, Datenreste, alte APK-Dateien und leere Ordner. Du entscheidest, was gelöscht wird. Dazu kommen ungenutzte Apps, Zwischenspeicher, Kalender, SMS und Anrufliste sowie drei Widgets.\n\nAndroid sperrt SMS und Anrufe oft für Apps, die nicht aus Google Play kommen. Die App zeigt dir, wie du sie freischaltest."
     },
     {
-     "titel": "Früher HolDirDaten",
-     "text": "Rundumheld Mobil ersetzt HolDirDaten. Lösche die alte App und installiere diese hier. Ab dann kommen Updates automatisch."
+     "titel": "Früher HolDirDaten und Blitzputz",
+     "text": "Rundumheld Mobil ersetzt beide Apps. Installiere diese hier und lösche danach die alten. Ab dann kommen Updates automatisch."
     },
     {
      "titel": "Datenschutz",
@@ -526,7 +465,7 @@
    "name": "HolDirShop",
    "kurz": "Bücher, Shirts und Abos",
    "kategorie": "Einkaufen",
-   "suche": "shop buch bücher t-shirt shirt software abo abos warenkorb kaufen bestellen",
+   "suche": "shop buch bücher t-shirt shirt abo abos warenkorb kaufen bestellen",
    "symbol": "img/holdirshop-symbol.webp",
    "paket": "de.onemultimedia.holdirshop",
    "signatur": [

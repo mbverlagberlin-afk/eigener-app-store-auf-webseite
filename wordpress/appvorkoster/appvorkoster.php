@@ -2,13 +2,13 @@
 /**
  * Plugin Name: AppVorkoster
  * Description: Tester für neue Apps: Anmeldung mit Bestätigung per E-Mail, Tester-Datenbank, E-Mail-Liste für die Google Play Console und Einladungen. Shortcode [appvorkoster]. Verwaltung im Hauptmenü „AppVorkoster“.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
 
-const AVK_VERSION     = '1.0.0';
+const AVK_VERSION     = '1.0.1';
 const AVK_NAME        = 'AppVorkoster';
 const AVK_TESTER      = 12; // Google: so viele Tester ...
 const AVK_TAGE        = 14; // ... so viele Tage am Stück.
@@ -50,11 +50,16 @@ function avk_einrichten() {
 	add_option( 'avk_geheim', wp_generate_password( 48, false ), '', false );
 	add_option( 'avk_apps', array(
 		'klangblick'    => array( 'name' => 'Klangblick', 'paket' => 'de.onemultimedia.onestream', 'text' => 'Radio, Musik und Hörbücher', 'sucht' => 1, 'live' => 0 ),
-		'blitzputz'     => array( 'name' => 'Blitzputz', 'paket' => 'de.onemultimedia.oneclean', 'text' => 'Räumt dein Handy auf', 'sucht' => 1, 'live' => 0 ),
 		'schuldenblick' => array( 'name' => 'Schuldenblick', 'paket' => 'de.onemultimedia.schulden', 'text' => 'Schulden im Überblick', 'sucht' => 1, 'live' => 0 ),
 		'zaehlerheld'   => array( 'name' => 'Zählerheld', 'paket' => 'de.onemultimedia.oneenergie', 'text' => 'Energieverbrauch im Blick', 'sucht' => 1, 'live' => 0 ),
 		'zechkumpel'    => array( 'name' => 'Zechkumpel', 'paket' => 'de.zechkumpel.app', 'text' => 'Dein Bierdeckel fürs Handy', 'sucht' => 1, 'live' => 0 ),
 	), '', false );
+	// Blitzputz steckt in Rundumheld Mobil und sucht keine Tester mehr. Bestehende Anmeldungen bleiben.
+	$apps = avk_apps();
+	if ( version_compare( (string) get_option( 'avk_version', '0' ), '1.0.1', '<' ) && ! empty( $apps['blitzputz']['sucht'] ) ) {
+		$apps['blitzputz']['sucht'] = 0;
+		update_option( 'avk_apps', $apps, false );
+	}
 	if ( ! wp_next_scheduled( 'avk_taeglich' ) ) { wp_schedule_event( time() + 3600, 'daily', 'avk_taeglich' ); }
 	update_option( 'avk_version', AVK_VERSION );
 }

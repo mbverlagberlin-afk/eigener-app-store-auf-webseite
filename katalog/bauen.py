@@ -14,7 +14,6 @@ RAW = 'https://raw.githubusercontent.com/mbverlagberlin-afk/'
 # quelle: github = Repo mit Releases und Dateiname, json = Adresse einer Versionsdatei
 APPS = {
     'klangblick': dict(paket='de.onemultimedia.onestream', sig=ONE, sdk=26, repo='onestream-app1', datei='Klangblick.apk'),
-    'blitzputz': dict(paket='de.onemultimedia.oneclean', sig=ONE, sdk=26, repo='oneclean', datei='Blitzputz.apk'),
     'schuldenblick': dict(paket='de.onemultimedia.schulden', sig='a0d383cbcdbe4b8c62998e1c2bb887e5410037818d0c081aabd814a71f254d9c', sdk=26,
                           json='https://mbverlagberlin-afk.github.io/schulden-ueberblick/update/version.json'),
     'zaehlerheld': dict(paket='de.onemultimedia.oneenergie', sig='eb9cd4c81620dc38881c6f8528e2a7086e4938e22faa35df3a492c6d4412492d', sdk=26,
