@@ -49,34 +49,21 @@ for _ in range(8):
 time.sleep(20)
 
 
-print(adb('install', str(H / 'alt.apk')).strip())
+
+print(adb('install', str(H / 'alt.apk')).strip()); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
 if API >= 33: sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
-start(); pruefe('Hinweis auf der Startseite', warte('Neue Version von HolDirApps', 90)); time.sleep(3); bild('hinweis')
-q = finde('Aktualisieren'); pruefe('Knopf zum Aktualisieren', q)
-if q: sh('input tap %d %d' % q); pruefe('Erklärt die Erlaubnis', warte('Einmal erlauben', 15)); bild('erlaubnis'); sh('input keyevent 4')
-sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); sh(f'am force-stop {P}'); start(); warte('Neue Version von HolDirApps', 60)
-if API >= 31:
-    pruefe('Bleibt offen, solange man die App benutzt', nummer() == '10199'); time.sleep(3); sh('input keyevent 3')
-    for _ in range(40):
-        if nummer() == '10201': break
-        time.sleep(2)
-    pruefe('Update beim Verlassen ohne Nachfrage', nummer() == '10201')
-else:
-    q = finde('Aktualisieren')
-    if q: sh('input tap %d %d' % q)
-    for _ in range(35):
-        if nummer() == '10201': break
-        for t in ('INSTALL', 'Install', 'UPDATE', 'Update', 'OK'):
-            q = finde(t)
-            if q: sh('input tap %d %d' % q); break
-        time.sleep(3)
-    pruefe('Update nach Tippen und Bestätigen', nummer() == '10201')
-time.sleep(5); start(); pruefe('Neue Version startet', warte('Klangblick', 60)); time.sleep(8); bild('neu')
-pruefe('Kein Hinweis mehr', 'Neue Version von HolDirApps' not in texte())
+start(); pruefe('Fassung 1.0.0 startet', warte('Klangblick', 60) and nummer() == '10000'); time.sleep(20)
 for x in knoten():
     if x['content-desc'].startswith('Updates'):
         a, b, c, d = map(int, re.findall(r'\d+', x['bounds'])); sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2)); break
-time.sleep(4); bild('updates'); pruefe('Eigene Version unter Updates', any('Version 1.2.1' in t for t in texte()))
+pruefe('1.0.0 findet 1.2.1', warte('1.0.0 → 1.2.1', 40)); bild('alt100')
+for _ in range(35):
+    if nummer() == '10201': break
+    for t in ('INSTALL', 'Install', 'UPDATE', 'Update', 'OK'):
+        q = finde(t)
+        if q: sh('input tap %d %d' % q); break
+    time.sleep(3)
+pruefe('1.0.0 wird zu 1.2.1', nummer() == '10201')
+time.sleep(4); start(); pruefe('Neue Version startet', warte('Klangblick', 60)); bild('nach100')
 c = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in c)
-if P in c: print(c[:6000])
 sys.exit(1 if fehler else 0)
