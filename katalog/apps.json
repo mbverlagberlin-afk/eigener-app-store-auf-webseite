@@ -456,13 +456,17 @@
     "559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec"
    ],
    "minSdk": 26,
-   "version": "1.0.1",
+   "version": "1.1.0",
    "groesse": "0,1 MB",
    "bewertung": "holdirnews",
    "bilder": [
     {
      "datei": "img/holdirnews-1.webp",
      "text": "Titelseite mit dem Aufmacher"
+    },
+    {
+     "datei": "img/holdirnews-5.webp",
+     "text": "Widget mit Horoskop und Schlagzeilen"
     },
     {
      "datei": "img/holdirnews-2.webp",
@@ -480,11 +484,11 @@
    "abschnitte": [
     {
      "titel": "Über diese App",
-     "text": "HolDirNews ist die Online-Zeitung von OneBerlinMedia. Auf der Titelseite stehen die neuesten Artikel, Kurzmeldungen und das Wetter für Berlin. Rubriken wie Berlin, Leben und Ratgeber öffnest du mit einem Tippen.\n\nArtikel teilst du direkt aus der App. Wenn du möchtest, meldet sie dir neue Artikel. Diese Meldungen sind am Anfang ausgeschaltet."
+     "text": "HolDirNews ist die Online-Zeitung von OneBerlinMedia. Auf der Titelseite stehen die neuesten Artikel, Kurzmeldungen und das Wetter für Berlin. Rubriken wie Berlin, Leben, Horoskop und Ratgeber öffnest du mit einem Tippen.\n\nDas Widget bringt dein Tageshoroskop und die neuesten Schlagzeilen auf den Startbildschirm. Du legst es in der App unter „Mehr“ an und wählst dein Sternzeichen, indem du auf das Zeichen tippst.\n\nArtikel teilst du direkt aus der App. Wenn du möchtest, meldet sie dir neue Artikel. Diese Meldungen sind am Anfang ausgeschaltet."
     },
     {
      "titel": "Datenschutz",
-     "text": "Die App zeigt die Zeitung von oneberlinmedia.de. Ein Konto brauchst du nicht. Hast du Meldungen eingeschaltet, fragt die App alle paar Stunden bei oneberlinmedia.de nach neuen Artikeln. Die App erhält regelmäßig Updates. Meldungen und die automatische Suche nach Updates kannst du abschalten. Mehr steht in der Datenschutzerklärung.",
+     "text": "Die App zeigt die Zeitung von oneberlinmedia.de. Ein Konto brauchst du nicht. Hast du Meldungen eingeschaltet, fragt die App alle paar Stunden bei oneberlinmedia.de nach neuen Artikeln. Nutzt du das Widget, lädt es etwa stündlich Horoskop und Schlagzeilen von dort. Dein Sternzeichen bleibt auf dem Handy. Die App erhält regelmäßig Updates. Meldungen und die automatische Suche nach Updates kannst du abschalten. Mehr steht in der Datenschutzerklärung.",
      "link": "https://oneberlinmedia.de/datenschutzerklaerung/"
     }
    ],
