@@ -105,11 +105,6 @@ public final class MainActivity extends Activity {
         band.setBackgroundColor(getColor(R.color.sanft));
         alles.addView(band);
 
-        werbung = u.senkrecht();
-        werbung.setBackgroundColor(getColor(R.color.hell));
-        werbung.setVisibility(View.GONE);
-        alles.addView(werbung);
-
         LinearLayout r = u.reihe();
         r.setPadding(u.dp(8), u.dp(4), u.dp(8), u.dp(4));
         for (int i = 0; i < 5; i++) {
@@ -159,6 +154,12 @@ public final class MainActivity extends Activity {
         leer.setBackgroundColor(Color.WHITE);
         mitte.addView(leer);
         alles.addView(mitte, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        // Unten, damit die Bilder nicht springen, wenn das Banner beim Auswählen verschwindet
+        werbung = u.senkrecht();
+        werbung.setBackgroundColor(getColor(R.color.hell));
+        werbung.setVisibility(View.GONE);
+        alles.addView(werbung);
 
         unten = u.senkrecht();
         unten.addView(u.linie());
@@ -751,6 +752,7 @@ public final class MainActivity extends Activity {
             FrameLayout rahmen = new FrameLayout(this);
             banner = w.ansicht(this, () -> web(w.url), h -> {
                 if (banner == null || banner.getLayoutParams() == null) return;
+                if (h == 0) { werbung.post(this::schliesseWerbung); return; }
                 werbungHoehe = h;
                 banner.getLayoutParams().height = Math.max(1, u.dp(h));
                 rahmen.getLayoutParams().height = Math.max(1, Math.round(u.dp(h) * KLEIN));

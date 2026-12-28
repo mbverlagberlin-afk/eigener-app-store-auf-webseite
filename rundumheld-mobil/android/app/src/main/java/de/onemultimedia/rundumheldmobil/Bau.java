@@ -123,6 +123,7 @@ public final class Bau {
             k.setMinimumHeight(u.dp(60));
             k.addView(u.bild(bilder[i], an ? R.color.marke : R.color.leise), new LinearLayout.LayoutParams(u.dp(24), u.dp(24)));
             TextView t = u.text(namen[i], 13, true, an ? R.color.marke : R.color.leise);
+            t.setGravity(Gravity.CENTER);
             t.setPadding(0, u.dp(2), 0, 0);
             k.addView(t);
             k.setContentDescription(namen[i]);

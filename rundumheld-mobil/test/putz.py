@@ -138,11 +138,12 @@ def scan():
     if SDK < 30:
         for f in sh(f"find {S}/ -name '*.png'").split("\n"):
             sh(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://{f.replace(' ', '%20').replace('/sdcard/', '/storage/emulated/0/', 1)}'")
-    sh("content call --uri content://media --method scan_volume --arg external_primary")
+    sh(MEDIEN + "content call --uri content://media --method scan_volume --arg external_primary")
     time.sleep(3)
 
 
 S = "/sdcard"
+MEDIEN = "su 2000 " if SDK == 30 else ""  # Android 11 zeigt root in der Mediathek nichts
 
 
 def seed():
@@ -170,13 +171,14 @@ def seed():
         if media_known() >= 6:
             return
         time.sleep(1)
+    print("Scan:", sh(MEDIEN + "content call --uri content://media --method scan_volume --arg external_primary"), sh(f"ls -la {S}/DCIM/Camera"), sh(MEDIEN + "content query --uri content://media/external/images/media --projection _data")[:500], flush=True)
     raise AssertionError(f"Mediathek kennt nur {media_known()} Testbilder")
 
 
 # ---------- Tests ----------
 
 def media_known():
-    return sh("content query --uri content://media/external/images/media --projection _data").count(".png")
+    return sh(MEDIEN + "content query --uri content://media/external/images/media --projection _data").count(".png")
 
 
 def t_schnellpruefung():
@@ -382,9 +384,9 @@ def t_sms():
     def halter():
         if SDK < 29:
             return sh("settings get secure sms_default_application")
-        if SDK > 29:
+        if SDK > 30:
             return sh("cmd role get-role-holders android.app.role.SMS")
-        # Android 10 kennt den Befehl noch nicht, dort steht die SMS-App nur in der Übersicht aller Rollen
+        # Android 10 und 11 kennen den Befehl noch nicht, dort steht die SMS-App nur in der Übersicht aller Rollen
         teil = sh("dumpsys role").split("android.app.role.SMS", 1)[-1].split("android.app.role.", 1)[0]
         m = re.search(r"holders[=:\s{\[]+([\w.]+)", teil)
         assert m, f"SMS-App nicht lesbar: {teil[:300]}"
@@ -462,10 +464,11 @@ def t_sms():
     print("Weg zurück:", weg, flush=True)
     assert halter() == vorher, f"SMS-App ist {halter()} statt {vorher}. Weg: {weg}"
     for _ in range(4):  # Zurück führt aus den Einstellungen wieder in die App
-        if find(T("SMS aufräumen"), nodes()):
+        # Android entzieht mit der Rolle auch Benachrichtigungen und startet die App dabei neu, dann steht die Startseite da
+        if find(T("SMS aufräumen"), nodes()) or find(HOME, nodes()):
             break
         back()
-    assert find(T("SMS aufräumen"), nodes()), "Zurück führt nicht wieder zu Blitzputz"
+    assert find(T("SMS aufräumen"), nodes()) or find(HOME, nodes()), "Zurück führt nicht wieder zu Aufräumen"
     assert not find(T("SMS-App zurückstellen"), nodes()), "fragt trotz Rückstellung noch einmal"
     start()
     wait(HOME)

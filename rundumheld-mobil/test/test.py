@@ -107,10 +107,16 @@ def aufs_handy():
     adb('push', str(D / 'IMG-20261224-WA0001.jpg'), WA + '/.Status/Fremder Status.jpg')
     if not sh('ls /sdcard/Movies/Strand.mp4 2>/dev/null').strip(): sh('mkdir -p /sdcard/Movies; screenrecord --time-limit 3 --size 720x1280 /sdcard/Movies/Strand.mp4')
     sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
+def bilder_da(n):
+    """Direkt nach dem Hochfahren gehen Dateien manchmal verloren."""
+    for _ in range(8):
+        if sh('content query --uri content://media/external/images/media --projection _data').count('.jpg') >= n: return
+        time.sleep(5); aufs_handy()
+    print('[Mediathek unvollständig]')
 def da(p): return bool(sh(f'ls "{p}" 2>/dev/null').strip())
 def gleich(n, ordner): p = pathlib.Path(ordner) / n; return p.exists() and p.read_bytes() == (D / n).read_bytes()
 
-lege_an(); aufs_handy(); Pc = pc_an(); E = Pc['eingang']
+lege_an(); aufs_handy(); bilder_da(14); Pc = pc_an(); E = Pc['eingang']
 apk = (H / 'apk/2.apk').read_bytes()
 (H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
@@ -128,7 +134,10 @@ def laeuft_werbung():
     try: return bool(json.load(urllib.request.urlopen(r, timeout=30))['banner'])
     except Exception as e: print('Banner-Abfrage:', e); return False
 werbung = laeuft_werbung(); print('[Werbebanner läuft: %s]' % werbung)
-if werbung: pruefe('Werbebanner in der Übersicht', warte('Schließen', 40)); time.sleep(3); bild('werbung')
+for _ in range(4):  # Viele Testgeräte zugleich: Die Webseite bremst manchmal, dann kommt kein Banner
+    if not werbung or warte('Schließen', 30): break
+    time.sleep(45); sh(f'am force-stop {P}'); start()
+if werbung: pruefe('Werbebanner in der Übersicht', warte('Schließen', 10)); time.sleep(3); bild('werbung')
 sh('settings put global ohne_werbung 1')  # sonst schöbe sich je nach Kampagne ein Werbefenster zwischen die Schritte
 tippe_teil('Urlaub Ostsee 001.jpg, '); pruefe('Antippen wählt aus', warte('1 Datei, ', 10))
 pruefe('Beim Auswählen keine Werbung', not finde('Schließen')); pruefe('Auswahl bleibt', warte('1 Datei, ', 10))
@@ -201,7 +210,7 @@ if P in abst: print(abst[-4000:])
 if not (H / '../update/RundumheldMobil.apk').exists() or os.environ.get('OHNE_ECHTE'): sys.exit(1 if fehler else 0)
 
 # Die echte, unterschriebene App: Verbindung über die Adresse und Bilder für den Store
-adb('uninstall', P); print(adb('install', '-g', str(H / '../update/RundumheldMobil.apk')).strip()); sh(f'appops set --uid {P} MANAGE_EXTERNAL_STORAGE allow'); aufs_handy(); Pc = pc_an()
+adb('uninstall', P); print(adb('install', '-g', str(H / '../update/RundumheldMobil.apk')).strip()); sh(f'appops set --uid {P} MANAGE_EXTERNAL_STORAGE allow'); aufs_handy(); bilder_da(14); Pc = pc_an()
 sh('settings put global sysui_demo_allowed 1')
 for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
