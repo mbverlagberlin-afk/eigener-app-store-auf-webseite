@@ -35,7 +35,7 @@ def tippe(t, sek=30, teil=False):
     e = time.time() + sek
     while time.time() < e:
         p = finde(t, teil)
-        if p: sh('input tap %d %d' % p); time.sleep(.7); return True
+        if p: sh('input tap %d %d' % p); time.sleep(2.5 if int(sys.argv[1]) < 30 else .7); return True  # Android 9 ist im Testgerät langsam
         time.sleep(1)
     print('   [nicht gefunden: %s]' % t, flush=True); return False
 def warte(t, sek=45):
