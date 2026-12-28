@@ -10,6 +10,7 @@ public final class InstallEmpfaenger extends BroadcastReceiver {
     @Override @SuppressWarnings("deprecation")
     public void onReceive(Context c, Intent i) {
         int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        if (BuildConfig.TEST) android.util.Log.i("Bonblick", "Installation: " + s + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
         if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent frage = i.getParcelableExtra(Intent.EXTRA_INTENT);
             if (frage != null && MainActivity.sichtbar) c.startActivity(frage.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

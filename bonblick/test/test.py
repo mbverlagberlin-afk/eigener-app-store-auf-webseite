@@ -222,11 +222,13 @@ else:
         time.sleep(2)
     pruefe('Update durch Tippen', nummer() == '2')
     if API >= 31:
+        # Android lässt stille Updates derselben App höchstens alle 30 Sekunden zu, deshalb die lange Pause
         adb('uninstall', P); adb('install', str(H / 'apk/1.apk')); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
-        start(); time.sleep(20); sh('input keyevent 3'); time.sleep(3); print(sh(f'cmd jobscheduler run -f {P} 7').strip())
+        start(); time.sleep(50); sh('input keyevent 3'); time.sleep(3); print(sh(f'cmd jobscheduler run -f {P} 7').strip())
         for _ in range(30):
             if nummer() == '2': break
             time.sleep(2)
+        if nummer() != '2': print(adb('logcat', '-d', '-s', 'Bonblick:*', 'PackageInstaller:*', 'PackageInstallerSession:*', 'PackageManager:W')[-3000:])
         pruefe('Update ohne Nachfrage', nummer() == '2')
     # Die echte, unterschriebene App. Die Testgeräte übersetzen den Code für Handys erst ab Android 11.
     e = H / '../update/Bonblick.apk'
