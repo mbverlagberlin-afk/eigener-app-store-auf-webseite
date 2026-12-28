@@ -2,7 +2,7 @@
 """Prüft die unterschriebene Store-App: Update über die alte Version, Startseite mit Banner, Antippen, Offline."""
 import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 import xml.etree.ElementTree as ET
-H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); P = 'de.onemultimedia.holdirapps'
+H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); P = 'de.onemultimedia.holdirnews'
 B = H / 'bilder'; B.mkdir(exist_ok=True); fehler = []
 
 def adb(*a, bytes_=False):
@@ -51,53 +51,33 @@ time.sleep(20)
 
 
 
-import http.server, threading
-gesendet = []; Z = {'zechkumpel': [3, 4.7, 1234], 'klangblick': [0, 0, 87], 'holdirapps': [1, 5, 1], 'holdirnews': [0, 0, 0]}
-class W(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *a): pass
-    def raus(self, o, c=200):
-        b = json.dumps(o).encode(); self.send_response(c); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
-    def do_GET(self):
-        if self.path == '/zahlen': return self.raus({'apps': {k: dict(bewertungen=v[0], sterne=v[1], downloads=v[2]) for k, v in Z.items()}})
-        a = self.path.split('app=')[-1]; r = [g for w, g in gesendet if w == '/review' and g['app'] == a]
-        self.raus({'count': len(r), 'avg': 4, 'reviews': [dict(name=x['name'] or 'Gast', date='28.12.2026', stars=x['stars'], body=x['body']) for x in r]})
-    def do_POST(self):
-        g = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-        if self.path == '/review' and 'http' in g['body']: return self.raus({'message': 'Bitte keine Links.'}, 400)
-        gesendet.append((self.path, g))
-        if self.path == '/geholt': Z[g['app']][2] += 1
-        self.raus({'ok': True})
-threading.Thread(target=http.server.ThreadingHTTPServer(('0.0.0.0', 8000), W).serve_forever, daemon=True).start()
-def hat(t): return any(t in x for x in texte())
-def tipp(t):
-    for x in knoten():
-        if t == x['text'] or t == x['content-desc']:
-            a, b, c, d = map(int, re.findall(r'\d+', x['bounds'])); sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2)); time.sleep(2); return True
-    print('nicht da:', t); return False
-def runter(t):
-    for _ in range(9):
-        if any(t == x['text'] for x in knoten()): return True
-        sh('input swipe 500 1700 500 900 400'); time.sleep(1.5)
-    return False
-print(adb('install', str(H / 'alt.apk')).strip()); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
+def zum_widget():
+    for _ in range(4):  # der Startbildschirm springt manchmal auf eine andere Seite
+        sh('input keyevent 3'); time.sleep(3)
+        if any('anderes Sternzeichen' in x for x in texte()): return
+        sh('input swipe 900 1200 100 1200 300'); time.sleep(2)
+        if any('anderes Sternzeichen' in x for x in texte()): return
+
+print(adb('install', str(H / 'alt.apk')).strip())
 if API >= 33: sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
-sh('settings put secure show_ime_with_hard_keyboard 0')
-start(); pruefe('Startet', warte('Klangblick', 60)); time.sleep(8); bild('liste')
-sh('input swipe 500 1700 500 900 400'); time.sleep(2); bild('liste2'); pruefe('Zahlen in der Liste', hat('87 Downloads') or hat('1.234 Downloads'))
-runter('Zechkumpel'); tipp('Zechkumpel'); time.sleep(3); bild('app'); pruefe('Zahlen auf der App-Seite', hat('4,7 ★') and hat('3 Bewertungen') and hat('1.234'))
-pruefe('Knopf zum Bewerten', runter('Zechkumpel bewerten')); tipp('Zechkumpel bewerten'); bild('dialog')
-tipp('Absenden') or tipp('ABSENDEN'); pruefe('Ohne Sterne geht es nicht', hat('Bitte zuerst Sterne') and not gesendet)
-tipp('4 Sterne'); tipp('Dein Name (optional)'); sh('input text Test'); time.sleep(1); bild('dialog2'); tipp('Absenden') or tipp('ABSENDEN'); time.sleep(4)
-print(gesendet); pruefe('Bewertung kommt an', gesendet and gesendet[0][1] == {'app': 'zechkumpel', 'stars': 4, 'name': 'Test', 'body': '', 'website': ''}); pruefe('Bewertung wird gezeigt', hat('Test · 28.12.2026')); bild('bewertet')
-sh(f'am force-stop {P}'); start(); warte('Klangblick', 40); runter('HolDirNews'); tipp('HolDirNews'); time.sleep(2); tipp('HolDirNews: App holen')
-for _ in range(30):
-    if any(w == '/geholt' for w, g in gesendet): break
-    for t in ('INSTALL', 'Install'):
-        q = finde(t)
-        if q: sh('input tap %d %d' % q); break
-    time.sleep(3)
-time.sleep(4); bild('geholt'); print(gesendet); pruefe('Download wird einmal gezählt', [g for w, g in gesendet if w == '/geholt'] == [{'app': 'holdirnews'}]); pruefe('Neue Zahl steht da', hat('Download') and Z['holdirnews'][2] == 1)
-sh(f'am force-stop {P}'); start(); warte('Klangblick', 40); tipp('Info'); time.sleep(3); bild('info'); pruefe('HolDirApps selbst bewertbar', runter('HolDirApps bewerten'))
+start(); pruefe('1.0.1 startet', warte('Titelseite', 60) and nummer() == '10001'); time.sleep(8)
+r = adb('install', '-r', str(H / 'neu.apk')); pruefe('1.1.0 ersetzt 1.0.1', 'Success' in r and nummer() == '10100')
+start(); pruefe('1.1.0 startet', warte('Titelseite', 60)); time.sleep(12); bild('start')
+tippe('Mehr'); time.sleep(2)
+for _ in range(3):
+    if finde('Widget hinzufügen'): break
+    sh('input swipe 500 1700 500 900 400'); time.sleep(2)
+pruefe('Widget anbieten', tippe('Widget hinzufügen', 10)); time.sleep(3)
+for _ in range(10):
+    if any(tippe(t, 1) for t in ('Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY', 'Add')): break
+time.sleep(4)
+if not finde('Welches Sternzeichen bist du?'):
+    zum_widget()
+    for n in knoten():
+        if 'anderes Sternzeichen' in n['content-desc']:
+            a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2)); break
+pruefe('Sternzeichen wählen', warte('Welches Sternzeichen', 15)); tippe('Löwe'); time.sleep(6); zum_widget()
+pruefe('Widget zeigt den Löwen', warte('Löwe heute', 20)); time.sleep(8); print(texte()); pruefe('Widget hat Inhalt', not any('wird geladen' in t for t in texte())); bild('widget')
 c = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in c)
 if P in c: print(c[:6000])
 sys.exit(1 if fehler else 0)
