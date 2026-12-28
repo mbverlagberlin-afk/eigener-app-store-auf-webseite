@@ -155,14 +155,14 @@ tippe('6 Dateien vom Handy löschen'); warte('Behalten', 10); bild('loeschen2');
 pruefe('Dokumente, WhatsApp und Video gelöscht', not da('/sdcard/Documents/Einkaufsliste.txt') and not da(WA + '/IMG-20261224-WA0001.jpg') and not da('/sdcard/Movies/Strand.mp4') and da(WA + '/.Status/Fremder Status.jpg'))
 
 # PC nicht erreichbar: verständlicher Hinweis, nichts wird zum Löschen angeboten
-pc.kill(); pc.wait(); sh('input keyevent 4'); start(); tippe('Fotos'); warte('12 Dateien', 20); tippe_teil('Garten.jpg, '); tippe('An PC senden')
+pc.kill(); pc.wait(); sh(f'am force-stop {P}'); start(); tippe('Fotos'); warte('12 Dateien', 20); tippe_teil('Garten.jpg, '); tippe('An PC senden')
 pruefe('Hinweis, wenn der PC aus ist', warte('nicht erreichbar', 60)); bild('pc-aus'); pruefe('Dann kein Löschen', not any('vom Handy löschen' in t for t in texte())); tippe('Fertig')
 
 # SD-Karte
 sh('sm set-virtual-disk true'); time.sleep(6); disk = sh('sm list-disks').split(); print(disk)
 if disk:
     sh(f'sm partition {disk[0]} public'); time.sleep(12); vol = [z.split() for z in sh('sm list-volumes public').splitlines() if 'mounted' in z]; print(vol)
-    tippe('Auf USB-Stick'); pruefe('SD-Karte wird gefunden', warte(' öffnen', 15)); bild('stick'); tippe_teil(' öffnen'); time.sleep(4); bild('speicher')
+    sh(f'am force-stop {P}'); start(); warte('Dateien zum Antippen', 20); tippe_teil('Garten.jpg, '); tippe('Auf USB-Stick'); pruefe('SD-Karte wird gefunden', warte(' öffnen', 15)); bild('stick'); tippe_teil(' öffnen'); time.sleep(4); bild('speicher')
     (tippe('CREATE NEW FOLDER', 6) or tippe('New folder', 6)); time.sleep(2); sh('input text Handy'); time.sleep(1); (tippe('OK', 5) or tippe('Ok', 3)); time.sleep(3); bild('ordner')
     tippe('USE THIS FOLDER', 6) or tippe('Use this folder', 6)
     pruefe('Auf die SD-Karte kopiert', erlaube('Alles gesichert', 60)); bild('sdkarte')

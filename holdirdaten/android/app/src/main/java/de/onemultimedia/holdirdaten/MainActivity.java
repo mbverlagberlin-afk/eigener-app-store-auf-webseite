@@ -106,13 +106,14 @@ public final class MainActivity extends Activity {
             k.addView(u.bild(BILDER[i], R.color.text), new LinearLayout.LayoutParams(u.dp(24), u.dp(24)));
             TextView t = u.text(NAMEN[i], 12, true, R.color.text);
             t.setMaxLines(1);
-            t.setLetterSpacing(-.02f);
+            t.setLetterSpacing(-.03f);
+            t.setGravity(Gravity.CENTER);
             t.setPadding(0, u.dp(3), 0, 0);
             k.addView(t);
             k.setContentDescription(NAMEN[i]);
             k.setOnClickListener(v -> oeffne(nr));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-            p.setMargins(u.dp(3), 0, u.dp(3), 0);
+            p.setMargins(u.dp(2), 0, u.dp(2), 0);
             r.addView(k, p);
         }
         alles.addView(r);
