@@ -2,20 +2,20 @@
 /**
  * Plugin Name: HolDirNews
  * Description: Die Online-Zeitung HolDirNews (/news/): führt Blogbeiträge, OneNews-Meldungen und Magazinseiten auf einer Titelseite mit Rubriken, Suche und Live-Bereich zusammen. Shortcodes: [holdirnews], [holdirnews_kopf], [holdirnews_rubrik], [holdirnews_vorspann], [holdirnews_mehr].
- * Version: 1.0.6
+ * Version: 1.1.0
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDN_VERSION  = '1.0.6';
+const HDN_VERSION  = '1.1.0';
 const HDN_MAGAZIN  = 'testmagazin'; // Seiten darunter sind Magazinbeiträge
 const HDN_JE_SEITE = 20;
 
 /** Rubriken in der Reihenfolge des Menüs. */
 function hdn_rubriken() {
-	return array( 'nachrichten' => 'Nachrichten', 'berlin' => 'Berlin', 'leben' => 'Leben', 'ratgeber' => 'Ratgeber', 'oneberlin' => 'OneBerlin' );
+	return array( 'nachrichten' => 'Nachrichten', 'berlin' => 'Berlin', 'leben' => 'Leben', 'ratgeber' => 'Ratgeber', 'oneberlin' => 'In eigener Sache' );
 }
 
 function hdn_pfad() {
@@ -125,18 +125,25 @@ function hdn_zeit( $p ) {
 	$heute = wp_date( 'Y-m-d' ) === get_the_date( 'Y-m-d', $p );
 	return '<time datetime="' . esc_attr( get_the_date( 'c', $p ) ) . '">' . esc_html( $heute ? 'Heute, ' . get_the_date( 'H:i', $p ) . ' Uhr' : get_the_date( 'j. F Y', $p ) ) . '</time>';
 }
+/** Ist das Beitragsbild als KI-Bild gekennzeichnet? */
+function hdn_ki( $p ) {
+	$id = get_post_thumbnail_id( $p );
+	return $id && false !== strpos( (string) wp_get_attachment_caption( $id ), 'KI' );
+}
 /** Ein Artikel in der Übersicht. $art: aufmacher, foto, text oder zeile. */
 function hdn_karte( $p, $art = 'text', $h = 'h3' ) {
-	$bild = in_array( $art, array( 'aufmacher', 'foto', 'zeile' ), true ) ? hdn_bild( $p ) : null;
-	$html = '<article class="hdn-a hdn-' . $art . ( $bild ? ' mit-bild' : '' ) . '">';
-	if ( $bild ) {
-		$html .= '<div class="hdn-bild' . ( $bild[2] ? ' hoch' : '' ) . '"><img src="' . esc_url( $bild[0] ) . '" alt="' . esc_attr( $bild[1] ) . '"' . ( 'aufmacher' === $art ? '' : ' loading="lazy"' ) . '></div>';
-	}
 	$rubrik = hdn_rubrik( $p );
-	$html  .= '<div class="hdn-t"><p class="hdn-r">' . esc_html( hdn_rubriken()[ $rubrik ] ) . '</p><' . $h . '><a href="' . esc_url( get_permalink( $p ) ) . '">' . esc_html( html_entity_decode( hdn_titel( $p ), ENT_QUOTES, 'UTF-8' ) ) . '</a></' . $h . '>';
+	$name   = hdn_rubriken()[ $rubrik ];
+	$bild   = 'text' !== $art ? hdn_bild( $p ) : null;
+	$html   = '<article class="hdn-a hdn-' . $art . ( 'text' !== $art ? ' mit-bild' : '' ) . '">';
+	if ( $bild ) {
+		$html .= '<div class="hdn-bild' . ( $bild[2] ? ' hoch' : '' ) . '"><img src="' . esc_url( $bild[0] ) . '" alt="' . esc_attr( $bild[1] ) . '"' . ( 'aufmacher' === $art ? '' : ' loading="lazy"' ) . '>' . ( hdn_ki( $p ) ? '<span class="hdn-ki">Symbolbild · KI</span>' : '' ) . '</div>';
+	} elseif ( 'text' !== $art ) {
+		$html .= '<div class="hdn-bild leer" aria-hidden="true"><span>' . esc_html( $name ) . '</span></div>';
+	}
+	$html  .= '<div class="hdn-t"><p class="hdn-r">' . esc_html( $name ) . '</p><' . $h . '><a href="' . esc_url( get_permalink( $p ) ) . '">' . esc_html( html_entity_decode( hdn_titel( $p ), ENT_QUOTES, 'UTF-8' ) ) . '</a></' . $h . '>';
 	$anriss = hdn_anriss( $p );
 	$html  .= $anriss ? '<p class="hdn-x">' . esc_html( $anriss ) . '</p>' : '';
-	if ( 'aufmacher' === $art && ! $bild ) { $html .= '<p class="hdn-anfang">' . esc_html( hdn_anfang( $p ) ) . '</p>'; }
 	return $html . '<p class="hdn-z">' . hdn_zeit( $p ) . '</p></div></article>';
 }
 
@@ -167,10 +174,21 @@ function hdn_app() {
 	return '<div class="hdn-app hdn-nur-web" id="app"><div class="hdn-w"><div><h2>HolDirNews als App</h2><p>Die Zeitung auf deinem Android-Handy. Auf Wunsch meldet sie dir neue Artikel, Updates kommen automatisch.</p></div><div><a class="hdn-btn" href="https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/news/update/HolDirNews.apk" rel="nofollow">App herunterladen</a><small>Kostenlos, ab Android 8. Auch bei <a href="/app-store/#holdirnews">HolDirApps</a>.</small></div></div></div>';
 }
 
+/** Auf die Titelseite kommt nur Frisches (heute und gestern). Ratgeber bleiben. Reicht es nicht, füllen die neuesten auf. */
+function hdn_frisch( $alle ) {
+	$grenze = wp_date( 'Y-m-d 00:00:00', time() - DAY_IN_SECONDS );
+	$frisch = array();
+	$aelter = array();
+	foreach ( $alle as $p ) {
+		if ( 'ratgeber' === hdn_rubrik( $p ) || $p->post_date >= $grenze ) { $frisch[] = $p; } else { $aelter[] = $p; }
+	}
+	$news = count( array_filter( $frisch, function ( $p ) { return 'ratgeber' !== hdn_rubrik( $p ); } ) );
+	return $news >= 8 ? $frisch : array_merge( $frisch, array_slice( $aelter, 0, 8 - $news ) );
+}
 function hdn_titelseite() {
-	$alle   = hdn_artikel();
+	$alle    = hdn_frisch( hdn_artikel() );
 	$gezeigt = array();
-	$nimm   = function ( $zahl, $filter = null ) use ( $alle, &$gezeigt ) {
+	$nimm    = function ( $zahl, $filter = null ) use ( $alle, &$gezeigt ) {
 		$r = array();
 		foreach ( $alle as $p ) {
 			if ( count( $r ) >= $zahl ) { break; }
@@ -180,22 +198,21 @@ function hdn_titelseite() {
 		}
 		return $r;
 	};
+	$foto = function ( $p ) { return hdn_karte( $p, 'foto' ); };
 	$html = hdn_kopf( 'start', true ) . '<div class="hdn"><div class="hdn-w">' . hdn_live();
-	$auf  = $nimm( 1 );
+	$news = function ( $p ) { return 'ratgeber' !== hdn_rubrik( $p ); };
+	$auf  = $nimm( 1, $news );
+	if ( ! $auf ) { $auf = $nimm( 1 ); }
 	if ( ! $auf ) { return $html . '<p class="hdn-leer">Noch sind keine Artikel erschienen.</p></div></div>'; }
-	$links = $nimm( 3 );
-	$html .= '<div class="hdn-eins"><div class="hdn-auf">' . hdn_karte( $auf[0], 'aufmacher', 'h2' ) . '</div><div class="hdn-links">' . implode( '', array_map( 'hdn_karte', $links ) ) . '</div>'
-		. '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside></div>';
-	$ratgeber = $nimm( 2, function ( $p ) { return 'ratgeber' === hdn_rubrik( $p ); } );
-	if ( $ratgeber ) {
-		$html .= hdn_ueberschrift( 'ratgeber' ) . '<div class="hdn-zwei">' . implode( '', array_map( function ( $p ) { return hdn_karte( $p, 'foto' ); }, $ratgeber ) ) . '</div>';
-	}
-	foreach ( array( 'nachrichten' => 3, 'berlin' => 3, 'leben' => 6, 'oneberlin' => 2 ) as $k => $zahl ) {
+	$neben = $nimm( 3, $news );
+	$html .= '<div class="hdn-eins"><div class="hdn-auf">' . hdn_karte( $auf[0], 'aufmacher', 'h2' ) . '</div><div class="hdn-links">' . implode( '', array_map( function ( $p ) { return hdn_karte( $p, 'zeile' ); }, $neben ) ) . '</div></div>';
+	foreach ( array( 'nachrichten' => 6, 'berlin' => 3, 'leben' => 3, 'oneberlin' => 3 ) as $k => $zahl ) {
 		$teil = $nimm( $zahl, function ( $p ) use ( $k ) { return hdn_rubrik( $p ) === $k; } );
-		if ( ! $teil ) { continue; }
-		$art   = 'oneberlin' === $k || count( $teil ) < 3 ? 'zeile' : 'text';
-		$html .= hdn_ueberschrift( $k ) . '<div class="' . ( 'zeile' === $art ? 'hdn-liste' : 'hdn-drei' ) . '">' . implode( '', array_map( function ( $p ) use ( $art ) { return hdn_karte( $p, $art ); }, $teil ) ) . '</div>';
+		if ( $teil ) { $html .= hdn_ueberschrift( $k ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $teil ) ) . '</div>'; }
 	}
+	$html .= '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside>';
+	$ratgeber = $nimm( 3, function ( $p ) { return 'ratgeber' === hdn_rubrik( $p ); } );
+	if ( $ratgeber ) { $html .= hdn_ueberschrift( 'ratgeber' ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $ratgeber ) ) . '</div>'; }
 	return $html . '</div>' . hdn_app() . '</div>';
 }
 function hdn_ueberschrift( $k ) {
@@ -238,6 +255,7 @@ add_shortcode( 'holdirnews_vorspann', function () {
 	if ( ! hdn_ist_artikel( $p ) ) { return ''; }
 	$name = get_the_author_meta( 'display_name', $p->post_author );
 	return ( '' !== trim( $p->post_excerpt ) && hdn_anriss( $p ) ? '<p class="hdn-vorspann">' . esc_html( hdn_anriss( $p ) ) . '</p>' : '' )
+		. ( hdn_ki( $p ) ? '<p class="hdn-kihinweis">Bild: Symbolbild, mit KI erzeugt.</p>' : '' )
 		. '<p class="hdn-angabe">' . ( $name ? 'Von ' . esc_html( $name ) . ', ' : '' ) . esc_html( get_the_date( 'j. F Y, H:i', $p ) ) . ' Uhr</p>';
 } );
 add_shortcode( 'holdirnews_mehr', 'hdn_mehr' );
