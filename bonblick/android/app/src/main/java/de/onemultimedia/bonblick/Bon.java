@@ -28,6 +28,8 @@ final class Bon {
     int summe = -1;
     /** Nur beim Lesen: Beträge und Mengen, die zu keiner Ware passten. */
     int offen;
+    /** Nur beim Lesen: erste Zeile mit einer Ware. Darüber steht der Laden. */
+    int kopf;
     final List<Posten> posten = new ArrayList<>();
 
     int gerechnet() { int s = 0; for (Posten p : posten) s += p.betrag; return s; }

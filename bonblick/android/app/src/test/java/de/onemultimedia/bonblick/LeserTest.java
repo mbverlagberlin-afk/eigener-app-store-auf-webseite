@@ -152,6 +152,28 @@ public class LeserTest {
         assertEquals(0, still);
     }
 
+    /** Der erste Teil eines langen Bons: ohne Summe, ohne Mengen. */
+    @Test public void teileOhneSumme() {
+        java.util.Random r = new java.util.Random(11);
+        int gut = 0;
+        long zeit = System.nanoTime();
+        for (int n = 0; n < 200; n++) {
+            int zahl = 8 + r.nextInt(18);
+            String[] z = new String[zahl + 3];
+            z[0] = "ALDI"; z[1] = "12345 Berlin"; z[2] = "|EUR";
+            StringBuilder soll = new StringBuilder();
+            for (int i = 0; i < zahl; i++) {
+                String name = ("Ware" + (char) ('A' + i) + (char) ('a' + r.nextInt(26)) + " natur fein gross extra").substring(0, 7 + r.nextInt(17)).trim();
+                int c = 29 + r.nextInt(900);
+                z[i + 3] = name + "|" + String.format("%d,%02d A", c / 100, c % 100);
+                soll.append(name).append("|1.0|").append(c).append('|').append(c).append("|0\n");
+            }
+            if (soll.toString().equals(kurz(Leser.lies(Leser.zeilen(foto(z, r.nextDouble() * 10 - 5, r.nextDouble() * 40 - 20, r)), HEUTE)))) gut++;
+        }
+        System.out.println("Teile ohne Summe richtig: " + gut + " von 200, je " + (System.nanoTime() - zeit) / 200_000_000.0 + " ms");
+        assertTrue("" + gut, gut >= 190);
+    }
+
     @Test public void verwechselteZeichen() {
         Bon b = Leser.lies(java.util.Arrays.asList("ALDI", "0livenöl nativ 7,77 A", "Zwiebeln lkg 0,59 A", "Cola 0,5l 0,99 A", "Kaffee 100g 1,50 A", "Summe 10,85"), HEUTE);
         assertEquals("Olivenöl nativ|1.0|777|777|0\nZwiebeln 1kg|1.0|59|59|0\nCola 0,5l|1.0|99|99|0\nKaffee 100g|1.0|150|150|0\n", kurz(b));

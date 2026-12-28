@@ -4,11 +4,13 @@ import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -50,13 +52,19 @@ final class Leser {
         hoehen.sort(null);
         double mx = (l + r) / 2.0, my = (o + u) / 2.0, breit = Math.max(1, r - l), hoch = Math.max(1, u - o), h = Math.max(1, hoehen.get(hoehen.size() / 2));
         double[] k = lage(alle, mx, my, breit, hoch);
+        // Von der wahrscheinlichsten Lage nach außen. Geht alles auf, ist sofort Schluss.
+        List<double[]> lagen = new ArrayList<>();
+        for (int i = -9; i <= 9; i++) for (int j = -3; j <= 3; j++) lagen.add(new double[]{i * .2, j * .5, .25 * Math.abs(i * .2) + .15 * Math.abs(j * .5)});
+        lagen.sort(Comparator.comparingDouble(a -> a[2]));
         List<String> beste = null;
         double hoechst = 0;
-        Map<List<String>, Double> bekannt = new HashMap<>();
-        for (int i = -9; i <= 9; i++) for (int j = -3; j <= 3; j++) {
-            double da = i * .2, db = j * .5;
-            List<String> z = reihen(alle, k[0] + da * h, k[1], k[2] + db * h, mx, my, breit, hoch);
-            double wert = bekannt.computeIfAbsent(z, Leser::guete) - .25 * Math.abs(da) - .15 * Math.abs(db);
+        Set<List<String>> bekannt = new HashSet<>();
+        for (double[] p : lagen) {
+            List<String> z = reihen(alle, k[0] + p[0] * h, k[1], k[2] + p[1] * h, mx, my, breit, hoch);
+            if (!bekannt.add(z)) continue;
+            Bon b = lies(z);
+            if (geht(b)) return z;
+            double wert = guete(b) - p[2];
             if (beste == null || wert > hoechst) { beste = z; hoechst = wert; }
         }
         return beste;
@@ -113,11 +121,11 @@ final class Leser {
         return fertig;
     }
 
+    private static boolean geht(Bon b) { return b.posten.size() > 1 && b.offen == 0 && (b.summe == b.gerechnet() || b.summe < 0 && b.posten.size() > 4); }
+
     /** Wie gut die Zeilen als Bon aufgehen. */
-    static double guete(List<String> zeilen) {
-        Bon b = lies(zeilen, LocalDate.now());
-        return (b.posten.size() > 1 && b.summe == b.gerechnet() ? 30 : 0) + b.posten.size() - 1.5 * b.offen;
-    }
+    static double guete(List<String> zeilen) { return guete(lies(zeilen)); }
+    private static double guete(Bon b) { return (b.posten.size() > 1 && b.summe == b.gerechnet() ? 30 : 0) + b.posten.size() - 1.5 * b.offen; }
 
     /** Hängt den nächsten Teil eines langen Bons an. Was auf beiden Fotos steht, zählt nur einmal. */
     static List<String> verbinde(List<String> a, List<String> b) {
@@ -205,6 +213,8 @@ final class Leser {
             {"getr[äa]nke ?hoffmann", "Getränke Hoffmann"}, {"trinkgut", "trinkgut"}, {"woolworth", "Woolworth"}, {"tedi", "TEDi"}, {"ikea", "IKEA"}, {"bauhaus", "BAUHAUS"}, {"hornbach", "HORNBACH"},
             {"!netto", "Netto"}, {"!dm", "dm"}, {"!norma", "NORMA"}, {"!globus", "GLOBUS"}, {"!m[üu]ller", "Müller"}, {"!hit", "HIT"}, {"!action", "Action"}, {"!obi", "OBI"}, {"!toom", "toom"}, {"!combi", "Combi"}, {"!real", "real"}};
 
+    private static final Map<String, Pattern> LADENMUSTER = new ConcurrentHashMap<>();
+
     static int cent(String s) {
         s = s.replaceAll("\\s", "").replace(',', '.');
         return (int) Math.round(Double.parseDouble(s) * 100);
@@ -226,6 +236,14 @@ final class Leser {
     private static final class Menge { double wie; String einheit, rest = ""; int einzel; }
 
     static Bon lies(List<String> zeilen, LocalDate heute) {
+        Bon b = lies(zeilen);
+        b.laden = laden(zeilen, b.kopf);
+        b.tag = tag(zeilen, heute);
+        return b;
+    }
+
+    /** Nur Waren und Summe, ohne Laden und Datum. */
+    private static Bon lies(List<String> zeilen) {
         Bon b = new Bon();
         Menge vorab = null;
         String name = null;
@@ -293,8 +311,7 @@ final class Leser {
             b.posten.add(p);
         }
         if (vorab != null) b.offen++;
-        b.laden = laden(zeilen, kopf);
-        b.tag = tag(zeilen, heute);
+        b.kopf = kopf;
         return b;
     }
 
@@ -348,7 +365,7 @@ final class Leser {
                 for (String[] l : LAEDEN) {
                     boolean kopfnur = l[0].startsWith("!");
                     if (kopfnur && lauf == 1) continue;
-                    Matcher m = Pattern.compile("(?i)(?<!\\p{L})(?:" + (kopfnur ? l[0].substring(1) : l[0]) + ")(?!\\p{L})").matcher(zeilen.get(i));
+                    Matcher m = LADENMUSTER.computeIfAbsent(l[0], x -> Pattern.compile("(?i)(?<!\\p{L})(?:" + (kopfnur ? x.substring(1) : x) + ")(?!\\p{L})")).matcher(zeilen.get(i));
                     if (m.find() && m.start() < wo) { wo = m.start(); wer = l[1]; }
                 }
                 if (wer != null) return wer;
