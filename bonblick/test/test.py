@@ -151,7 +151,7 @@ if TEIL == 'bon':
     tippe('Preise'); pruefe('Preise stehen in der Liste', warte('DINKELBROT', 10) or rolle('DINKELBROT', 5, True)); bild('preise')
     tippe('Ware suchen'); schreib('vollm'); time.sleep(1); tastatur_zu(); t = texte(); pruefe('Suche findet beide Milchsorten zusammen oder einzeln', any('VOLLMILCH' in x.upper() for x in t)); bild('suche')
     print('   ', t); tippe('Vollmilch 3,8%', 5, True) or tippe('VOLLMILCH 3,8%', 5, True); pruefe('Beide Läden im Vergleich', warte('In deinen Läden', 10) and {'REWE', 'Lidl'} <= set(texte())); bild('ware')
-    tippe('Umbenennen'); warte('Gibst du zwei', 10); n = [k for k in knoten() if k['class'].endswith('EditText')][-1]; sh('input tap %d %d' % wo(n)); sh('input keyevent 123 ' + '67 ' * 30); schreib('Milch'); tippe('Fertig'); pruefe('Umbenannt', warte('Alle Einkäufe', 10) and 'Milch' in texte())
+    tippe('Umbenennen'); warte('Gibst du zwei', 10); n = [k for k in knoten() if k['class'].endswith('EditText')][-1]; sh('input tap %d %d' % wo(n)); sh('input keyevent 123 ' + '67 ' * 30); schreib('Milch'); tippe('Fertig'); pruefe('Umbenannt', warte('In deinen Läden', 10) and {'Milch', 'Lidl', 'REWE'} <= set(texte()))
     sh('input keyevent 4'); time.sleep(1)
     if finde('Umbenennen'): sh('input keyevent 4')  # Android 9 schließt mit dem ersten Zurück nur die Tastatur
     tippe('Zettel'); time.sleep(1); bild('zuordnen'); pruefe('Zettel bietet das Zuordnen an', bool(finde('Preis zuordnen')))
