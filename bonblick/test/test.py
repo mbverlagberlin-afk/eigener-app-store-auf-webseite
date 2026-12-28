@@ -21,7 +21,7 @@ def texte(): return [t for n in knoten() for t in (n['text'], n['content-desc'])
 def wo(n): a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); return (a + c) // 2, (b + d) // 2
 def finde(t, teil=False):
     for n in knoten():
-        if any(t == x or teil and t in x for x in (n['text'], n['content-desc'])): return wo(n)
+        if any(t == x or teil and t in x and not x.startswith('Preview') for x in (n['text'], n['content-desc'])): return wo(n)  # „Preview the file …“ öffnet die Datei nur
 def tippe(t, sek=30, teil=False):
     e = time.time() + sek
     while time.time() < e:
