@@ -64,7 +64,7 @@ werbung = laeuft_werbung(); print('Werbebanner läuft:', werbung)
 if werbung: pruefe('Werbebanner auf der Startseite', warte('Schließen')); bild('werbung')
 import websocket
 pid = sh('pidof ' + P).strip(); adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
-s = [x for x in json.load(urllib.request.urlopen('http://localhost:9222/json')) if 'oneberlinmedia' in x['url']][0]
+s = [x for x in json.load(urllib.request.urlopen('http://localhost:9222/json')) if 'oneberlinmedia.de/shop/' in x['url']][0]  # nicht das Werbebanner
 w = websocket.create_connection(s['webSocketDebuggerUrl'], suppress_origin=True)
 def js(c): w.send(json.dumps(dict(id=1, method='Runtime.evaluate', params=dict(expression=c)))); return json.loads(w.recv())['result']['result'].get('value')
 pruefe('Ansicht für die App ist an', 'hds-app' in (js('document.documentElement.className') or ''))
@@ -92,11 +92,13 @@ pruefe('Update durch Tippen', nummer() == '2')
 # Update ganz von selbst, ab Android 12
 if API >= 31:
     adb('uninstall', P); adb('install', str(H / 'apk/1.apk')); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
-    start(); time.sleep(12); sh('input keyevent 3'); time.sleep(3); print(sh(f'cmd jobscheduler run -f {P} 7').strip())
+    # Android erlaubt derselben App nur alle 30 Sekunden ein Update ohne Nachfrage
+    start(); time.sleep(35); sh('input keyevent 3'); time.sleep(3); print(sh(f'cmd jobscheduler run -f {P} 7').strip())
     for _ in range(30):
         if nummer() == '2': break
         time.sleep(2)
     pruefe('Update ohne Nachfrage', nummer() == '2')
+    if nummer() != '2': print('\n'.join(z for z in adb('logcat', '-d').splitlines() if re.search('SilentUpdate|PackageInstaller|holdirshop.*[Ii]nstall', z))[-3000:])
 
 # Ohne Internet
 sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); sh(f'am force-stop {P}'); start()
