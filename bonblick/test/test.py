@@ -69,7 +69,8 @@ def waehle(*namen):
     b, h = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
     for i in range(14):
         t = texte()
-        if any(namen[0] in x for x in t): break
+        if 'List view' in t: tippe('List view', 2); time.sleep(1); t = texte()  # als Liste passen alle Dateien auf den Bildschirm
+        if any(namen[0] == x for x in t): break
         if i == 4: tippe('Show roots', 3); p = [wo(k) for k in knoten() if k['text'] == 'Downloads'][-1:]; p and sh('input tap %d %d' % p[0]); time.sleep(1)
         elif any(x.endswith(('.jpg', '.pdf')) for x in t): sh(f'input swipe {b // 2} {int(h * .7)} {b // 2} {int(h * .45)} 500')
         elif i > 1: tippe('Downloads', 2) if 'Downloads' in t else tippe('Show roots', 2)
