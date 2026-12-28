@@ -137,6 +137,7 @@ sh('settings put secure show_ime_with_hard_keyboard 0'); sh('settings put global
 
 # Ansehen und auswählen
 start(); pruefe('Frage nach der Erlaubnis', warte('Fotos anzeigen', 60)); bild('erlaubnis')
+pruefe('Vor der Erlaubnis keine Werbung', not warte('Schließen', 12))
 tippe('Erlauben'); pruefe('Fotos sind da', erlaube('14 Dateien')); time.sleep(3); bild('fotos')
 pruefe('Update wird gemeldet', warte('9.9.9', 20))
 # Werbebanner: sichtbar in der Übersicht, weg beim Auswählen, schließbar

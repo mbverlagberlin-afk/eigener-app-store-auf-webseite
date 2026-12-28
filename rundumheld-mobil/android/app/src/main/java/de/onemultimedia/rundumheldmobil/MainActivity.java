@@ -731,7 +731,8 @@ public final class MainActivity extends Activity {
     // ---- Werbung ----
 
     /** Nur in der Übersicht und nie, während etwas ausgewählt oder übertragen wird. */
-    private boolean werbungPasst() { return oben == null && wahl.isEmpty() && !SendeDienst.laeuft() && getResources().getConfiguration().screenHeightDp >= 600; }
+    // Vor der Erlaubnis nicht: Das Banner würde den Knopf „Erlauben“ beim Antippen verschieben
+    private boolean werbungPasst() { return oben == null && darf() && wahl.isEmpty() && !SendeDienst.laeuft() && getResources().getConfiguration().screenHeightDp >= 600; }
 
     /** Solange die Höhe fehlt, liegt das Banner einen Punkt hoch in der Seite, damit es sich ausmessen kann. */
     private void zeigeWerbung() {
@@ -747,7 +748,7 @@ public final class MainActivity extends Activity {
         if (BuildConfig.TEST && android.provider.Settings.Global.getInt(getContentResolver(), "ohne_werbung", 0) == 1) return;
         Werbung.hole(w -> {
             if (isFinishing() || isDestroyed()) return;
-            Werbung.fenster(this, () -> werbungPasst() && darf(), this::web);
+            Werbung.fenster(this, this::werbungPasst, this::web);
             if (w == null || werbungZu || banner != null) return;
             FrameLayout rahmen = new FrameLayout(this);
             banner = w.ansicht(this, () -> web(w.url), h -> {

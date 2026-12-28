@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "build": 10000,
   "apk": "RundumheldMobil.apk?v=1.0.0",
-  "size": 396753,
-  "sha256": "2d04134df20f89c1b59eddba8d94d7f45d1088d412aeee38a87067bbbc6c0139",
+  "size": 396673,
+  "sha256": "e9e9a2cc0cee86f74bcb529308cfe888c8913d2a3fc4923eaf3e17a0e7206f62",
   "neu": [
     "Erste Version von Rundumheld Mobil",
     "Dateien mit Vorschau ansehen, auswählen und an Rundumheld am PC senden",
