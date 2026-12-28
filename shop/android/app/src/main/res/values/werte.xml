@@ -5,7 +5,6 @@
     <color name="gelb">#FFC629</color>
     <color name="text">#1C1413</color>
     <color name="leise">#665855</color>
-    <color name="hell">#F7F1EF</color>
     <color name="linie">#E6DBD8</color>
     <style name="Thema" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>

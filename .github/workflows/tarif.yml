@@ -41,6 +41,6 @@ jobs:
       - name: Bilder zum Ansehen ablegen
         if: always()
         run: |
-          mkdir /tmp/b && cp tarif/test/bilder/* /tmp/b/ && cd /tmp/b && git init -q -b "testbilder-${{ matrix.api }}"
+          mkdir /tmp/b && cp tarif/test/bilder/* /tmp/b/ && cd /tmp/b && git init -q -b "tarifbilder-${{ matrix.api }}"
           git add . && git -c user.name=test -c user.email=test@example.invalid commit -qm "Testbilder"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

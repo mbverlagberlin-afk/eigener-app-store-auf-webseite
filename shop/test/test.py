@@ -41,6 +41,11 @@ def pruefe(name, ok):
 def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]  # beim Einspielen kurz leer
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 
+def teil(text):
+    for n in knoten():
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n['bounds']))
+        if text in n['text'] + n['content-desc'] and y2 - y1 > 60: return (x1 + x2) // 2, (y1 + y2) // 2
+
 def laeuft_werbung():
     r = urllib.request.Request('https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner', b'{"form":"handy","live":true}', {'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
     try: return bool(json.load(urllib.request.urlopen(r, timeout=30))['banner'])
@@ -60,8 +65,6 @@ pruefe('Startseite', warte('Suchen', 60)); time.sleep(6); bild('start')
 pruefe('Kopf der Webseite ist ausgeblendet', not any('OneNews' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
-werbung = laeuft_werbung(); print('Werbebanner läuft:', werbung)
-if werbung: pruefe('Werbebanner auf der Startseite', warte('Schließen')); bild('werbung')
 import websocket
 pid = sh('pidof ' + P).strip(); adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
 s = [x for x in json.load(urllib.request.urlopen('http://localhost:9222/json')) if 'oneberlinmedia.de/shop/' in x['url']][0]  # nicht das Werbebanner
@@ -72,9 +75,18 @@ pruefe('Nichts ragt seitlich heraus', js('document.documentElement.scrollWidth-i
 pruefe('Keine Werbeplätze', js("[...document.querySelectorAll('.wordads-tag,.onx-slot,.onx-overlay')].filter(e=>e.offsetHeight).length") == 0)
 w.close()
 
-if werbung:
-    tippe('Warenkorb'); time.sleep(12); pruefe('Keine Werbung im Warenkorb', not finde('Schließen')); bild('warenkorb-ohne')
-    tippe('Shop'); pruefe('Werbung wieder auf der Startseite', tippe('Schließen', 40)); time.sleep(2); pruefe('Werbung lässt sich schließen', not finde('Schließen'))
+# Das Werbebanner setzt die Webseite selbst auf die Shop-Seite. Antippen muss zum Angebot führen, nicht in einen leeren Rahmen.
+if laeuft_werbung():
+    def anzeige(): return next((p for t in ('Fang jetzt an zu sparen', 'App kostenlos holen') if (p := teil(t))), None)
+    for _ in range(10):
+        if anzeige(): break
+        time.sleep(3)
+    pruefe('Werbebanner auf der Shop-Seite', anzeige()); bild('werbung')
+    if anzeige():
+        sh('input tap %d %d' % anzeige()); time.sleep(12); bild('getippt')
+        vorn = sh('dumpsys window | grep mCurrentFocus'); print(vorn.strip()); offen = [x['url'] for x in json.load(urllib.request.urlopen('http://localhost:9222/json'))]; print(offen)
+        pruefe('Antippen öffnet das Angebot', P not in vorn or any('/zaehlerheld' in u and 'zhk_live' not in u for u in offen))
+        sh(f'am force-stop {P}'); start(); warte('Suchen', 60)
 for name, seite in (('Abos', 'HolDirImmo'), ('Warenkorb', 'Warenkorb')):
     tippe(name); pruefe(name, warte(seite)); time.sleep(3); bild(name.lower())
 tippe('Mehr'); pruefe('Mehr', warte('AGB und Widerruf')); bild('mehr')

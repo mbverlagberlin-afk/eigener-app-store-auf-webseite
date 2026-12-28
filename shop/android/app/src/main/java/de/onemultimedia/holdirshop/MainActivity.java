@@ -45,11 +45,7 @@ public final class MainActivity extends Activity {
     static volatile boolean sichtbar;
 
     private float dichte;
-    private WebView web, banner;
-    private LinearLayout werbung;
-    private Werbung anzeige;
-    private int werbungHoehe;
-    private boolean werbungZu, tippt;
+    private WebView web;
     private ProgressBar balken;
     private ScrollView mehr;
     private LinearLayout fehlt, band, updateFeld;
@@ -100,11 +96,6 @@ public final class MainActivity extends Activity {
         balken.setProgressTintList(ColorStateList.valueOf(getColor(R.color.gelb)));
         mitte.addView(balken, new FrameLayout.LayoutParams(-1, dp(4), Gravity.TOP));
         alles.addView(mitte, new LinearLayout.LayoutParams(-1, 0, 1));
-        werbung = new LinearLayout(this);
-        werbung.setOrientation(LinearLayout.VERTICAL);
-        werbung.setBackgroundColor(getColor(R.color.hell));
-        werbung.setVisibility(View.GONE);
-        alles.addView(werbung);
 
         View linie = new View(this);
         linie.setBackgroundColor(getColor(R.color.linie));
@@ -125,7 +116,6 @@ public final class MainActivity extends Activity {
         markiere(0);
         Updater.anzeige = this::zeigeUpdate;
         Updater.suche(this, true);
-        ladeWerbung();
     }
 
     @SuppressWarnings("deprecation")
@@ -137,11 +127,10 @@ public final class MainActivity extends Activity {
             if (w != null) w.setSystemBarsAppearance(hell, hell);
             alles.setOnApplyWindowInsetsListener((v, i) -> {
                 Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()), t = i.getInsets(WindowInsets.Type.ime());
-                tippt = t.bottom > s.bottom;
+                boolean tippt = t.bottom > s.bottom;
                 v.setPadding(s.left, s.top, s.right, Math.max(s.bottom, t.bottom));
                 leiste.setVisibility(tippt ? View.GONE : View.VISIBLE);
                 linie.setVisibility(leiste.getVisibility());
-                zeigeWerbung();
                 return WindowInsets.CONSUMED;
             });
         } else {
@@ -222,7 +211,6 @@ public final class MainActivity extends Activity {
     private void zeigeMehr(boolean an) {
         mehr.setVisibility(an ? View.VISIBLE : View.GONE);
         if (an) { markiere(3); zeigeUpdate(); } else markiereNach(web.getUrl());
-        zeigeWerbung();
     }
 
     private LinearLayout seiteFehlt() {
@@ -323,64 +311,6 @@ public final class MainActivity extends Activity {
         catch (ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
     }
 
-    // ---- Werbung ----
-
-    /** Banner nur auf der Startseite des Shops, nie im Warenkorb, beim Bestellen, beim Tippen oder auf sehr flachen Bildschirmen. */
-    private boolean werbungPasst() {
-        String u = web.getUrl();
-        return mehr.getVisibility() != View.VISIBLE && !kaputt && !tippt && u != null && istStart(Uri.parse(u)) && getResources().getConfiguration().screenHeightDp >= 600;
-    }
-
-    /** Solange die Höhe fehlt, liegt das Banner einen Punkt hoch in der Seite, damit es sich ausmessen kann. */
-    private void zeigeWerbung() {
-        if (banner == null) { werbung.setVisibility(View.GONE); return; }
-        boolean fertig = werbungHoehe > 0, da = !fertig || werbungPasst();
-        werbung.getChildAt(0).setVisibility(fertig ? View.VISIBLE : View.GONE);
-        werbung.setVisibility(da ? View.VISIBLE : View.GONE);
-        if (fertig && da && !BuildConfig.TEST) anzeige.gesehen();
-    }
-
-    private void ladeWerbung() {
-        Werbung.hole(w -> {
-            if (isFinishing() || isDestroyed()) return;
-            Werbung.fenster(this, this::werbungPasst, u -> draussen(Uri.parse(u)));
-            if (w == null || werbungZu || banner != null) return;
-            banner = w.ansicht(this, () -> draussen(Uri.parse(w.url)), h -> {
-                if (banner == null || banner.getLayoutParams() == null) return;
-                werbungHoehe = h;
-                banner.getLayoutParams().height = Math.max(1, dp(h));
-                banner.requestLayout();
-                zeigeWerbung();
-            }, this::schliesseWerbung);
-            if (banner == null) return;
-            anzeige = w;
-            banner.setContentDescription(w.titel);
-            LinearLayout zeile = new LinearLayout(this);
-            zeile.setGravity(Gravity.CENTER_VERTICAL);
-            zeile.setPadding(dp(16), 0, dp(4), 0);
-            zeile.addView(text(w.marke, 12, false, R.color.leise), new LinearLayout.LayoutParams(0, -2, 1));
-            TextView zu = text("Schließen", 14, true, R.color.text);
-            zu.setGravity(Gravity.CENTER);
-            zu.setMinHeight(dp(44));
-            zu.setPadding(dp(12), 0, dp(12), 0);
-            zu.setOnClickListener(v -> schliesseWerbung());
-            zeile.addView(zu);
-            werbung.addView(zeile);
-            werbung.addView(banner, new LinearLayout.LayoutParams(-1, 1));
-            zeigeWerbung();
-        });
-    }
-
-    private void schliesseWerbung() {
-        werbungZu = true;
-        WebView b = banner;
-        banner = null;
-        werbung.setVisibility(View.GONE);
-        if (b != null) { werbung.removeView(b); b.destroy(); }
-    }
-
-    private static boolean istStart(Uri u) { return "oneberlinmedia.de".equals(u.getHost()) && "/shop/".equals(u.getPath()) && u.getQueryParameter("s") == null; }
-
     // ---- Webseite ----
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -417,17 +347,16 @@ public final class MainActivity extends Activity {
             draussen(r.getUrl());
             return true;
         }
-        /** Das schwebende Siegel der Webseite würde Knöpfe verdecken, und Werbenetzwerke bleiben draußen. */
+        /** Das schwebende Siegel der Webseite würde Knöpfe verdecken, und die App ist ohne Werbung. */
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             String u = r.getUrl().toString(), h = String.valueOf(r.getUrl().getHost());
             return !r.isForMainFrame() && (u.startsWith("https://www.it-recht-kanzlei.de/trustwidget/") || h.endsWith("pubmine.com") || u.contains("/wordads"))
                     ? new WebResourceResponse("text/javascript", "utf-8", new java.io.ByteArrayInputStream(new byte[0])) : null;
         }
         @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap b) { kaputt = false; markiereNach(url); }
-        @Override public void doUpdateVisitedHistory(WebView v, String url, boolean neu) { markiereNach(url); zeigeWerbung(); }
+        @Override public void doUpdateVisitedHistory(WebView v, String url, boolean neu) { markiereNach(url); }
         @Override public void onPageFinished(WebView v, String url) {
             fehlt.setVisibility(kaputt ? View.VISIBLE : View.GONE);
-            zeigeWerbung();
             CookieManager.getInstance().flush();
         }
         @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
@@ -481,7 +410,6 @@ public final class MainActivity extends Activity {
         super.onResume();
         sichtbar = true;
         web.onResume();
-        if (banner != null) banner.onResume();
         zeigeUpdate();
         if (wollteUpdate) { wollteUpdate = false; if (Updater.darf(this)) Updater.installiere(this); }
     }
@@ -489,7 +417,6 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         sichtbar = false;
         web.onPause();
-        if (banner != null) banner.onPause();
         CookieManager.getInstance().flush();
         super.onPause();
     }
@@ -498,7 +425,6 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (isFinishing()) Updater.anzeige = null;
-        if (banner != null) { banner.destroy(); banner = null; }
         super.onDestroy();
     }
 

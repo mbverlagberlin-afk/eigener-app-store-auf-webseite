@@ -1,10 +1,10 @@
 {
-  "version": "1.1.0",
-  "build": 10100,
-  "apk": "HolDirShop.apk?v=1.1.0",
-  "size": 140548,
-  "sha256": "947d84ebe039ee422a5266bd3445ffc9273f7c135b42becb3585b53125e469fa",
+  "version": "1.0.0",
+  "build": 10000,
+  "apk": "HolDirShop.apk?v=1.0.0",
+  "size": 135628,
+  "sha256": "ae1cf50bf4bce7409badbea0e3dbe74310b403a814357df16405d5de999f9af5",
   "neu": [
-    "Werbebanner von oneberlinmedia.de auf der Startseite"
+    "Die erste Version: Shop, Abos und Warenkorb in einer App"
   ]
 }

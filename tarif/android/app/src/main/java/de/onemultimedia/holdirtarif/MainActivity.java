@@ -44,6 +44,7 @@ public final class MainActivity extends Activity {
     static volatile boolean sichtbar;
 
     private float dichte;
+    private static final float KLEIN = .6f;
     private WebView web, banner;
     private LinearLayout werbung;
     private Werbung anzeige;
@@ -193,7 +194,7 @@ public final class MainActivity extends Activity {
 
     // ---- Werbung ----
 
-    /** Banner nur auf der Startseite des Shops, nie im Warenkorb, beim Bestellen, beim Tippen oder auf sehr flachen Bildschirmen. */
+    /** Banner nur auf der Startseite des Shops, nie beim Bestellen, beim Tippen oder auf sehr flachen Bildschirmen. */
     private boolean werbungPasst() {
         String u = web.getUrl();
         return !kaputt && !tippt && u != null && istStart(Uri.parse(u)) && getResources().getConfiguration().screenHeightDp >= 600;
@@ -213,10 +214,13 @@ public final class MainActivity extends Activity {
             if (isFinishing() || isDestroyed()) return;
             Werbung.fenster(this, this::werbungPasst, u -> draussen(Uri.parse(u)));
             if (w == null || werbungZu || banner != null) return;
+            FrameLayout rahmen = new FrameLayout(this);
             banner = w.ansicht(this, () -> draussen(Uri.parse(w.url)), h -> {
                 if (banner == null || banner.getLayoutParams() == null) return;
                 werbungHoehe = h;
                 banner.getLayoutParams().height = Math.max(1, dp(h));
+                rahmen.getLayoutParams().height = Math.max(1, Math.round(dp(h) * KLEIN));
+                rahmen.requestLayout();
                 banner.requestLayout();
                 zeigeWerbung();
             }, this::schliesseWerbung);
@@ -234,7 +238,16 @@ public final class MainActivity extends Activity {
             zu.setOnClickListener(v -> schliesseWerbung());
             zeile.addView(zu);
             werbung.addView(zeile);
-            werbung.addView(banner, new LinearLayout.LayoutParams(-1, 1));
+            // Verkleinert, damit vom Telekom-Shop genug zu sehen bleibt.
+            int breit = Math.min(getResources().getDisplayMetrics().widthPixels, dp(420));
+            banner.setPivotX(0);
+            banner.setPivotY(0);
+            banner.setScaleX(KLEIN);
+            banner.setScaleY(KLEIN);
+            rahmen.addView(banner, new FrameLayout.LayoutParams(breit, 1, Gravity.TOP | Gravity.START));
+            LinearLayout.LayoutParams mittig = new LinearLayout.LayoutParams(Math.round(breit * KLEIN), 1);
+            mittig.gravity = Gravity.CENTER_HORIZONTAL;
+            werbung.addView(rahmen, mittig);
             zeigeWerbung();
         });
     }
@@ -244,7 +257,7 @@ public final class MainActivity extends Activity {
         WebView b = banner;
         banner = null;
         werbung.setVisibility(View.GONE);
-        if (b != null) { werbung.removeView(b); b.destroy(); }
+        if (b != null) { werbung.removeAllViews(); b.destroy(); }
     }
 
     private static boolean istStart(Uri u) {
