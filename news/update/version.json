@@ -1,10 +1,11 @@
 {
-  "version": "1.0.1",
-  "build": 10001,
-  "apk": "HolDirNews.apk?v=1.0.1",
-  "size": 139516,
-  "sha256": "76d10da57aa2767fc149110cc5cd72bb53a756bd78cc812bc4670d5d8b1dba27",
+  "version": "1.1.0",
+  "build": 10100,
+  "apk": "HolDirNews.apk?v=1.1.0",
+  "size": 147884,
+  "sha256": "9cb5a1d391841ff60983555d30544ab657819cceae359aa730ba239ed2c9e465",
   "neu": [
-    "Ohne Werbeplätze der Webseite"
+    "Widget mit Tageshoroskop und Schlagzeilen",
+    "Neue Rubrik Horoskop"
   ]
 }
