@@ -41,6 +41,12 @@ jobs:
       - name: Bilder zum Ansehen ablegen
         if: always()
         run: |
-          mkdir /tmp/b && cp bonblick/test/bilder/* /tmp/b/ && cd /tmp/b && git init -q -b "bonbilder-${{ matrix.teil }}-${{ matrix.api }}"
-          git add . && git -c user.name=test -c user.email=test@example.invalid commit -qm "Testbilder"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD
+          # Eigenes, leeres Repo außerhalb des Projekts: So kann nie etwas auf main landen
+          ls bonblick/test/bilder/* >/dev/null 2>&1 || exit 0
+          mkdir /tmp/b
+          cp bonblick/test/bilder/* /tmp/b/
+          cd /tmp/b
+          git init -q -b "bonbilder-${{ matrix.teil }}-${{ matrix.api }}"
+          git add .
+          git -c user.name=test -c user.email=test@example.invalid commit -qm "Testbilder"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/bonbilder-${{ matrix.teil }}-${{ matrix.api }}"
