@@ -160,11 +160,20 @@ else:
     uri = re.search(r'_id=(\d+)', sh("content query --uri content://media/external/images/media --projection _id --where \"_display_name='rewe.jpg'\"") or ''); print(uri)
     # Kamera: öffnet sich und kommt sauber zurück. Währenddessen kein Update.
     sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); tippe('Kassenbon fotografieren'); time.sleep(8)
-    for t in ('NEXT', 'Next', 'While using the app', 'WHILE USING THE APP', 'Allow', 'ALLOW'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(2))
+    def kamerafragen():
+        """Die Kamera-App fragt beim ersten Start nach Ort und Rechten."""
+        for _ in range(5):
+            n = {x: wo(k) for k in knoten() for x in (k['text'], k['content-desc'])}; q = [t for t in ('NEXT', 'Next', 'While using the app', 'WHILE USING THE APP', 'Allow', 'ALLOW', 'Deny', 'No thanks') if t in n]
+            if not q: return
+            sh('input tap %d %d' % n[q[0]]); time.sleep(2)
+    kamerafragen()
     vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); pruefe('Kamera geht auf', 'bonblick' not in vorn and ('amera' in vorn)); bild('kamera')
     if API >= 31: print(sh(f'cmd jobscheduler run -f {P} 7').strip()); time.sleep(15); pruefe('Kein Update, während die Kamera offen ist', nummer() == '1')
-    sh('input keyevent 27'); time.sleep(5); bild('kamera2')
-    for t in ('Done', 'DONE', 'OK'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(2))
+    for _ in range(3):
+        sh('input keyevent 27'); time.sleep(6); bild('kamera2')
+        for t in ('Done', 'DONE', 'OK'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(3))
+        if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
+        kamerafragen()
     pruefe('Foto kommt in der App an', warte('Kein Bon erkannt', 40) or warte('Bon prüfen', 5)); bild('nach-kamera'); tippe('Abbrechen', 5)
 
     sh('input keyevent 3'); start(); tippe('Einspielen')
