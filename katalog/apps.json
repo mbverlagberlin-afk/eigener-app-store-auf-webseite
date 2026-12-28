@@ -214,6 +214,51 @@
    }
   },
   {
+   "id": "holdirdaten",
+   "name": "HolDirDaten",
+   "kurz": "Dateien auf den PC, Handy wieder frei",
+   "kategorie": "Werkzeuge",
+   "suche": "daten übertragen fotos sichern speicher aufräumen pc usb backup dateien",
+   "symbol": "img/holdirdaten-symbol.webp",
+   "paket": "de.oneberlinmedia.holdirdaten",
+   "signatur": [
+    "4c034a73833ed8d716cf3d32c4f718f20c3cced9f39661a3287a6f221c36ce18"
+   ],
+   "minSdk": 30,
+   "version": "1.0",
+   "groesse": "0,1 MB",
+   "bewertung": "holdirdaten",
+   "bilder": [
+    {
+     "datei": "img/holdirdaten-1.webp",
+     "text": "Anmelden oder Konto eröffnen"
+    },
+    {
+     "datei": "img/holdirdaten-2.webp",
+     "text": "Dateien speichern, übertragen und Platz schaffen"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "Mit HolDirDaten holst du Fotos, Videos, Dokumente, Musik und WhatsApp-Medien vom Handy. Du speicherst sie in der App, und sie erscheinen im PC-Programm. Dort verteilst du sie, wohin du möchtest.\n\nOhne PC, zum Beispiel am Chromebook, kopierst du sie auf einen USB-Stick oder eine SD-Karte. Gelöscht wird erst, wenn die Kopie geprüft ist und du zustimmst."
+    },
+    {
+     "titel": "PC-Programm für Windows",
+     "text": "Installiere das Programm auf deinem PC und melde dich mit demselben Konto an. Handy und PC müssen im selben WLAN sein.\n\nPC-Programm herunterladen",
+     "link": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/holdirdaten/update/HolDirDaten.exe"
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Deine Dateien gehen verschlüsselt direkt vom Handy zum PC, nicht über unsere Server. Datenschutz",
+     "link": "https://oneberlinmedia.de/app-store/holdirdaten-datenschutz/"
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/holdirdaten/update/version.json"
+   }
+  },
+  {
    "id": "zechkumpel",
    "name": "Zechkumpel",
    "kurz": "Dein Bierdeckel auf dem Handy",
