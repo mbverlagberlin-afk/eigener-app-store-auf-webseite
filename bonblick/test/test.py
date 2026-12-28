@@ -165,7 +165,10 @@ if TEIL == 'bon':
 
     # Sichern, alles löschen, zurückholen
     tippe('Einstellungen'); warte('Neues Handy?', 10); bild('einstellungen'); rolle('Daten sichern'); tippe('Daten sichern'); (tippe('SAVE', 15) or tippe('Save', 5)); pruefe('Sicherung gespeichert', bool(sh('ls /sdcard/Download/ /sdcard/Documents 2>/dev/null | grep bonblick').strip()) or time.sleep(3) or bool(sh('ls -R /sdcard | grep bonblick').strip()))
-    vorher = sh(f'run-as {P} sqlite3 databases/bonblick.db "select count(*) from posten" 2>/dev/null').strip(); sh('pm clear ' + P); start(); pruefe('Alles gelöscht', warte('Dein Zettel ist leer', 30))
+    vorher = sh(f'run-as {P} sqlite3 databases/bonblick.db "select count(*) from posten" 2>/dev/null').strip(); print(sh('pm clear ' + P).strip()); time.sleep(5); start()
+    # Direkt nach dem Löschen schluckt Android 16 den Start manchmal
+    if not warte('Dein Zettel ist leer', 30): print(sh('dumpsys activity activities | grep -m3 -i resumedActivity'), adb('logcat', '-d', '-t', '300', '-s', 'ActivityManager:*', 'ActivityTaskManager:*')[-2500:]); start()
+    pruefe('Alles gelöscht', warte('Dein Zettel ist leer', 30))
     tippe('Einstellungen'); rolle('Sicherung zurückholen'); tippe('Sicherung zurückholen'); warte('.bonblick', 10) or tippe('Downloads', 5); tippe('.bonblick', 15, True); pruefe('Sicherung wieder da', warte('Etwa ', 20)); bild('zurueck')
     tippe('Einstellungen'); rolle('Sicherung zurückholen'); tippe('Sicherung zurückholen'); da = datei('rewe.jpg') and tippe('rewe.jpg', 15, True); warte('Daten ersetzen?', 10); da = tippe('Ersetzen') and da; time.sleep(2); bild('falsch'); sh('input keyevent 4'); pruefe('Falsche Datei ändert nichts', da and warte('Etwa ', 10))
     # Drehen und Neustart
