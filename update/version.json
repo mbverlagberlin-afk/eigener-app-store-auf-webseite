@@ -1,11 +1,10 @@
 {
-  "version": "1.0.1",
-  "build": 10001,
-  "apk": "HolDirApps.apk?v=1.0.1",
-  "size": 192878,
-  "sha256": "1655787672d8a911a88a4b87d618bd2e87dcdda07262199725f84f2e17445df6",
+  "version": "1.2.0",
+  "build": 10200,
+  "apk": "HolDirApps.apk?v=1.2.0",
+  "size": 261110,
+  "sha256": "e788e715315ee82e89d2454f362a1fe449947b2607adea0f2b70d12da65cda22",
   "neu": [
-    "Erste Version des Stores",
-    "Automatische Updates für den Store und deine Apps"
+    "Werbebanner von oneberlinmedia.de auf der Startseite"
   ]
 }
