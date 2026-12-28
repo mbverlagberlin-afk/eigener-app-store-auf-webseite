@@ -669,9 +669,9 @@ for f in (t_schnellpruefung, t_einzelauswahl, t_nur_fotos, t_kalender, t_anrufe,
         line = f"FEHLER  {f.__name__[2:]}: {e}"
         if not isinstance(e, AssertionError):
             line += "\n" + traceback.format_exc()
+        print("::error::" + line.replace("\n", "%0A")[:3000])
     if root:
         adb("unroot"); time.sleep(4); adb("wait-for-device")
-        print("::error::" + line.replace("\n", "%0A")[:3000])
     print(line, flush=True)
     results.append(line)
 open(f"{OUT}/{SDK}-putz.txt", "w").write("\n".join(results) + "\n" + ("" if not bad else adb("logcat", "-d", "-t", "400", "*:W")))
