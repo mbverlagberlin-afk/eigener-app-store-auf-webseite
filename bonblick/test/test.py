@@ -224,14 +224,12 @@ else:
             if not q: return
             sh('input tap %d %d' % n[q[0]]); time.sleep(2)
     vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); bild('scanner'); print('   ', texte()[:20])
-    pruefe('Scanner geht auf oder bietet die Kamera an', 'gms' in vorn or bool(finde('Scanner nicht verfügbar')))
+    pruefe('Scanner geht auf oder bietet die Kamera an', 'gms' in vorn or bool(finde('Kein Bon gescannt')))
     if 'gms' in vorn:
         if API >= 31: print(sh(f'cmd jobscheduler run -f {P} 7').strip()); time.sleep(15); pruefe('Kein Update, während der Scanner offen ist', nummer() == '1')
-        for _ in range(4):
-            sh('input keyevent 4'); time.sleep(2)
-            if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
-        pruefe('Zurück aus dem Scanner ohne Bild', warte('Kassenbon scannen', 10))
-    else:
+        # Im Testgerät fehlt der Play Store, der Scanner lässt sich dort nicht nachladen
+        tippe('Cancel', 5) or sh('input keyevent 4'); pruefe('Ohne Scanner hilft die Kamera weiter', warte('Kein Bon gescannt', 10)); bild('ohne-scanner')
+    if True:
         tippe('Fotografieren'); time.sleep(8)
         kamerafragen()
         vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); pruefe('Kamera geht auf', 'bonblick' not in vorn and ('amera' in vorn)); bild('kamera')

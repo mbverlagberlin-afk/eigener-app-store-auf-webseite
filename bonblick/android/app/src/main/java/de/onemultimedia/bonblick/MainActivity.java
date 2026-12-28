@@ -724,7 +724,7 @@ public final class MainActivity extends Activity {
     /** Ohne Google-Play-Dienste oder auf sehr schwachen Geräten gibt es keinen Scanner. */
     private void ohneScanner() {
         beschaeftigt = entwurf != null;
-        new AlertDialog.Builder(this).setTitle("Scanner nicht verfügbar").setMessage("Der Scanner gehört zu den Google-Play-Diensten. Vielleicht lädt er noch, dann versuch es gleich noch einmal. Du kannst den Bon auch einfach fotografieren.")
+        new AlertDialog.Builder(this).setTitle("Kein Bon gescannt").setMessage("Hat der Scanner nicht geöffnet? Er gehört zu den Google-Play-Diensten und wird beim ersten Mal geladen. Versuch es gleich noch einmal oder fotografiere den Bon.")
                 .setPositiveButton("Fotografieren", (x, w) -> kamera()).setNegativeButton("Abbrechen", null).show();
     }
 
@@ -755,6 +755,9 @@ public final class MainActivity extends Activity {
         } else if (nr == SCAN) {
             GmsDocumentScanningResult e = was == RESULT_OK ? GmsDocumentScanningResult.fromActivityResultIntent(i) : null;
             if (e != null && e.getPages() != null) for (GmsDocumentScanningResult.Page q : e.getPages()) l.add(q.getImageUri());
+            // Beim ersten Mal laden die Google-Play-Dienste den Scanner nach. Klappt das nicht, hilft die Kamera weiter.
+            if (!l.isEmpty()) Updater.werte(this).edit().putBoolean("scanner", true).apply();
+            else if (!Updater.werte(this).getBoolean("scanner", false)) { ohneScanner(); return; }
         } else if (was == RESULT_OK && i != null) {
             if (nr == SICHERN || nr == HOLEN) { if (i.getData() != null) sicherung(nr == SICHERN, i.getData()); return; }
             ClipData c = i.getClipData();
