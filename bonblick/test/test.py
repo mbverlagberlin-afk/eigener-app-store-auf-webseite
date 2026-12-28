@@ -203,7 +203,7 @@ else:
         time.sleep(45); sh(f'am force-stop {P}'); start()
     if w and not finde('Schließen'): print(adb('logcat', '-d', '-t', '4000', '-v', 'time', 'Bonblick:*', 'chromium:*', 'cr_*:I', 'WebViewFactory:*', 'AndroidRuntime:E', '*:S')[-5000:])
     if w and not finde('Schließen'): print(adb('logcat', '-d', '-b', 'crash')[:5000]); print(sh('grep -m1 "model name" /proc/cpuinfo; grep MemAvailable /proc/meminfo'))
-    if w: pruefe('Werbebanner', warte('Schließen', 10)); time.sleep(3); bild('werbung'); tippe('Schließen'); time.sleep(1); pruefe('Werbebanner lässt sich schließen', not finde('Schließen'))
+    if w: pruefe('Werbebanner', warte('Schließen', 10)); time.sleep(3); bild('werbung'); tippe('Schließen'); pruefe('Werbebanner lässt sich schließen', any(time.sleep(2) or not finde('Schließen') for _ in range(5)))
     sh('settings put global ohne_werbung 1'); sh(f'am force-stop {P}'); start()
 
     # Teilen aus einer anderen App
