@@ -27,6 +27,9 @@ import java.util.List;
 final class Ocr {
     private static final int GROSS = 4000;
 
+    /** Nur in der Testfassung: schreibt jedes erkannte Wort mit, um das Auslesen an echten Bons zu prüfen. */
+    static StringBuilder mitschrift;
+
     private Ocr() {}
 
     /** Zeilen eines Fotos oder einer PDF-Datei. Nicht im Hauptfaden rufen. */
@@ -97,6 +100,10 @@ final class Ocr {
             }
         }
         if (BuildConfig.TEST) android.util.Log.i("Bonblick", "Drehung " + grad + ", Bild " + b.getWidth() + " x " + b.getHeight() + ", " + w.size() + " Wörter, Richtung " + Arrays.toString(richtung));
+        if (BuildConfig.TEST && mitschrift != null) {
+            mitschrift.append("B\t").append(grad).append('\t').append(b.getWidth()).append('\t').append(b.getHeight()).append('\n');
+            for (Leser.Wort x : w) mitschrift.append("W\t").append(x.l).append('\t').append(x.o).append('\t').append(x.r).append('\t').append(x.u).append('\t').append(x.neigung).append('\t').append(x.zl).append('\t').append(x.zr).append('\t').append(x.zeile).append('\t').append(x.text).append('\n');
+        }
         int wo = 0;
         for (int i = 1; i < 4; i++) if (richtung[i] > richtung[wo]) wo = i;
         return new Versuch(Leser.zeilen(w), (360 - 90 * wo) % 360);
