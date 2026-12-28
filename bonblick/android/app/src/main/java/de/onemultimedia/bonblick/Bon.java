@@ -26,6 +26,8 @@ final class Bon {
     long tag;
     /** Summe laut Bon, -1 wenn nicht erkannt. */
     int summe = -1;
+    /** Nur beim Lesen: Beträge und Mengen, die zu keiner Ware passten. */
+    int offen;
     final List<Posten> posten = new ArrayList<>();
 
     int gerechnet() { int s = 0; for (Posten p : posten) s += p.betrag; return s; }

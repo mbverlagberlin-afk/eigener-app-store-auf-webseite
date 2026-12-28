@@ -54,7 +54,9 @@ final class Ocr {
     private static List<String> zeilen(Bitmap b, int grad, TextRecognizer r) throws Exception {
         Text t = Tasks.await(r.process(InputImage.fromBitmap(b, grad)));
         List<Leser.Wort> w = new ArrayList<>();
+        int nr = 0;
         for (Text.TextBlock block : t.getTextBlocks()) for (Text.Line z : block.getLines()) {
+            nr++;
             double n = Double.NaN;
             Point[] e = z.getCornerPoints();
             if (e != null && e.length == 4) {
@@ -63,7 +65,7 @@ final class Ocr {
             }
             for (Text.Element x : z.getElements()) {
                 Rect k = x.getBoundingBox();
-                if (k != null) w.add(new Leser.Wort(x.getText(), k.left, k.top, k.right, k.bottom, n));
+                if (k != null) w.add(new Leser.Wort(x.getText(), k.left, k.top, k.right, k.bottom, n, e == null ? k.left : e[0].x, e == null ? k.right : e[1].x, nr));
             }
         }
         return Leser.zeilen(w);

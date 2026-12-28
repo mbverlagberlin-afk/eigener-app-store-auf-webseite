@@ -4,8 +4,11 @@ import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,10 +21,13 @@ final class Leser {
     static final class Wort {
         final String text;
         final int l, o, r, u;
-        /** Neigung der Zeile, aus der das Wort stammt, oder NaN bei kurzen Zeilen. */
+        /** Neigung der Zeile, aus der das Wort stammt, oder NaN bei kurzen Zeilen. Dazu ihr linkes und rechtes Ende. */
         final double neigung;
+        final int zl, zr;
+        /** Wörter mit gleicher Nummer hat die Texterkennung schon als eine Zeile erkannt. Sie bleiben zusammen. */
+        final int zeile;
 
-        Wort(String text, int l, int o, int r, int u, double neigung) { this.text = text; this.l = l; this.o = o; this.r = r; this.u = u; this.neigung = neigung; }
+        Wort(String text, int l, int o, int r, int u, double neigung, int zl, int zr, int zeile) { this.text = text; this.l = l; this.o = o; this.r = r; this.u = u; this.neigung = neigung; this.zl = zl; this.zr = zr; this.zeile = zeile; }
         double mitte() { return (o + u) / 2.0; }
         int hoch() { return u - o; }
     }
@@ -31,28 +37,71 @@ final class Leser {
         final List<Wort> w = new ArrayList<>();
     }
 
-    /** Fasst zusammen, was auf gleicher Höhe steht: links die Ware, rechts der Preis. Schiefe und gewellte Bons werden gerade gerechnet. */
+    /**
+     * Fasst zusammen, was auf gleicher Höhe steht: links die Ware, rechts der Preis.
+     * Fotos sind schief und Bons wölben sich. Aus der Neigung der Zeilen folgt ungefähr, wie weit die Preise verrutscht sind.
+     * Rund um diesen Wert werden mehrere Lagen probiert. Es gewinnt die, bei der Mengen und Summe am besten aufgehen.
+     */
     static List<String> zeilen(List<Wort> alle) {
-        List<Wort> schief = new ArrayList<>();
-        for (Wort w : alle) if (!Double.isNaN(w.neigung)) schief.add(w);
-        List<double[]> lage = new ArrayList<>();
-        for (int i = 0; i < alle.size(); i++) {
-            Wort w = alle.get(i);
-            schief.sort(Comparator.comparingDouble(a -> Math.abs(a.mitte() - w.mitte())));
-            List<Double> n = new ArrayList<>();
-            for (Wort a : schief.subList(0, Math.min(15, schief.size()))) n.add(a.neigung);
-            n.sort(null);
-            double k = n.isEmpty() ? 0 : n.get(n.size() / 2);
-            lage.add(new double[]{w.mitte() - k * (w.l + w.r) / 2, i});
+        if (alle.isEmpty()) return new ArrayList<>();
+        int l = Integer.MAX_VALUE, r = 0, o = Integer.MAX_VALUE, u = 0;
+        List<Integer> hoehen = new ArrayList<>();
+        for (Wort w : alle) { l = Math.min(l, w.l); r = Math.max(r, w.r); o = Math.min(o, w.o); u = Math.max(u, w.u); hoehen.add(w.hoch()); }
+        hoehen.sort(null);
+        double mx = (l + r) / 2.0, my = (o + u) / 2.0, breit = Math.max(1, r - l), hoch = Math.max(1, u - o), h = Math.max(1, hoehen.get(hoehen.size() / 2));
+        double[] k = lage(alle, mx, my, breit, hoch);
+        List<String> beste = null;
+        double hoechst = 0;
+        Map<List<String>, Double> bekannt = new HashMap<>();
+        for (int i = -9; i <= 9; i++) for (int j = -3; j <= 3; j++) {
+            double da = i * .2, db = j * .5;
+            List<String> z = reihen(alle, k[0] + da * h, k[1], k[2] + db * h, mx, my, breit, hoch);
+            double wert = bekannt.computeIfAbsent(z, Leser::guete) - .25 * Math.abs(da) - .15 * Math.abs(db);
+            if (beste == null || wert > hoechst) { beste = z; hoechst = wert; }
         }
-        lage.sort(Comparator.comparingDouble(a -> a[0]));
-        List<Reihe> reihen = new ArrayList<>();
-        for (double[] p : lage) {
-            Wort w = alle.get((int) p[1]);
+        return beste;
+    }
+
+    /** Schräge, ihre Änderung von oben nach unten und Wölbung, geschätzt aus der Neigung aller längeren Zeilen. */
+    private static double[] lage(List<Wort> alle, double mx, double my, double breit, double hoch) {
+        List<Double> n = new ArrayList<>();
+        for (Wort w : alle) if (!Double.isNaN(w.neigung)) n.add(w.neigung);
+        if (n.isEmpty()) return new double[3];
+        n.sort(null);
+        double mitte = n.get(n.size() / 2);
+        // Kleinste Quadrate. Der Zusatz auf der Diagonale hält Änderung und Wölbung klein, wenn wenige Zeilen da sind.
+        double[][] m = new double[3][4];
+        m[1][1] = 1; m[2][2] = 1;
+        for (Wort w : alle) {
+            if (Double.isNaN(w.neigung) || Math.abs(w.neigung - mitte) > .12) continue;
+            double[] x = {1, (w.mitte() - my) / hoch, 2 * ((w.zl + w.zr) / 2.0 - mx) / breit};
+            for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) m[i][j] += x[i] * x[j]; m[i][3] += x[i] * w.neigung * breit; }
+        }
+        if (m[0][0] == 0) return new double[]{mitte * breit, 0, 0};
+        for (int i = 0; i < 3; i++) {
+            for (int z = i + 1; z < 3; z++) { double f = m[z][i] / m[i][i]; for (int j = i; j < 4; j++) m[z][j] -= f * m[i][j]; }
+        }
+        double[] e = new double[3];
+        for (int i = 2; i >= 0; i--) { e[i] = m[i][3]; for (int j = i + 1; j < 3; j++) e[i] -= m[i][j] * e[j]; e[i] /= m[i][i]; }
+        return e;
+    }
+
+    private static List<String> reihen(List<Wort> alle, double schraeg, double aenderung, double bogen, double mx, double my, double breit, double hoch) {
+        Map<Integer, Reihe> stuecke = new LinkedHashMap<>();
+        for (Wort w : alle) {
+            double x = ((w.l + w.r) / 2.0 - mx) / breit, y = w.mitte() - (schraeg + aenderung * (w.mitte() - my) / hoch) * x - bogen * x * x;
+            Reihe t = stuecke.computeIfAbsent(w.zeile, n -> new Reihe());
+            t.w.add(w);
+            t.y += (y - t.y) / t.w.size();
+        }
+        List<Reihe> lage = new ArrayList<>(stuecke.values()), reihen = new ArrayList<>();
+        lage.sort(Comparator.comparingDouble(a -> a.y));
+        int teile = 0;
+        for (Reihe t : lage) {
             Reihe r = reihen.isEmpty() ? null : reihen.get(reihen.size() - 1);
-            if (r == null || p[0] - r.y > Math.min(w.hoch(), r.w.get(r.w.size() - 1).hoch()) * .55) { r = new Reihe(); r.y = p[0]; reihen.add(r); }
-            r.w.add(w);
-            r.y += (p[0] - r.y) / r.w.size();
+            if (r == null || t.y - r.y > Math.min(t.w.get(0).hoch(), r.w.get(r.w.size() - 1).hoch()) * .55) { r = new Reihe(); reihen.add(r); teile = 0; }
+            r.w.addAll(t.w);
+            r.y += (t.y - r.y) / ++teile;
         }
         List<String> fertig = new ArrayList<>();
         for (Reihe r : reihen) {
@@ -62,6 +111,12 @@ final class Leser {
             fertig.add(s.toString());
         }
         return fertig;
+    }
+
+    /** Wie gut die Zeilen als Bon aufgehen. */
+    private static double guete(List<String> zeilen) {
+        Bon b = lies(zeilen, LocalDate.now());
+        return (b.posten.size() > 1 && b.summe == b.gerechnet() ? 30 : 0) + b.posten.size() - 1.5 * b.offen;
     }
 
     /** Hängt den nächsten Teil eines langen Bons an. Was auf beiden Fotos steht, zählt nur einmal. */
@@ -157,6 +212,8 @@ final class Leser {
         return s;
     }
 
+    private static final Pattern ZWEI = Pattern.compile("\\s" + GELD + "$");
+
     private static final class Menge { double wie; String einheit, rest = ""; int einzel; }
 
     static Bon lies(List<String> zeilen, LocalDate heute) {
@@ -173,8 +230,9 @@ final class Leser {
                 if (SUMME.matcher(s).matches()) { summeFolgt = !b.posten.isEmpty(); continue; }
                 // Gewicht oder Stückzahl ohne Betrag am Ende, etwa „0,616 kg x 1,99 EUR/kg“
                 Menge m = menge(s, null);
-                if (m != null) { if (!passend(b, m)) vorab = m; name = null; continue; }
+                if (m != null) { if (!passend(b, m)) { if (vorab != null) b.offen++; vorab = m; } name = null; continue; }
                 if (!b.posten.isEmpty() && SCHLUSS.matcher(s).find()) break;
+                if (name != null && !b.posten.isEmpty()) b.offen++;
                 name = buchstaben(s) >= 3 && !KEIN_NAME.matcher(s).matches() ? s : null;
                 continue;
             }
@@ -196,10 +254,10 @@ final class Leser {
 
             // Reine Mengenzeile: „2 Stk x 0,65“, auch mit Betrag dahinter „2 x 0,65 1,30 A“
             Menge nur = menge(s, null), mit = menge(vorn, betrag);
-            if (mit == null && nur != null) { if (!passend(b, nur)) vorab = nur; name = null; continue; }
+            if (mit == null && nur != null) { if (!passend(b, nur)) { if (vorab != null) b.offen++; vorab = nur; } name = null; continue; }
             Bon.Posten p;
             if (mit != null && mit.rest.isEmpty()) {
-                if (name == null) { if (!passend(b, mit)) vorab = mit; continue; }
+                if (name == null) { if (!passend(b, mit)) { b.offen++; vorab = mit; } continue; }
                 p = new Bon.Posten(sauber(name), betrag, Bon.WARE);
                 setze(p, mit);
             } else {
@@ -212,9 +270,12 @@ final class Leser {
                 else if ((m = STUECK_VORN.matcher(text)).matches() && Integer.parseInt(m.group(1)) > 0 && betrag % Integer.parseInt(m.group(1)) == 0) { text = m.group(2); stueck(p, Integer.parseInt(m.group(1)), betrag / Integer.parseInt(m.group(1))); }
                 p.text = sauber(text);
                 // Der Name steht bei manchen Läden eine Zeile höher
-                if (buchstaben(p.text) < 2) { if (name == null) continue; p.text = sauber(name); }
+                if (buchstaben(p.text) < 2) { if (name == null) { b.offen++; continue; } p.text = sauber(name); name = null; }
+                // Zwei Beträge in einer Zeile, die nichts miteinander zu tun haben
+                if (ZWEI.matcher(text).find() && !PFAND.matcher(text).find()) b.offen++;
             }
             if (vorab != null && p.menge == 1 && Math.abs(vorab.wie * vorab.einzel - betrag) <= 1.01) setze(p, vorab);
+            else if (vorab != null) b.offen++;
             vorab = null;
             name = null;
             if (PFAND.matcher(p.text).find()) p.art = Bon.PFAND;
@@ -222,6 +283,7 @@ final class Leser {
             if (minus) { p.betrag = -betrag; p.einzel = -p.einzel; }
             b.posten.add(p);
         }
+        if (vorab != null) b.offen++;
         b.laden = laden(zeilen, kopf);
         b.tag = tag(zeilen, heute);
         return b;

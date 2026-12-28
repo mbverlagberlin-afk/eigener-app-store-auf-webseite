@@ -92,11 +92,76 @@ public class LeserTest {
         assertEquals(4, Leser.verbinde(Arrays.asList("Milch 1,29", "Brot 2,49"), Arrays.asList("Seife 0,95", "Nudeln 0,79")).size());
     }
 
-    @Test public void schieferBonWirdGerade() {
-        double k = .06; // die rechte Spalte liegt eine ganze Zeile tiefer
-        java.util.List<Leser.Wort> w = new java.util.ArrayList<>();
-        String[][] z = {{"Milch", "1,29"}, {"Brot", "2,49"}, {"Eier", "2,99"}, {"Butter", "1,79"}};
-        for (int i = 0; i < 4; i++) for (int s = 0; s < 2; s++) { int x = s * 700, y = (int) (i * 42 + k * x); w.add(new Leser.Wort(z[i][s], x, y, x + 120, y + 30, s == 0 ? k : Double.NaN)); }
-        assertEquals(Arrays.asList("Milch 1,29", "Brot 2,49", "Eier 2,99", "Butter 1,79"), Leser.zeilen(w));
+    private static final String[] REWE = {"REWE", "Musterstr. 12", "|EUR", "BIO VOLLMILCH 3,8%|2,58 B", "   2 Stk x    1,29", "PFAND 0,25 EURO|0,50 A *", "   2 Stk x    0,25", "BANANEN|1,23 B", "   0,616 kg x    1,99 EUR/kg", "DINKELBROT 500G|2,79 B",
+            "GOUDA JUNG SCHEIBEN|2,49 B", "KAFFEE CREMA 1KG|11,99 B", "SPUELMITTEL ZITRONE|0,95 A", "Rabatt|-1,00 B", "", "SUMME            EUR|21,53", "", "Geg. Mastercard  EUR|21,53", "Steuer  %    Netto  Steuer  Brutto", "A= 19,0%      1,22    0,23    1,45", "22.12.2026   18:22   Bon-Nr.:4711"};
+    private static final String[] LIDL = {"Lidl", "Hauptstraße 5", "|EUR", "Bio Vollmilch 3,8%   1,15 x 2|2,30 A", "Eier Freiland 10er|2,99 A", "Bananen|1,16 A", "   0,616 kg x 1,89   EUR/kg", "Butter mild 250g|1,79 A", "Preisvorteil|-0,30", "Tomaten Rispe|1,98 A", "Mineralwasser still|0,29 B", "",
+            "zu zahlen|10,21", "Karte|10,21", "MWST%   MWST  +  Netto  =  Brutto", "A  7 %   0,65    9,27     9,92", "4711 012345/03  27.12.26 09:12"};
+
+    /** Setzt einen Bon mit fester Schrift, wölbt und dreht ihn und liefert die Wörter so, wie die Texterkennung sie sieht. */
+    private static List<Leser.Wort> foto(String[] zeilen, double grad, double bogen, java.util.Random r) {
+        List<Leser.Wort> alle = new java.util.ArrayList<>();
+        double c = Math.cos(Math.toRadians(grad)), s = Math.sin(Math.toRadians(grad));
+        int spalten = 38, z = 20, hoch = 48, nr = 0;
+        for (int i = 0; i < zeilen.length; i++) {
+            int t = zeilen[i].indexOf('|');
+            String links = t < 0 ? zeilen[i] : zeilen[i].substring(0, t), rechts = t < 0 ? "" : zeilen[i].substring(t + 1);
+            StringBuilder voll = new StringBuilder(links);
+            while (voll.length() < spalten - rechts.length()) voll.append(' ');
+            voll.append(rechts);
+            // Lücken ab drei Zeichen trennen für die Texterkennung zwei Zeilen
+            java.util.regex.Matcher teil = java.util.regex.Pattern.compile("\\S+(?: {1,2}\\S+)*").matcher(voll);
+            while (teil.find()) {
+                nr++;
+                double[] a = dreh(teil.start() * z, i * hoch, c, s, bogen, spalten * z), b = dreh(teil.end() * z, i * hoch, c, s, bogen, spalten * z);
+                double n = b[0] - a[0] > 3 * 30 ? (b[1] - a[1]) / (b[0] - a[0]) + r.nextGaussian() * .004 : Double.NaN;
+                java.util.regex.Matcher wort = java.util.regex.Pattern.compile("\\S+").matcher(teil.group());
+                while (wort.find()) {
+                    double[] p = dreh((teil.start() + wort.start()) * z, i * hoch, c, s, bogen, spalten * z), q = dreh((teil.start() + wort.end()) * z, i * hoch, c, s, bogen, spalten * z);
+                    int zittern = (int) Math.round(r.nextGaussian() * 1.5);
+                    alle.add(new Leser.Wort(wort.group(), (int) p[0], (int) Math.min(p[1], q[1]) + zittern, (int) q[0], (int) Math.max(p[1], q[1]) + 30 + zittern, n, (int) a[0], (int) b[0], nr));
+                }
+            }
+        }
+        return alle;
+    }
+    private static double[] dreh(double x, double y, double c, double s, double bogen, double breit) { y += bogen * Math.sin(x / breit * Math.PI); return new double[]{500 + x * c - y * s, 500 + x * s + y * c}; }
+
+    /** Lange Bons ohne Mengenangaben: Hier verraten nur Neigung und Summe, welcher Preis wohin gehört. */
+    @Test public void vieleZufaelligeBons() {
+        java.util.Random r = new java.util.Random(7);
+        int gut = 0, still = 0;
+        for (int n = 0; n < 200; n++) {
+            int zahl = 3 + r.nextInt(25), summe = 0;
+            String[] z = new String[zahl + 5];
+            z[0] = "PENNY"; z[1] = "|EUR";
+            StringBuilder soll = new StringBuilder();
+            for (int i = 0; i < zahl; i++) {
+                String name = ("Ware" + (char) ('A' + i) + (char) ('a' + r.nextInt(26)) + " natur fein gross extra").substring(0, 7 + r.nextInt(17)).trim();
+                int c = 29 + r.nextInt(900);
+                summe += c;
+                z[i + 2] = name + "|" + String.format("%d,%02d B", c / 100, c % 100);
+                soll.append(name).append("|1.0|").append(c).append('|').append(c).append("|0\n");
+            }
+            z[zahl + 2] = "SUMME|" + String.format("%d,%02d", summe / 100, summe % 100); z[zahl + 3] = "Karte|" + String.format("%d,%02d", summe / 100, summe % 100); z[zahl + 4] = "22.12.2026   18:22   Bon-Nr.:4711";
+            Bon b = Leser.lies(Leser.zeilen(foto(z, r.nextDouble() * 10 - 5, r.nextDouble() * 40 - 20, r)), HEUTE);
+            if (soll.toString().equals(kurz(b)) && b.summe == summe) gut++; else if (b.summe == b.gerechnet()) still++;
+        }
+        System.out.println("Zufällige Bons richtig: " + gut + " von 200, falsch trotz passender Summe: " + still);
+        assertTrue("" + gut, gut >= 196);
+        assertEquals(0, still);
+    }
+
+    @Test public void schiefUndGewoelbt() {
+        int alle = 0, gut = 0;
+        StringBuilder schlecht = new StringBuilder();
+        for (String[] bon : new String[][]{REWE, LIDL}) for (int grad = -7; grad <= 7; grad++) for (int bogen = -30; bogen <= 30; bogen += 10) {
+            Bon b = Leser.lies(Leser.zeilen(foto(bon, grad, bogen, new java.util.Random(grad * 100 + bogen))), HEUTE);
+            String soll = bon == REWE ? "BIO VOLLMILCH 3,8%|2.0|129|258|0\nPFAND 0,25 EURO|2.0|25|50|1\nBANANEN|0.616kg|199|123|0\nDINKELBROT 500G|1.0|279|279|0\nGOUDA JUNG SCHEIBEN|1.0|249|249|0\nKAFFEE CREMA 1KG|1.0|1199|1199|0\nSPUELMITTEL ZITRONE|1.0|95|95|0\nRabatt|1.0|-100|-100|2\n"
+                    : "Bio Vollmilch 3,8%|2.0|115|230|0\nEier Freiland 10er|1.0|299|299|0\nBananen|0.616kg|189|116|0\nButter mild 250g|1.0|179|179|0\nPreisvorteil|1.0|-30|-30|2\nTomaten Rispe|1.0|198|198|0\nMineralwasser still|1.0|29|29|0\n";
+            alle++;
+            if (soll.equals(kurz(b)) && b.summe == b.gerechnet()) gut++; else schlecht.append(bon[0]).append(' ').append(grad).append("°/").append(bogen).append("  ");
+        }
+        System.out.println("Schieflagen richtig gelesen: " + gut + " von " + alle + "  " + schlecht);
+        assertEquals(schlecht.toString(), alle, gut);
     }
 }
