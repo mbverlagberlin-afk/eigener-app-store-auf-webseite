@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Prüft die App auf einem Android-Gerät: Bereiche, Warenkorb, Offline-Hinweis und beide Update-Wege."""
-import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time
+import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time, urllib.request
 import xml.etree.ElementTree as ET
 H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); P = 'de.onemultimedia.holdirshop'
 B = H / 'bilder'; B.mkdir(exist_ok=True); fehler = []
@@ -38,8 +38,13 @@ def bild(n): (B / f'{API}-{n}.png').write_bytes(adb('exec-out', 'screencap', '-p
 def pruefe(name, ok):
     print('ok   ' if ok else 'FEHLER', name, flush=True)
     if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:25])
-def nummer(): return re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P))[1]
+def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]  # beim Einspielen kurz leer
 def start(): sh(f'am start -W -n {P}/.MainActivity')
+
+def laeuft_werbung():
+    r = urllib.request.Request('https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner', b'{"form":"handy","live":true}', {'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
+    try: return bool(json.load(urllib.request.urlopen(r, timeout=30))['banner'])
+    except Exception as e: print('Banner-Abfrage:', e); return False
 
 apk = (H / 'apk/2.apk').read_bytes()
 (H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
@@ -47,6 +52,7 @@ srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 adb('logcat', '-c'); print(adb('install', str(H / 'apk/1.apk')).strip())
 sh('settings put secure show_ime_with_hard_keyboard 0')
+sh('settings put global hide_error_dialogs 1')  # Meldungen fremder Apps verdecken sonst alles
 
 start()
 if not warte('Suchen', 60): time.sleep(60); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
@@ -54,7 +60,9 @@ pruefe('Startseite', warte('Suchen', 60)); time.sleep(6); bild('start')
 pruefe('Kopf der Webseite ist ausgeblendet', not any('OneNews' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
-import urllib.request, websocket
+werbung = laeuft_werbung(); print('Werbebanner läuft:', werbung)
+if werbung: pruefe('Werbebanner auf der Startseite', warte('Schließen')); bild('werbung')
+import websocket
 pid = sh('pidof ' + P).strip(); adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
 s = [x for x in json.load(urllib.request.urlopen('http://localhost:9222/json')) if 'oneberlinmedia' in x['url']][0]
 w = websocket.create_connection(s['webSocketDebuggerUrl'], suppress_origin=True)
@@ -64,6 +72,9 @@ pruefe('Nichts ragt seitlich heraus', js('document.documentElement.scrollWidth-i
 pruefe('Keine Werbeplätze', js("[...document.querySelectorAll('.wordads-tag,.onx-slot,.onx-overlay')].filter(e=>e.offsetHeight).length") == 0)
 w.close()
 
+if werbung:
+    tippe('Warenkorb'); time.sleep(12); pruefe('Keine Werbung im Warenkorb', not finde('Schließen')); bild('warenkorb-ohne')
+    tippe('Shop'); pruefe('Werbung wieder auf der Startseite', tippe('Schließen', 40)); time.sleep(2); pruefe('Werbung lässt sich schließen', not finde('Schließen'))
 for name, seite in (('Abos', 'HolDirImmo'), ('Warenkorb', 'Warenkorb')):
     tippe(name); pruefe(name, warte(seite)); time.sleep(3); bild(name.lower())
 tippe('Mehr'); pruefe('Mehr', warte('AGB und Widerruf')); bild('mehr')

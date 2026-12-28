@@ -16,7 +16,7 @@ final class Netz {
 
     private Netz() {}
 
-    private static HttpURLConnection auf(String url) throws IOException {
+    static HttpURLConnection auf(String url) throws IOException {
         if (!url.startsWith("https://") && !BuildConfig.TEST) throw new IOException("Nur https erlaubt");
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);

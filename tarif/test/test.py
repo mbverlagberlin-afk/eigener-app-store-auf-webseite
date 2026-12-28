@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Prüft die App auf einem Android-Gerät: Shop, Offline-Hinweis und beide Update-Wege."""
-import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time
+import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time, urllib.request
 import xml.etree.ElementTree as ET
 H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); P = 'de.onemultimedia.holdirtarif'
 B = H / 'bilder'; B.mkdir(exist_ok=True); fehler = []
@@ -41,6 +41,11 @@ def pruefe(name, ok):
 def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]  # beim Einspielen kurz leer
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 
+def laeuft_werbung():
+    r = urllib.request.Request('https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner', b'{"form":"handy","live":true}', {'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
+    try: return bool(json.load(urllib.request.urlopen(r, timeout=30))['banner'])
+    except Exception as e: print('Banner-Abfrage:', e); return False
+
 apk = (H / 'apk/2.apk').read_bytes()
 (H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
@@ -50,10 +55,14 @@ sh('settings put secure show_ime_with_hard_keyboard 0')
 sh('settings put global hide_error_dialogs 1')  # Meldungen fremder Apps verdecken sonst alles; eigene Abstürze stehen im Protokoll
 
 start(); pruefe('Update wird gemeldet', warte('9.9.9')); time.sleep(25); bild('shop')
-import urllib.request
 pid = sh('pidof ' + P).strip(); adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
 s = json.load(urllib.request.urlopen('http://localhost:9222/json')); print([(x['url'], x['title']) for x in s])
 pruefe('Shop öffnet direkt in der App', any('telekom' in x['url'] for x in s) and P in sh('dumpsys window | grep mCurrentFocus') and not finde('Keine Verbindung'))
+
+werbung = laeuft_werbung(); print('Werbebanner läuft:', werbung)
+if werbung:
+    pruefe('Werbebanner auf der Startseite', warte('Schließen')); tippe('Optionale ablehnen', 20); time.sleep(4); bild('werbung')
+    tippe('Schließen'); time.sleep(2); pruefe('Werbung lässt sich schließen', not finde('Schließen')); bild('geschlossen')
 
 # Update mit Tippen
 sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); sh('input keyevent 3'); start(); tippe('Einspielen')
