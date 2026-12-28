@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HolDirDaten</string>
+    <color name="rot">#D3091C</color>
+    <color name="gelb">#FFC629</color>
+    <color name="text">#1C1413</color>
+    <color name="leise">#665855</color>
+    <color name="hell">#FBF6F5</color>
+    <color name="gut">#0B7A50</color>
+    <color name="linie">#E6DBD8</color>
+    <style name="Thema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/rot</item>
+        <item name="android:forceDarkAllowed" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="29">false</item>
+    </style>
+</resources>
