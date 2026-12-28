@@ -179,9 +179,9 @@ else:
     pruefe('Update wird gemeldet', warte('9.9.9', 20))
     w = laeuft_werbung(); print('[Werbebanner läuft: %s]' % w)
     for _ in range(4):
-        if not w or warte('Schließen', 30): break
+        if not w or warte('Schließen', 75): break
         time.sleep(45); sh(f'am force-stop {P}'); start()
-    if w and not finde('Schließen'): print(adb('logcat', '-d', '-t', '4000', '-v', 'brief', 'chromium:*', 'cr_*:I', 'WebViewFactory:*', 'AndroidRuntime:E', '*:S')[-5000:])
+    if w and not finde('Schließen'): print(adb('logcat', '-d', '-t', '4000', '-v', 'time', 'Bonblick:*', 'chromium:*', 'cr_*:I', 'WebViewFactory:*', 'AndroidRuntime:E', '*:S')[-5000:])
     if w and not finde('Schließen'): print(adb('logcat', '-d', '-b', 'crash')[:5000]); print(sh('grep -m1 "model name" /proc/cpuinfo; grep MemAvailable /proc/meminfo'))
     if w: pruefe('Werbebanner', warte('Schließen', 10)); time.sleep(3); bild('werbung'); tippe('Schließen'); time.sleep(1); pruefe('Werbebanner lässt sich schließen', not finde('Schließen'))
     sh('settings put global ohne_werbung 1'); sh(f'am force-stop {P}'); start()

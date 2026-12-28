@@ -76,6 +76,7 @@ public final class MainActivity extends Activity {
     private Werbung anzeige;
     private int werbungHoehe, bereich, lauf;
     private boolean werbungZu, tastatur, wollteUpdate;
+    private int werbungFehler;
     /** Was über den drei Bereichen liegt, zuletzt geöffnet am Ende. */
     private final List<View> oben = new ArrayList<>();
     private final List<Runnable> obenZu = new ArrayList<>();
@@ -975,7 +976,7 @@ public final class MainActivity extends Activity {
             FrameLayout rahmen = new FrameLayout(this);
             banner = w.ansicht(this, () -> web(w.url), h -> {
                 if (banner == null || banner.getLayoutParams() == null) return;
-                if (h == 0) { werbung.post(this::schliesseWerbung); return; }
+                if (h == 0) { werbung.post(this::werbungKaputt); return; }
                 werbungHoehe = h;
                 banner.getLayoutParams().height = Math.max(1, u.dp(h));
                 rahmen.getLayoutParams().height = Math.max(1, Math.round(u.dp(h) * KLEIN));
@@ -1006,11 +1007,23 @@ public final class MainActivity extends Activity {
             mittig.gravity = Gravity.CENTER_HORIZONTAL;
             werbung.addView(rahmen, mittig);
             zeigeWerbung();
+            WebView dieses = banner;
+            werbung.postDelayed(() -> { if (banner == dieses && werbungHoehe == 0) werbungKaputt(); }, 25_000);
         });
+    }
+
+    /** Netz weg oder Webansicht abgestürzt: zweimal neu versuchen, dann ist bis zum nächsten Start Ruhe. */
+    private void werbungKaputt() {
+        if (banner == null) return;
+        schliesseWerbung();
+        if (++werbungFehler > 2) return;
+        werbungZu = false;
+        werbung.postDelayed(() -> { if (!isFinishing() && !isDestroyed()) ladeWerbung(); }, 8000);
     }
 
     private void schliesseWerbung() {
         werbungZu = true;
+        werbungHoehe = 0;
         WebView b = banner;
         banner = null;
         werbung.setVisibility(View.GONE);

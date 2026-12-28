@@ -69,7 +69,7 @@ final class Werbung {
             try {
                 j = new JSONObject(new String(ruf("holdir-plus/v1/banner", "{\"form\":\"handy\",\"live\":true}"), StandardCharsets.UTF_8));
                 gilt = 10 * 60_000L;
-            } catch (Exception e) { /* ohne Netz kein Banner */ }
+            } catch (Exception e) { log("Abfrage: " + e); /* ohne Netz kein Banner */ }
             JSONObject fertig = j;
             long ende = System.currentTimeMillis() + gilt;
             haupt.post(() -> { jetzt = fertig; bis = ende; da.accept(aus("banner")); });
@@ -98,12 +98,13 @@ final class Werbung {
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, false);
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { if (r.hasGesture()) tippen.run(); return true; }
-            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) hoehe.accept(0); }
-            @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse a) { if (r.isForMainFrame()) hoehe.accept(0); }
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { hoehe.accept(0); return true; }
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) { log("Fehler " + e.getErrorCode() + " " + e.getDescription()); hoehe.accept(0); } }
+            @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse a) { if (r.isForMainFrame()) { log("Antwort " + a.getStatusCode()); hoehe.accept(0); } }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { log("Webansicht weg, abgestürzt: " + d.didCrash()); hoehe.accept(0); return true; }
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override public void onReceivedTitle(WebView v, String t) {
+                log("Titel " + t);
                 if ("zu:1".equals(t)) zu.run();
                 else if (t != null && t.matches("hoehe:\\d{1,5}")) hoehe.accept(Math.min(2000, Integer.parseInt(t.substring(6))));
             }
@@ -175,6 +176,8 @@ final class Werbung {
         f.setGravity(popup ? Gravity.CENTER : art.equals("sticky_top") ? Gravity.TOP : !einschub ? Gravity.BOTTOM : Gravity.BOTTOM | (o.optBoolean("seite_rechts", true) ? Gravity.END : Gravity.START));
         d.show();
     }
+
+    private static void log(String s) { if (BuildConfig.TEST) android.util.Log.i("Bonblick", "Werbung: " + s); }
 
     /** Zählt die Einblendung, je Banner einmal pro Start der App. */
     void gesehen() {
