@@ -460,7 +460,7 @@ public final class MainActivity extends Activity {
         l.addView(funde);
         suche(funde);
         l.addView(u.luft(22));
-        l.addView(u.zeile("Rundumheld für den PC holen", v -> web(HAUS + "/rundumheld/")));
+        l.addView(u.zeile("Rundumheld für den PC holen", v -> web(HAUS + "/software/#rundumheld")));
     }
 
     private void suche(LinearLayout l) {
@@ -710,7 +710,7 @@ public final class MainActivity extends Activity {
         updateFeld = u.senkrecht();
         l.addView(updateFeld);
         l.addView(u.luft(20));
-        l.addView(u.zeile("Rundumheld für den PC", v -> web(HAUS + "/rundumheld/")));
+        l.addView(u.zeile("Rundumheld für den PC", v -> web(HAUS + "/software/#rundumheld")));
         l.addView(u.zeile("Datenschutz", v -> web(HAUS + "/app-store/holdirdaten-datenschutz/")));
         l.addView(u.zeile("Impressum", v -> web(HAUS + "/impressum/")));
         zeigeUpdate();
