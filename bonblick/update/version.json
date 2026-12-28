@@ -1,13 +1,14 @@
 {
-  "version": "1.0.0",
-  "build": 10000,
-  "apk": "Bonblick.apk?v=1.0.0",
-  "size": 10804566,
-  "sha256": "a03ad0cbe5bd3c859c5ffe98bbd5e3184325cb1c00b615feb84a940226666100",
+  "version": "1.1.0",
+  "build": 10100,
+  "apk": "Bonblick.apk?v=1.1.0",
+  "size": 11009871,
+  "sha256": "b52230b37624fe5668351df8b9814addd345d8c6e21b8de9f32a61bac37aec76",
   "neu": [
-    "Erste Version von Bonblick",
-    "Einkaufszettel mit den Preisen von deinen Kassenbons",
-    "Bons als Foto oder PDF einlesen, direkt auf dem Handy",
-    "Preise in deinen Läden vergleichen"
+    "Richtiger Scanner für Kassenbons: findet den Rand und rückt den Bon gerade",
+    "Liest nur noch die Posten über der Summe und erkennt Preise viel genauer",
+    "Angebote der Woche von PENNY, ALDI Nord und Kaufland",
+    "Zeigt, was teurer oder günstiger geworden ist, auch mit Preisen aus dem Internet",
+    "Neuer Bereich Ausgaben mit deinen Haushaltsausgaben pro Monat"
   ]
 }
