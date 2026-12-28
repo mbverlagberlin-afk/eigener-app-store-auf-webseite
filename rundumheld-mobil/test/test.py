@@ -146,7 +146,11 @@ tippe('Nächste Datei'); pruefe('Weiterblättern', warte('Wanderung.jpg', 10)); 
 pruefe('Auswahl aus der großen Ansicht', warte('2 Dateien, ', 10)); bild('auswahl')
 
 # Verbinden: erst falscher, dann richtiger Code
-tippe('An PC senden'); pruefe('PC wird gefunden', tippe(Pc['name'], 30)); warte('Verbinden', 10)
+tippe('An PC senden'); warte('suchen', 12); pruefe('Suche endet von selbst', any('Noch einmal suchen' in x for x in texte())); print(adb('logcat', '-d', '-s', 'Suche:*')[-1500:])
+for _ in range(3):  # Das WLAN mancher Testgeräte braucht einen Moment
+    if finde(Pc['name']): break
+    tippe('Noch einmal suchen', 5); warte(Pc['name'], 10)
+pruefe('PC wird gefunden', tippe(Pc['name'], 5)); warte('Verbinden', 10)
 tippe('Code vom PC'); sh('input text AAAAABBBBB'); tippe('Verbinden'); pruefe('Falscher Code wird abgelehnt', warte('stimmt nicht', 30)); bild('code')
 tippe('AAAAABBBBB'); sh('input keyevent ' + ' '.join(['67'] * 14)); sh('input keyevent ' + ' '.join(['112'] * 14)); sh('input text ' + code()); tippe('Verbinden')
 pruefe('Verbunden und gesendet', erlaube('Alles gesichert', 60)); bild('gesichert')

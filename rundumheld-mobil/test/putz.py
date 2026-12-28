@@ -138,12 +138,11 @@ def scan():
     if SDK < 30:
         for f in sh(f"find {S}/ -name '*.png'").split("\n"):
             sh(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://{f.replace(' ', '%20').replace('/sdcard/', '/storage/emulated/0/', 1)}'")
-    sh(MEDIEN + "content call --uri content://media --method scan_volume --arg external_primary")
+    sh("content call --uri content://media --method scan_volume --arg external_primary")
     time.sleep(3)
 
 
 S = "/sdcard"
-MEDIEN = "su 2000 " if SDK == 30 else ""  # Android 11 zeigt root in der Mediathek nichts
 
 
 def seed():
@@ -171,14 +170,14 @@ def seed():
         if media_known() >= 6:
             return
         time.sleep(1)
-    print("Scan:", sh(MEDIEN + "content call --uri content://media --method scan_volume --arg external_primary"), sh(f"ls -la {S}/DCIM/Camera"), sh(MEDIEN + "content query --uri content://media/external/images/media --projection _data")[:500], flush=True)
+    print("Scan:", sh("content call --uri content://media --method scan_volume --arg external_primary"), sh(f"ls -la {S}/DCIM/Camera"), sh("content query --uri content://media/external/images/media --projection _data")[:500], flush=True)
     raise AssertionError(f"Mediathek kennt nur {media_known()} Testbilder")
 
 
 # ---------- Tests ----------
 
 def media_known():
-    return sh(MEDIEN + "content query --uri content://media/external/images/media --projection _data").count(".png")
+    return sh("content query --uri content://media/external/images/media --projection _data").count(".png")
 
 
 def t_schnellpruefung():
@@ -592,6 +591,9 @@ def t_widgets():
     sh(f"am force-stop {PKG}")
     sh(f"am start -W -n {PKG}/.putz.PutzActivity --es open clean")  # fremde App ohne Schlüssel darf nichts auslösen
     time.sleep(4)
+    if SDK == 30:  # ohne root lehnt Android den Aufruf gleich ab
+        assert not find("Einverstanden", nodes()), "Reinigung von außen auslösbar"
+        start()
     assert find(HOME, nodes()) and not find(T("Einverstanden"), nodes()), "Reinigung von außen auslösbar"
     knopf = auf_startbildschirm(T("Jetzt reinigen"))
     shot("42-startbildschirm")
@@ -636,7 +638,8 @@ def t_kein_absturz():
     assert PKG not in log, log[-1500:]
 
 
-adb("root")
+if SDK != 30:  # Android 11 zeigt root die Mediathek nicht
+    adb("root")
 time.sleep(3)
 adb("wait-for-device")
 # Der Emulator meldet sich oft als gestartet, bevor Installationen und Speicher bereit sind

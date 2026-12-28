@@ -1,5 +1,6 @@
 package de.onemultimedia.rundumheldmobil;
 
+import android.os.SystemClock;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -84,11 +85,31 @@ final class Pc {
 
     // ---- Suchen ----
 
-    /** Fragt im WLAN nach PCs mit Rundumheld. Dauert höchstens zwei Sekunden. */
+    /** Fragt im WLAN nach PCs mit Rundumheld. Dauert höchstens drei Sekunden, auch wenn das Netz klemmt. */
     static List<Fund> suche(Context c) {
-        List<Fund> l = new ArrayList<>();
+        List<Fund> l = Collections.synchronizedList(new ArrayList<>());
+        List<DatagramSocket> offen = Collections.synchronizedList(new ArrayList<>());
+        List<Thread> faeden = new ArrayList<>();
+        // Zwei Wege zugleich: ans WLAN gebunden und so, wie Android es selbst wählt
+        for (boolean gebunden : new boolean[]{true, false}) {
+            Thread t = new Thread(() -> frage(c, gebunden, l, offen), "suche");
+            t.start();
+            faeden.add(t);
+        }
+        long ende = SystemClock.elapsedRealtime() + 3000;
+        for (Thread t : faeden) {
+            try { t.join(Math.max(1, ende - SystemClock.elapsedRealtime())); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            if (BuildConfig.TEST && t.isAlive()) android.util.Log.w("Suche", "hängt: " + java.util.Arrays.toString(t.getStackTrace()));
+        }
+        for (DatagramSocket s : new ArrayList<>(offen)) new Thread(s::close).start();
+        return new ArrayList<>(l);
+    }
+
+    private static void frage(Context c, boolean gebunden, List<Fund> l, List<DatagramSocket> offen) {
         try (DatagramSocket s = new DatagramSocket()) {
-            Network n = wlan(c);
+            offen.add(s);
+            Network n = gebunden ? wlan(c) : null;
+            if (gebunden && n == null) return;
             if (n != null) n.bindSocket(s);
             s.setBroadcast(true);
             s.setSoTimeout(400);
@@ -98,8 +119,8 @@ final class Pc {
             if (BuildConfig.TEST) ziele.add(InetAddress.getByName("10.0.2.2")); // der Rechner hinter dem Testgerät
             for (NetworkInterface i : Collections.list(NetworkInterface.getNetworkInterfaces()))
                 if (i.isUp() && !i.isLoopback()) for (InterfaceAddress a : i.getInterfaceAddresses()) if (a.getBroadcast() != null) ziele.add(a.getBroadcast());
-            long ende = System.currentTimeMillis() + 2000;
-            for (int runde = 0; System.currentTimeMillis() < ende; runde++) {
+            long ende = SystemClock.elapsedRealtime() + 2000;
+            for (int runde = 0; SystemClock.elapsedRealtime() < ende; runde++) {
                 if (runde % 2 == 0) for (InetAddress z : ziele) try { s.send(new DatagramPacket(f, f.length, z, SUCHPORT)); } catch (IOException e) { /* dieses Netz geht nicht */ }
                 try {
                     DatagramPacket p = new DatagramPacket(b, b.length);
@@ -107,11 +128,12 @@ final class Pc {
                     JSONObject j = new JSONObject(new String(b, 0, p.getLength(), StandardCharsets.UTF_8));
                     String a = p.getAddress().getHostAddress();
                     int port = j.optInt("port");
-                    if ("Rundumheld".equals(j.optString("app")) && port > 0 && port < 65536 && l.stream().noneMatch(x -> x.adresse.equals(a))) l.add(new Fund(j.optString("name", "PC"), a, port));
+                    synchronized (l) {
+                        if ("Rundumheld".equals(j.optString("app")) && port > 0 && port < 65536 && l.stream().noneMatch(x -> x.adresse.equals(a))) l.add(new Fund(j.optString("name", "PC"), a, port));
+                    }
                 } catch (SocketTimeoutException | JSONException e) { /* weiter warten */ }
             }
-        } catch (IOException e) { /* kein WLAN */ }
-        return l;
+        } catch (IOException e) { /* kein WLAN oder Zeit um */ }
     }
 
     /** Das WLAN oder Kabelnetz, damit nichts über mobile Daten läuft. */
