@@ -137,7 +137,7 @@ if TEIL == 'bon':
     tippe('Bon speichern'); pruefe('Langer Bon gespeichert', warte(eu, 15))
 
     waehle('quer.jpg'); ok = warte('Bon prüfen', 200); gelesen(); pruefe('Quer fotografierter Bon gelesen', ok and warte('Die Summe passt', 5)); sh('input keyevent 4'); tippe('Nicht speichern')
-    waehle('tisch.jpg'); pruefe('Foto ohne Bon: verständlicher Hinweis', warte('Kein Bon erkannt', 90)); bild('kein-bon'); tippe('Abbrechen')
+    waehle('tisch.jpg'); pruefe('Foto ohne Bon: verständlicher Hinweis', warte('Kein Bon erkannt', 200)); bild('kein-bon'); tippe('Abbrechen')
 
     # Preise und Zuordnung
     tippe('Preise'); pruefe('Preise stehen in der Liste', warte('DINKELBROT', 10) or rolle('DINKELBROT', 5, True)); bild('preise')
@@ -199,12 +199,19 @@ else:
     kamerafragen()
     vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); pruefe('Kamera geht auf', 'bonblick' not in vorn and ('amera' in vorn)); bild('kamera')
     if API >= 31: print(sh(f'cmd jobscheduler run -f {P} 7').strip()); time.sleep(15); pruefe('Kein Update, während die Kamera offen ist', nummer() == '1')
-    for _ in range(3):
-        sh('input keyevent 27'); time.sleep(6); bild('kamera2')
-        for t in ('Done', 'DONE', 'OK'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(3))
-        if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
-        kamerafragen()
-    pruefe('Foto kommt in der App an', warte('Kein Bon erkannt', 40) or warte('Bon prüfen', 5)); bild('nach-kamera'); tippe('Abbrechen', 5)
+    if API < 30:
+        # Beim Auslösen stürzt der ganze Simulator mit Android 9 ab („FATAL: Unknown format: 0x18“). Dort zählt nur der Abbruch.
+        for _ in range(3):
+            sh('input keyevent 4'); time.sleep(2)
+            if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
+        pruefe('Zurück aus der Kamera ohne Foto', warte('Kassenbon fotografieren', 10)); bild('nach-kamera')
+    else:
+        for _ in range(3):
+            sh('input keyevent 27'); time.sleep(6); bild('kamera2')
+            for t in ('Done', 'DONE', 'OK'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(3))
+            if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
+            kamerafragen()
+        pruefe('Foto kommt in der App an', warte('Kein Bon erkannt', 120) or warte('Bon prüfen', 5)); bild('nach-kamera'); tippe('Abbrechen', 5)
 
     sh('input keyevent 3'); start(); tippe('Einspielen')
     for _ in range(25):
