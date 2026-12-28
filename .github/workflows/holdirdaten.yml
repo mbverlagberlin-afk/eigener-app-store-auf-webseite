@@ -1,0 +1,26 @@
+name: HolDirDaten-Test
+on:
+  push:
+    branches: [holdirdaten-test]
+    paths: ['holdirdaten/test/*.apk', 'holdirdaten/test/test.sh', '.github/workflows/holdirdaten.yml']
+permissions: { contents: write }
+jobs:
+  testen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, max-parallel: 1, matrix: { api: [30, 34] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: holdirdaten-test }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: sh holdirdaten/test/test.sh ${{ matrix.api }}
+      - run: |
+          git config user.name "HolDirDaten Test"; git config user.email test@users.noreply.github.com
+          git pull -q; git add holdirdaten/test/bilder; git commit -qm "Bilder Android ${{ matrix.api }}"; git push -q
