@@ -319,7 +319,13 @@ public final class MainActivity extends Activity {
         LinearLayout alles = u.senkrecht(), l = u.senkrecht(), e = u.reihe();
         eingabe = feld("Was brauchst du?", "", TEXT);
         eingabe.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        eingabe.setOnEditorActionListener((v, a, k) -> { if (k == null || k.getAction() == android.view.KeyEvent.ACTION_DOWN) schreibAuf(null); return true; });
+        eingabe.setOnEditorActionListener((v, a, k) -> { if (k == null) schreibAuf(null); return true; });
+        // Mit einer echten Tastatur würde Enter sonst manchmal zum nächsten Feld springen
+        eingabe.setOnKeyListener((v, c, k) -> {
+            if (c != android.view.KeyEvent.KEYCODE_ENTER && c != android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) return false;
+            if (k.getAction() == android.view.KeyEvent.ACTION_DOWN && k.getRepeatCount() == 0) schreibAuf(null);
+            return true;
+        });
         e.addView(eingabe, rest());
         ImageView plus = u.bildtaste(R.drawable.i_plus, "Auf den Zettel", v -> schreibAuf(null));
         plus.setImageTintList(ColorStateList.valueOf(Color.WHITE));
@@ -1127,6 +1133,7 @@ public final class MainActivity extends Activity {
             k.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
             TextView w = u.text(s[i] == 0 ? "" : Math.round(s[i] / 100f) + " €", 12, an, an ? R.color.text : R.color.leise);
             w.setMaxLines(1);
+            w.setGravity(Gravity.CENTER);
             k.addView(w);
             View b = new View(this);
             float e = u.dp(4);
@@ -1139,6 +1146,7 @@ public final class MainActivity extends Activity {
             k.addView(b, p);
             TextView n = u.text(x.format(DateTimeFormatter.ofPattern("LLL", Locale.GERMANY)).replace(".", ""), 13, an, an ? R.color.text : R.color.leise);
             n.setPadding(0, u.dp(6), 0, u.dp(6));
+            n.setGravity(Gravity.CENTER);
             k.addView(n);
             k.setContentDescription(x.format(MONAT) + ": " + euro(s[i]));
             k.setBackground(druck());
