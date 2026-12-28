@@ -295,7 +295,11 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             liste.addView(buehne(apps.get(apps.size() - 1)), ui.voll(16));
             LinearLayout platz = ui.spalte();
             liste.addView(platz, ui.voll(0));
-            Werbung.hole(w -> { if (platz.getParent() != null && !isDestroyed()) banner(platz, w); });
+            Werbung.hole(w -> {
+                if (platz.getParent() == null || isDestroyed()) return;
+                Werbung.fenster(this, this::netz);
+                if (w != null) banner(platz, w);
+            });
         }
         if (Laden.offline) liste.addView(hinweis("Keine Verbindung. Du siehst den zuletzt geladenen Stand."), ui.voll(16));
 
@@ -335,16 +339,24 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         }
     }
 
+    /** Beschriftung und Platz erscheinen erst, wenn das Banner geladen ist. */
     private void banner(LinearLayout platz, Werbung w) {
-        platz.addView(ui.text(w.marke, 12, 600, R.color.leise), ui.voll(16));
-        ImageView b = new ImageView(this);
-        b.setImageBitmap(w.bild);
-        b.setAdjustViewBounds(true);
-        b.setContentDescription(w.titel);
-        ui.runde(b, 16);
-        b.setOnClickListener(v -> netz(w.url));
-        platz.addView(b, ui.voll(6));
-        w.gesehen();
+        TextView marke = ui.text(w.marke, 12, 600, R.color.leise);
+        marke.setVisibility(View.GONE);
+        FrameLayout f = new FrameLayout(this);
+        f.setContentDescription(w.titel);
+        View b = w.ansicht(this, () -> netz(w.url), h -> {
+            if (f.getChildCount() == 0) return;
+            View v = f.getChildAt(0);
+            v.getLayoutParams().height = Math.max(1, ui.dp(h));
+            v.requestLayout();
+            marke.setVisibility(h > 0 ? View.VISIBLE : View.GONE);
+            if (h > 0) w.gesehen();
+        }, () -> {});
+        if (b == null) return;
+        f.addView(b, new FrameLayout.LayoutParams(-1, 1));
+        platz.addView(marke, ui.voll(16));
+        platz.addView(f, ui.voll(6));
     }
 
     /** Großes Feld für die neueste App. */
