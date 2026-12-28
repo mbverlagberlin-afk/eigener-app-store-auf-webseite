@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Prüft Bonblick auf einem Android-Gerät: Zettel, Bons vom Foto und aus PDF, Preise, Sicherung und Updates.
-Aufruf: test.py <Android-Stufe> <bon|rest>"""
+Aufruf: test.py <Android-Stufe> <bon|rest|bilder>, bilder macht die Bilder für den App Store"""
 import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, tempfile, threading, time
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import bons
@@ -99,13 +99,13 @@ def datei(name):
 def gelesen(): print(adb('logcat', '-d', '-v', 'time', '-s', 'Bonblick:*', 'AndroidRuntime:E')[-3500:]); print('\n'.join('      ' + z.split('Bonzeile: ')[-1] for z in adb('logcat', '-d', '-s', 'Bonzeile:*').splitlines() if 'Bonzeile' in z), flush=True)
 
 ruhig()
-sh('settings put global hide_error_dialogs 1; settings put secure show_ime_with_hard_keyboard 0; settings put global ohne_werbung ' + ('1' if TEIL == 'bon' else '0'))
+sh('settings put global hide_error_dialogs 1; settings put secure show_ime_with_hard_keyboard 0; settings put global ohne_werbung ' + ('0' if TEIL == 'rest' else '1'))
 sh('su 0 date 122812002026.00'); sh('setprop persist.sys.timezone Europe/Berlin')
 D = pathlib.Path(tempfile.mkdtemp()); bons.male(D)
 for n in D.iterdir(): adb('push', str(n), '/sdcard/Download/')
 sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
 apk = (H / 'apk/2.apk').read_bytes()
-(H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
+(H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=1 if TEIL == 'bilder' else 2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 print(adb('install', str(H / 'apk/1.apk')).strip()); start()
@@ -171,6 +171,21 @@ if TEIL == 'bon':
     # Drehen und Neustart
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); bild('quer'); pruefe('Quer bedienbar', 'Was brauchst du?' in texte()); sh('settings put system user_rotation 0'); time.sleep(2)
     sh('settings put system font_scale 1.6'); time.sleep(3); start(); time.sleep(2); bild('gross'); sh('settings put system font_scale 1.0'); time.sleep(2)
+elif TEIL == 'bilder':
+    sh('settings put system time_12_24 24'); sh('settings put global sysui_demo_allowed 1')
+    for b in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'): sh('am broadcast -a com.android.systemui.demo -e command ' + b)
+    tippe('Bons')
+    for n in (['rewe.jpg'], ['aldi1.jpg', 'aldi2.jpg'], ['lidl.jpg']):
+        waehle(*n); pruefe('Gelesen: ' + n[0], warte('Die Summe passt', 200))
+        if n[0] == 'lidl.jpg': bild('2')
+        tippe('Bon speichern'); warte('Kassenbon fotografieren', 20); time.sleep(3)
+    bild('5'); tippe('Preise'); time.sleep(2); bild('3')
+    tippe('Vollmilch 3,8%', 5, True) or tippe('VOLLMILCH 3,8%', 5, True); warte('In deinen Läden', 10)
+    tippe('Umbenennen'); warte('Gibst du zwei', 10); n = [k for k in knoten() if k['class'].endswith('EditText')][-1]; sh('input tap %d %d' % wo(n)); sh('input keyevent 123 ' + '67 ' * 30); schreib('Vollmilch'); tippe('Fertig'); warte('Alle Einkäufe', 10); time.sleep(1); bild('4')
+    sh('input keyevent 4'); time.sleep(1); tippe('Zettel')
+    tippe('Was brauchst du?')
+    for w in ('2 Vollmilch', 'Bananen', 'Butter mild 250g', 'Spaghetti 500g', 'Passata', 'Tomaten Rispe', 'Kaffee Crema 1kg', 'Zahncreme'): schreib(w); sh('input keyevent 66'); time.sleep(.5)
+    tastatur_zu(); time.sleep(1); print(texte()); tippe('Zahncreme abhaken'); time.sleep(1); bild('1')
 else:
     import urllib.request
     def laeuft_werbung():
