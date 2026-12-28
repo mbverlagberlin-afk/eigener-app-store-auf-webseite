@@ -8,7 +8,8 @@ H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); TEIL = sys.argv[2]; P
 B = H / 'bilder'; B.mkdir(exist_ok=True); fehler = []
 
 def adb(*a, bytes_=False):
-    r = subprocess.run(['adb', *a], capture_output=True, timeout=120)
+    try: r = subprocess.run(['adb', *a], capture_output=True, timeout=120)
+    except subprocess.TimeoutExpired: print('   [Testgerät antwortet nicht: %s]' % ' '.join(a)[:90], flush=True); return b'' if bytes_ else ''
     return r.stdout if bytes_ else r.stdout.decode(errors='replace')
 def sh(c): return adb('shell', c)
 def knoten():
@@ -55,7 +56,7 @@ def pruefe(name, ok):
     print('ok   ' if ok else 'FEHLER', name, flush=True)
     if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:40], flush=True)
 def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]
-def start(): sh(f'am start -W -n {P}/.MainActivity')
+def start(): sh(f'timeout 40 am start -W -n {P}/.MainActivity')
 def schreib(s): time.sleep(.6); sh('input text ' + s.replace(' ', '%s')); time.sleep(.6)
 def tastatur_zu():
     # Solange getippt wird, blendet die App die Leiste unten aus
