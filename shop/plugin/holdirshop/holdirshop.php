@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirShop
  * Description: Aussehen und Name des Shops HolDirShop (/shop/): Kopf mit Logo und Menü auf allen Shopseiten, Startbereich, Ansicht für die Android-App. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
- * Version: 1.1.2
+ * Version: 1.2.0
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDS_VERSION = '1.1.2';
+const HDS_VERSION = '1.2.0';
 
 function hds_ist_liste() {
 	return function_exists( 'is_shop' ) && is_shop() && ! is_search() && ! is_paged();
@@ -39,6 +39,15 @@ add_action( 'wp_head', function () {
 	<?php
 }, 1 );
 
+/** Programme gibt es bei HolDirSoftware, nicht im Shop. Die alte Kategorie führt dorthin und fehlt in den Listen. */
+add_action( 'template_redirect', function () {
+	if ( function_exists( 'is_product_category' ) && is_product_category( 'software' ) ) { wp_safe_redirect( home_url( '/software/' ) ); exit; }
+} );
+add_filter( 'get_terms', function ( $terms, $tax ) {
+	if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ! is_array( $terms ) || ! in_array( 'product_cat', (array) $tax, true ) || ! did_action( 'wp' ) || ! hds_ist_shop() ) { return $terms; }
+	return array_values( array_filter( $terms, function ( $t ) { return ! ( $t instanceof WP_Term ) || 'software' !== $t->slug; } ) );
+}, 10, 2 );
+
 /** Ist die Adresse die gerade geöffnete Kategorie (oder deren Oberkategorie)? */
 function hds_in_kategorie( $slug ) {
 	$ziel = get_term_by( 'slug', $slug, 'product_cat' );
@@ -51,7 +60,7 @@ function hds_in_kategorie( $slug ) {
 /** Kopfzeile mit Logo und Menü. Kategorien ohne Produkte erscheinen nicht. */
 function hds_kopf() {
 	$menue = '<a href="' . esc_url( home_url( '/shop/' ) ) . '"' . ( is_shop() && ! is_search() ? ' aria-current="page"' : '' ) . '>Alles</a>';
-	foreach ( array( 'buecher' => 'Bücher', 't-shirt' => 'T-Shirts', 'software' => 'Software' ) as $slug => $name ) {
+	foreach ( array( 'buecher' => 'Bücher', 't-shirt' => 'T-Shirts' ) as $slug => $name ) {
 		$t = get_term_by( 'slug', $slug, 'product_cat' );
 		$l = $t ? get_term_link( $t ) : '';
 		if ( ! $l || is_wp_error( $l ) ) { continue; }
@@ -72,7 +81,7 @@ function hds_start() {
 		$bilder .= '<a href="' . esc_url( $p->get_permalink() ) . '" aria-label="' . esc_attr( $p->get_name() ) . '">' . $b . '</a>';
 		if ( ++$n >= 3 ) { break; }
 	}
-	return '<div class="hds hds-hero"><div class="hds-w"><div><h1>Bücher, Shirts und Software aus Berlin</h1><p>Alles von OneBerlinMedia in einem Shop.</p>'
+	return '<div class="hds hds-hero"><div class="hds-w"><div><h1>Bücher und Shirts aus Berlin</h1><p>Alles von OneBerlinMedia in einem Shop.</p>'
 		. '<form class="hds-find" action="' . esc_url( home_url( '/' ) ) . '" method="get" role="search"><input type="search" name="s" placeholder="Was suchst du?" aria-label="Im Shop suchen" required><input type="hidden" name="post_type" value="product"><button class="hds-btn dunkel" type="submit">Suchen</button></form>'
 		. '<a class="hds-btn" href="' . esc_url( home_url( '/abos/' ) ) . '">Abos ansehen</a></div>'
 		. ( $bilder ? '<div class="hds-stapel">' . $bilder . '</div>' : '' ) . '</div></div>';
@@ -98,7 +107,7 @@ add_filter( 'render_block_core/template-part', function ( $html, $block ) {
 	static $fertig = false;
 	if ( $fertig || is_admin() || 'footer' !== ( $block['attrs']['slug'] ?? '' ) || ! hds_ist_shop() || ! hds_ist_liste() ) { return $html; }
 	$fertig = true;
-	return '<div class="hds hds-appband hds-nur-web" id="app"><div class="hds-w"><div><h2>HolDirShop als App</h2><p>Bücher, Shirts, Software und Abos auf deinem Android-Handy. Updates kommen automatisch.</p></div>'
+	return '<div class="hds hds-appband hds-nur-web" id="app"><div class="hds-w"><div><h2>HolDirShop als App</h2><p>Bücher, Shirts und Abos auf deinem Android-Handy. Updates kommen automatisch.</p></div>'
 		. '<div><a class="hds-btn dunkel" href="https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/shop/update/HolDirShop.apk" rel="nofollow">App herunterladen</a><small>Kostenlos, ab Android 8. Auch bei <a href="' . esc_url( home_url( '/app-store/#holdirshop' ) ) . '">HolDirApps</a>.</small></div></div></div>' . $html;
 }, 20, 2 );
 
