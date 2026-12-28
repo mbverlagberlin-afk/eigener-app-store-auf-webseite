@@ -125,11 +125,13 @@ final class Daten extends SQLiteOpenHelper {
         return vorn;
     }
 
-    /** Die Ware, die sicher gemeint ist: früher so zugeordnet oder genau gleich geschrieben. */
+    /** Die Ware, die sicher gemeint ist: früher so zugeordnet oder genau gleich geschrieben, auf dem Bon oder als Name der Ware. */
     private Ware gemeint(String name) {
         String k = Leser.schluessel(name);
         Long nr = gemerkt.containsKey(k) ? gemerkt.get(k) : schluessel.get(k);
-        return nr == null ? null : waren.get(nr);
+        if (nr != null) return waren.get(nr);
+        if (!k.isEmpty()) for (Ware w : waren.values()) if (!w.preise.isEmpty() && Leser.schluessel(w.name).equals(k)) return w;
+        return null;
     }
 
     /** Steht die Sache schon offen auf dem Zettel, wird nur die Menge größer. */

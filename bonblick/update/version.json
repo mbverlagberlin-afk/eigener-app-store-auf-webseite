@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "build": 10000,
   "apk": "Bonblick.apk?v=1.0.0",
-  "size": 10804470,
-  "sha256": "fd5a1cb7215759d07f83f1c132f01788e487c6bfdd273b836064230aa2336801",
+  "size": 10804566,
+  "sha256": "a03ad0cbe5bd3c859c5ffe98bbd5e3184325cb1c00b615feb84a940226666100",
   "neu": [
     "Erste Version von Bonblick",
     "Einkaufszettel mit den Preisen von deinen Kassenbons",

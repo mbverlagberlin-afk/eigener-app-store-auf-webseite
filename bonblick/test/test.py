@@ -187,8 +187,9 @@ elif TEIL == 'bilder':
     tippe('Umbenennen'); warte('Gibst du zwei', 10); n = [k for k in knoten() if k['class'].endswith('EditText')][-1]; sh('input tap %d %d' % wo(n)); sh('input keyevent 123 ' + '67 ' * 30); schreib('Vollmilch'); tippe('Fertig'); warte('Alle Einkäufe', 10); time.sleep(1); bild('4')
     sh('input keyevent 4'); time.sleep(1); tippe('Zettel')
     tippe('Was brauchst du?')
-    for w in ('2 Vollmilch', 'Bananen', 'Butter mild 250g', 'Spaghetti 500g', 'Passata', 'Tomaten Rispe', 'Kaffee Crema 1kg', 'Zahncreme'): schreib(w); sh('input keyevent 66'); time.sleep(.5)
-    tastatur_zu(); time.sleep(1); print(texte()); tippe('Zahncreme abhaken'); time.sleep(1); bild('1')
+    for w in ('2 Vollmilch', 'Bananen', 'Butter mild 250g', 'Spaghetti 500g', 'Passata', 'Tomaten Rispe', 'Kaffee Crema 1kg', 'Zahncreme'): schreib(w); sh('input keyevent 66'); time.sleep(.5); print('   ', w, '| Fokus:', [k['content-desc'] or k['text'] or k['class'] for k in knoten() if k['focused'] == 'true'], flush=True)
+    t = texte(); pruefe('Alle acht Sachen aufgeschrieben, umbenannte Ware mit Preis', '2 × Vollmilch' in t and '2,30 €' in t and 'Einstellungen' in t and 'Updates' not in t)
+    tastatur_zu(); time.sleep(1); print(texte()); bild('1')
 else:
     import urllib.request
     def laeuft_werbung():
