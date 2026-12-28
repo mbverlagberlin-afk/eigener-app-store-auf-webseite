@@ -176,7 +176,7 @@ if TEIL == 'bon':
     # Direkt nach dem Löschen schluckt Android 16 den Start manchmal
     if not warte('Dein Zettel ist leer', 30): print(sh('dumpsys activity activities | grep -m3 -i resumedActivity'), adb('logcat', '-d', '-t', '300', '-s', 'ActivityManager:*', 'ActivityTaskManager:*')[-2500:]); start()
     pruefe('Alles gelöscht', warte('Dein Zettel ist leer', 30))
-    tippe('Einstellungen'); rolle('Sicherung zurückholen'); tippe('Sicherung zurückholen'); warte('.bonblick', 10) or tippe('Downloads', 5); tippe('.bonblick', 15, True); pruefe('Sicherung wieder da', warte('Etwa ', 20)); bild('zurueck')
+    tippe('Einstellungen'); rolle('Sicherung zurückholen'); tippe('Sicherung zurückholen'); s = re.search(r'Bonblick [\d-]+\.bonblick', sh('ls -R /sdcard/Download /sdcard/Documents')); s and datei(s[0]) and tippe(s[0], 15); pruefe('Sicherung wieder da', warte('Etwa ', 20)); bild('zurueck')
     tippe('Einstellungen'); rolle('Sicherung zurückholen'); tippe('Sicherung zurückholen'); da = datei('rewe.jpg') and tippe('rewe.jpg', 15, True); warte('Daten ersetzen?', 10); da = tippe('Ersetzen') and da; time.sleep(2); bild('falsch'); sh('input keyevent 4'); pruefe('Falsche Datei ändert nichts', da and warte('Etwa ', 10))
     # Drehen und Neustart
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); bild('quer'); pruefe('Quer bedienbar', 'Was brauchst du?' in texte()); sh('settings put system user_rotation 0'); time.sleep(2)
@@ -230,7 +230,7 @@ else:
         # Im Testgerät fehlt der Play Store, der Scanner lässt sich dort nicht nachladen
         tippe('Cancel', 5) or sh('input keyevent 4'); pruefe('Ohne Scanner hilft die Kamera weiter', warte('Kein Bon gescannt', 10)); bild('ohne-scanner')
     if True:
-        tippe('Fotografieren'); time.sleep(8)
+        tippe('Fotografieren'); time.sleep(16 if API < 30 else 8)
         kamerafragen()
         vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); pruefe('Kamera geht auf', 'bonblick' not in vorn and ('amera' in vorn)); bild('kamera')
         if API >= 31: print(sh(f'cmd jobscheduler run -f {P} 7').strip()); time.sleep(15); pruefe('Kein Update, während die Kamera offen ist', nummer() == '1')
