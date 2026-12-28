@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Prüft Bonblick auf einem Android-Gerät: Zettel, Bons vom Foto und aus PDF, Preise, Sicherung und Updates.
+Aufruf: test.py <Android-Stufe> <bon|rest>"""
+import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, tempfile, threading, time
+import xml.etree.ElementTree as ET
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import bons
+H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); TEIL = sys.argv[2]; P = 'de.onemultimedia.bonblick'
+B = H / 'bilder'; B.mkdir(exist_ok=True); fehler = []
+
+def adb(*a, bytes_=False):
+    r = subprocess.run(['adb', *a], capture_output=True, timeout=120)
+    return r.stdout if bytes_ else r.stdout.decode(errors='replace')
+def sh(c): return adb('shell', c)
+def knoten():
+    for _ in range(4):
+        sh('uiautomator dump /data/local/tmp/u.xml'); x = sh('cat /data/local/tmp/u.xml')
+        if x.startswith('<?xml'): return [n.attrib for n in ET.fromstring(x).iter('node')]
+        time.sleep(1)
+    return []
+def texte(): return [t for n in knoten() for t in (n['text'], n['content-desc']) if t]
+def wo(n): a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); return (a + c) // 2, (b + d) // 2
+def finde(t, teil=False):
+    for n in knoten():
+        if any(t == x or teil and t in x for x in (n['text'], n['content-desc'])): return wo(n)
+def tippe(t, sek=30, teil=False):
+    e = time.time() + sek
+    while time.time() < e:
+        p = finde(t, teil)
+        if p: sh('input tap %d %d' % p); time.sleep(.7); return True
+        time.sleep(1)
+    print('   [nicht gefunden: %s]' % t, flush=True); return False
+def warte(t, sek=45):
+    e = time.time() + sek
+    while time.time() < e:
+        if any(t in x for x in texte()): return True
+        time.sleep(1.5)
+    return False
+def rolle(t, mal=8, teil=False):
+    """Schiebt die Liste hoch, bis der Text zu sehen ist."""
+    b, h = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
+    for _ in range(mal):
+        if finde(t, teil): return True
+        sh(f'input swipe {b // 2} {int(h * .62)} {b // 2} {int(h * .32)} 400'); time.sleep(.8)
+    return False
+def bild(n): (B / f'{API}-{TEIL}-{n}.png').write_bytes(adb('exec-out', 'screencap', '-p', bytes_=True))
+def pruefe(name, ok):
+    print('ok   ' if ok else 'FEHLER', name, flush=True)
+    if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:40], flush=True)
+def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]
+def start(): sh(f'am start -W -n {P}/.MainActivity')
+def schreib(s): sh('input text ' + s.replace(' ', '%s'))
+def ruhig():
+    """Kurz nach dem Hochfahren starten die Google-Dienste neu. Android beendet dabei auch Apps mit WebView."""
+    alt, seit, ende = None, time.time(), time.time() + 300
+    while time.time() < ende:
+        jetzt = sh('pidof com.google.android.gms.persistent').strip()
+        if jetzt != alt or not jetzt: alt, seit = jetzt, time.time()
+        elif time.time() - seit > 60: return
+        time.sleep(3)
+
+def waehle(*namen):
+    """Holt Fotos über die Dateiauswahl von Android, so wie der Nutzer."""
+    adb('logcat', '-c')
+    if not tippe('Foto oder PDF auswählen', 10): return False
+    for _ in range(20):
+        t = texte()
+        if any(namen[0] in x for x in t): break
+        if 'Downloads' in t and not any('.jpg' in x for x in t): tippe('Downloads', 3)
+        elif any(x in t for x in ('Show roots',)): tippe('Show roots', 3)
+        time.sleep(1)
+    if len(namen) > 1:
+        p = finde(namen[0], True); sh('input swipe %d %d %d %d 900' % (*p, *p)); time.sleep(1); tippe(namen[1], 10, True); return tippe('SELECT', 4) or tippe('Select', 4) or tippe('OPEN', 4) or tippe('Open', 4)
+    return tippe(namen[0], 10, True)
+def gelesen(): print('\n'.join('      ' + z.split('Bonzeile: ')[-1] for z in adb('logcat', '-d', '-s', 'Bonzeile:*').splitlines() if 'Bonzeile' in z), flush=True)
+
+ruhig()
+sh('settings put global hide_error_dialogs 1; settings put secure show_ime_with_hard_keyboard 0; settings put global ohne_werbung ' + ('1' if TEIL == 'bon' else '0'))
+sh('su 0 date 122812002026.00'); sh('setprop persist.sys.timezone Europe/Berlin')
+D = pathlib.Path(tempfile.mkdtemp()); bons.male(D)
+for n in D.iterdir(): adb('push', str(n), '/sdcard/Download/')
+sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
+apk = (H / 'apk/2.apk').read_bytes()
+(H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
+srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+print(adb('install', str(H / 'apk/1.apk')).strip()); start()
+pruefe('App startet leer', warte('Dein Zettel ist leer', 60)); bild('leer')
+
+if TEIL == 'bon':
+    tippe('Was brauchst du?'); schreib('Milch'); sh('input keyevent 66'); schreib('3x Bananen'); sh('input keyevent 66'); schreib('Klopapier'); tippe('Auf den Zettel')
+    pruefe('Drei Sachen stehen auf dem Zettel', warte('3 Sachen', 10) and '3 × Bananen' in texte()); sh('input keyevent 4')
+
+    tippe('Bons'); warte('Noch keine Bons', 10); waehle('rewe.jpg'); ok = warte('Bon prüfen', 60); gelesen(); time.sleep(1); t = texte(); bild('rewe')
+    pruefe('REWE-Bon gelesen, Summe passt', ok and any('Die Summe passt' in x for x in t) and 'REWE' in t and '22.12.2026' in t)
+    pruefe('Menge und Pfand erkannt', '2 × 1,29 €' in t and any('0,616 kg' in x for x in t))
+    tippe('Bon speichern'); pruefe('REWE-Bon gespeichert', warte('22. Dezember 2026', 15) and '21,53 €' in texte()); bild('bons')
+
+    waehle('lidl.jpg'); ok = warte('Bon prüfen', 60); gelesen(); t = texte(); bild('lidl')
+    pruefe('Lidl-Bon gelesen, Summe passt', ok and any('Die Summe passt' in x for x in t) and 'Lidl' in t and '27.12.2026' in t)
+    # Eine Zeile ändern: Die Summe passt dann nicht mehr, danach wieder zurück
+    tippe('Butter mild', 10, True); warte('Zeile löschen', 10); tippe('1,79'); sh('input keyevent 123 67 67 67 67'); schreib('9,79'); bild('aendern'); tippe('Fertig')
+    pruefe('Änderung wird mit der Summe verglichen', warte('Auf dem Bon stehen 10,21 €, gelesen wurden 18,21 €', 10))
+    tippe('Butter mild', 10, True); warte('Zeile löschen', 10); tippe('9,79'); sh('input keyevent 123 67 67 67 67'); schreib('1,79'); tippe('Fertig'); pruefe('Zurückgeändert', warte('Die Summe passt', 10))
+    sh('input keyevent 4'); pruefe('Vor dem Verwerfen wird gefragt', warte('Bon nicht speichern?', 10)); tippe('Weiter prüfen'); tippe('Bon speichern'); pruefe('Lidl-Bon gespeichert', warte('27. Dezember 2026', 15))
+    pruefe('Monatssumme', '31,74 €' in texte())
+
+    waehle('ebon.pdf'); ok = warte('Bon prüfen', 60); gelesen(); pruefe('PDF-Bon gelesen, Summe passt', ok and warte('Die Summe passt', 5)); bild('pdf')
+    tippe('Bon speichern'); pruefe('Doppelter Bon fällt auf', warte('Bon schon gespeichert', 10)); tippe('Nicht speichern')
+
+    _, namen, summe = bons.aldi(); eu = f'{summe // 100},{summe % 100:02d} €'
+    warte('Foto oder PDF', 10); waehle('aldi1.jpg', 'aldi2.jpg'); ok = warte('Bon prüfen', 90); gelesen(); pruefe('Langer Bon aus zwei Fotos, Summe passt', ok and warte('Die Summe passt', 5) and 'ALDI' in texte()); bild('lang')
+    tippe('Bon speichern'); pruefe('Langer Bon gespeichert', warte(eu, 15))
+
+    waehle('quer.jpg'); ok = warte('Bon prüfen', 90); pruefe('Quer fotografierter Bon gelesen', ok and warte('Die Summe passt', 5)); sh('input keyevent 4'); tippe('Nicht speichern')
+    waehle('tisch.jpg'); pruefe('Foto ohne Bon: verständlicher Hinweis', warte('Kein Bon erkannt', 90)); bild('kein-bon'); tippe('Abbrechen')
+
+    # Preise und Zuordnung
+    tippe('Preise'); pruefe('Preise stehen in der Liste', warte('DINKELBROT', 10) or rolle('DINKELBROT', 5, True)); bild('preise')
+    tippe('Ware suchen'); schreib('vollm'); time.sleep(1); sh('input keyevent 4'); t = texte(); pruefe('Suche findet beide Milchsorten zusammen oder einzeln', any('VOLLMILCH' in x.upper() for x in t)); bild('suche')
+    print('   ', t); tippe('Vollmilch 3,8%', 5, True) or tippe('VOLLMILCH 3,8%', 5, True); pruefe('Beide Läden im Vergleich', warte('In deinen Läden', 10) and {'REWE', 'Lidl'} <= set(texte())); bild('ware')
+    tippe('Umbenennen'); warte('Gibst du zwei', 10); n = [k for k in knoten() if k['class'].endswith('EditText')][-1]; sh('input tap %d %d' % wo(n)); sh('input keyevent 123 ' + '67 ' * 30); schreib('Milch'); tippe('Fertig'); pruefe('Umbenannt', warte('Alle Einkäufe', 10) and 'Milch' in texte())
+    sh('input keyevent 4'); tippe('Zettel'); time.sleep(1); bild('zuordnen'); pruefe('Zettel bietet das Zuordnen an', bool(finde('Preis zuordnen')))
+    tippe('Preis zuordnen'); warte('Welche Ware', 10); bild('zuordnen2'); pruefe('Passende Ware steht oben', tippe('Milch', 10))
+    pruefe('Neuester Preis auf dem Zettel', warte('1,15 €', 10)); bild('zettel1')
+    for _ in range(2):
+        if not tippe('Preis zuordnen', 4): break
+        warte('Welche Ware', 10); t = texte(); print('   ', t[:12]); (tippe('Bananen', 3) or tippe('BANANEN', 3)) if any('„Bananen“' in x for x in t) else tippe('Toilettenpapier', 3)
+    time.sleep(1); t = texte(); print('   ', t); pruefe('Kilopreis und Hochrechnung', any('kg' in x and 'Bananen' in x for x in t) and any(x.startswith('Etwa ') for x in t)); bild('zettel2')
+    tippe('Preise von REWE'); pruefe('Preise nach Laden', warte('1,29 €', 10)); bild('laden'); tippe('Neueste Preise aus allen Läden')
+    tippe('Milch abhaken'); pruefe('Abhaken', warte('Im Korb', 10)); bild('korb'); tippe('Aufräumen'); time.sleep(1); pruefe('Aufräumen entfernt nur Abgehaktes', 'Im Korb' not in texte() and any('Bananen' in x for x in texte()))
+    tippe('Was brauchst du?'); schreib('2 milch'); time.sleep(1); bild('vorschlag'); tippe('Auf den Zettel'); sh('input keyevent 4'); pruefe('Zuordnung bleibt gemerkt', warte('2 × milch', 10) and any('2,30 €' in x for x in texte()))
+
+    # Bon wieder auf den Zettel, Bon löschen
+    tippe('Bons'); warte('Lidl', 10); tippe('27. Dezember 2026'); warte('Alles auf den Zettel', 10) or rolle('Alles auf den Zettel'); bild('bon'); rolle('Alles auf den Zettel'); tippe('Alles auf den Zettel'); pruefe('Alter Einkauf auf dem Zettel', warte('Etwa ', 10) and rolle('Eier Freiland', 5, True)); bild('zettel3')
+    tippe('Bons'); tippe('22. Dezember 2026'); rolle('Bon löschen'); tippe('Bon löschen'); warte('Die Preise von diesem', 10); tippe('Löschen'); time.sleep(1); pruefe('Bon gelöscht', '22. Dezember 2026' not in texte())
+
+    # Sichern, alles löschen, zurückholen
+    tippe('Einstellungen'); warte('Neues Handy?', 10); bild('einstellungen'); rolle('Daten sichern'); tippe('Daten sichern'); (tippe('SAVE', 15) or tippe('Save', 5)); pruefe('Sicherung gespeichert', bool(sh('ls /sdcard/Download/ /sdcard/Documents 2>/dev/null | grep bonblick').strip()) or time.sleep(3) or bool(sh('ls -R /sdcard | grep bonblick').strip()))
+    vorher = sh(f'run-as {P} sqlite3 databases/bonblick.db "select count(*) from posten" 2>/dev/null').strip(); sh('pm clear ' + P); start(); pruefe('Alles gelöscht', warte('Dein Zettel ist leer', 30))
+    tippe('Einstellungen'); rolle('Sicherung zurückholen'); tippe('Sicherung zurückholen'); warte('.bonblick', 10) or tippe('Downloads', 5); tippe('.bonblick', 15, True); pruefe('Sicherung wieder da', warte('Etwa ', 20)); bild('zurueck')
+    tippe('Einstellungen'); rolle('Sicherung zurückholen'); tippe('Sicherung zurückholen'); tippe('rewe.jpg', 15, True); warte('Daten ersetzen?', 10); tippe('Ersetzen'); time.sleep(2); sh('input keyevent 4'); pruefe('Falsche Datei ändert nichts', warte('Etwa ', 10))
+    # Drehen und Neustart
+    sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); bild('quer'); pruefe('Quer bedienbar', 'Was brauchst du?' in texte()); sh('settings put system user_rotation 0'); time.sleep(2)
+    sh('settings put system font_scale 1.6'); time.sleep(3); start(); time.sleep(2); bild('gross'); sh('settings put system font_scale 1.0'); time.sleep(2)
+else:
+    import urllib.request
+    def laeuft_werbung():
+        r = urllib.request.Request('https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner', b'{"form":"handy","live":true}', {'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
+        try: return bool(json.load(urllib.request.urlopen(r, timeout=30))['banner'])
+        except Exception as e: print('Banner-Abfrage:', e); return False
+    pruefe('Update wird gemeldet', warte('9.9.9', 20))
+    w = laeuft_werbung(); print('[Werbebanner läuft: %s]' % w)
+    for _ in range(4):
+        if not w or warte('Schließen', 30): break
+        time.sleep(45); sh(f'am force-stop {P}'); start()
+    if w: pruefe('Werbebanner', warte('Schließen', 10)); time.sleep(3); bild('werbung'); tippe('Schließen'); time.sleep(1); pruefe('Werbebanner lässt sich schließen', not finde('Schließen'))
+    sh('settings put global ohne_werbung 1'); sh(f'am force-stop {P}'); start()
+
+    # Teilen aus einer anderen App
+    uri = re.search(r'_id=(\d+)', sh("content query --uri content://media/external/images/media --projection _id --where \"_display_name='rewe.jpg'\"") or ''); print(uri)
+    # Kamera: öffnet sich und kommt sauber zurück. Währenddessen kein Update.
+    sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); tippe('Kassenbon fotografieren'); time.sleep(8)
+    for t in ('NEXT', 'Next', 'While using the app', 'WHILE USING THE APP', 'Allow', 'ALLOW'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(2))
+    vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); pruefe('Kamera geht auf', 'bonblick' not in vorn and ('amera' in vorn)); bild('kamera')
+    if API >= 31: print(sh(f'cmd jobscheduler run -f {P} 7').strip()); time.sleep(15); pruefe('Kein Update, während die Kamera offen ist', nummer() == '1')
+    sh('input keyevent 27'); time.sleep(5); bild('kamera2')
+    for t in ('Done', 'DONE', 'OK'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(2))
+    pruefe('Foto kommt in der App an', warte('Kein Bon erkannt', 40) or warte('Bon prüfen', 5)); bild('nach-kamera'); tippe('Abbrechen', 5)
+
+    sh('input keyevent 3'); start(); tippe('Einspielen')
+    for _ in range(25):
+        if nummer() == '2': break
+        for t in ('Update', 'UPDATE', 'Install', 'INSTALL', 'OK'):
+            p = finde(t)
+            if p: sh('input tap %d %d' % p); break
+        time.sleep(2)
+    pruefe('Update durch Tippen', nummer() == '2')
+    if API >= 31:
+        adb('uninstall', P); adb('install', str(H / 'apk/1.apk')); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
+        start(); time.sleep(20); sh('input keyevent 3'); time.sleep(3); print(sh(f'cmd jobscheduler run -f {P} 7').strip())
+        for _ in range(30):
+            if nummer() == '2': break
+            time.sleep(2)
+        pruefe('Update ohne Nachfrage', nummer() == '2')
+    # Die echte, unterschriebene App. Die Testgeräte übersetzen den Code für Handys erst ab Android 11.
+    e = H / '../update/Bonblick.apk'
+    if e.exists() and API >= 30:
+        adb('uninstall', P); print(adb('install', str(e)).strip()); start(); pruefe('Echte App startet', warte('Dein Zettel ist leer', 60)); tippe('Bons'); waehle('rewe.jpg'); pruefe('Echte App liest den Bon', warte('Die Summe passt', 90)); bild('echt')
+abst = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in abst)
+if P in abst: print(abst[-5000:])
+print('Fehler:', fehler); sys.exit(1 if fehler else 0)

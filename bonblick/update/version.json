@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "build": 10000,
+  "apk": "Bonblick.apk?v=1.0.0",
+  "size": 10800282,
+  "sha256": "64645d60e30976d788c9edca7f39b473e662ecdfa7debd175170c7c522de68bd",
+  "neu": [
+    "Erste Version von Bonblick",
+    "Einkaufszettel mit den Preisen von deinen Kassenbons",
+    "Bons als Foto oder PDF einlesen, direkt auf dem Handy",
+    "Preise in deinen Läden vergleichen"
+  ]
+}

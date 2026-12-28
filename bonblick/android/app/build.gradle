@@ -1,0 +1,57 @@
+plugins { id 'com.android.application' }
+
+// Der Signaturschlüssel liegt nie im Repo: HDS_KEYSTORE=/pfad/holdirshop.p12 HDS_PASSWORT=... gradle assembleRelease
+def schluessel = System.getenv('HDS_KEYSTORE')
+// Nur für Tests: andere Adresse und Version (-Pupdate=http://10.0.2.2:8000/version.json -Pnummer=1)
+def testUpdate = findProperty('update')
+def version = '1.0.0'
+
+android {
+    namespace 'de.onemultimedia.bonblick'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'de.onemultimedia.bonblick'
+        minSdk 28
+        targetSdk 36
+        versionCode((findProperty('nummer') ?: 10000) as int)
+        versionName version
+        buildConfigField 'String', 'UPDATE', "\"${testUpdate ?: 'https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/bonblick/update/version.json'}\""
+        buildConfigField 'boolean', 'TEST', "${testUpdate != null}"
+        manifestPlaceholders = [klartext: testUpdate != null]
+        resourceConfigurations += ['de']
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (schluessel) release {
+            storeFile file(schluessel)
+            storeType 'PKCS12'
+            storePassword System.getenv('HDS_PASSWORT')
+            keyAlias 'holdirshop'
+            keyPassword System.getenv('HDS_PASSWORT')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+            if (schluessel) signingConfig signingConfigs.release
+        }
+        // Testgeräte laufen auf x86_64, Handys nicht
+        debug { ndk { abiFilters 'x86_64' } }
+    }
+    // Die Texterkennung liegt gepackt in der Datei, das macht den Download kleiner
+    packaging { jniLibs { useLegacyPackaging true } }
+    dependenciesInfo { includeInApk false }
+}
+
+dependencies {
+    // Liest Text direkt auf dem Handy, ohne Internet
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    testImplementation 'junit:junit:4.13.2'
+}
