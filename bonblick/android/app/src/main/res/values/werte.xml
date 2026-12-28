@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Bonblick</string>
     <color name="marke">#2348C7</color>
+    <color name="balken">#AEBCEF</color>
     <color name="sanft">#E3E9FC</color>
     <color name="text">#141B34</color>
     <color name="leise">#545C78</color>

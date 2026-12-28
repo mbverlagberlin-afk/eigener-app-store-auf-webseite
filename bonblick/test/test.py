@@ -106,6 +106,7 @@ for n in D.iterdir(): adb('push', str(n), '/sdcard/Download/')
 sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
 apk = (H / 'apk/2.apk').read_bytes()
 (H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=1 if TEIL == 'bilder' else 2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
+(H / 'apk/preise.json').write_text(json.dumps(dict(stand='2026-12-28', quelle='Test', waren=[['Butter mild', '250 g', [['Lidl', 179, '2026-12-20'], ['Netto', 149, '2026-12-20']]], ['Klopapier extra weich', '8 Stück', [['dm', 345, '2026-12-01']]]])))
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 print(adb('install', str(H / 'apk/1.apk')).strip()); start()
@@ -119,7 +120,7 @@ if TEIL == 'bon':
     pruefe('REWE-Bon gelesen, Summe passt', ok and any('Die Summe passt' in x for x in t) and 'REWE' in t and '22.12.2026' in t)
     if not ok: sys.exit('Ohne Bon hat der Rest keinen Sinn')
     pruefe('Menge und Pfand erkannt', '2 × 1,29 €' in t and any('0,616 kg' in x for x in t))
-    tippe('Bon speichern'); pruefe('REWE-Bon gespeichert', warte('22. Dezember 2026', 15) and '21,53 €' in texte()); bild('bons')
+    tippe('Bon speichern'); pruefe('REWE-Bon gespeichert', warte('Alles auf den Zettel', 5) or rolle('Alles auf den Zettel')); sh('input keyevent 4'); pruefe('REWE-Bon in der Liste', warte('22. Dezember 2026', 15) and '21,53 €' in texte()); bild('bons')
 
     waehle('lidl.jpg'); ok = warte('Bon prüfen', 60); gelesen(); t = texte(); bild('lidl')
     pruefe('Lidl-Bon gelesen, Summe passt', ok and any('Die Summe passt' in x for x in t) and 'Lidl' in t and '27.12.2026' in t)
@@ -127,7 +128,10 @@ if TEIL == 'bon':
     tippe('Butter mild', 10, True); warte('Zeile löschen', 10); tippe('1,79'); sh('input keyevent 123 67 67 67 67'); schreib('9,79'); bild('aendern'); tippe('Fertig')
     pruefe('Änderung wird mit der Summe verglichen', warte('Auf dem Bon stehen 10,21 €, gelesen wurden 18,21 €', 10))
     tippe('Butter mild', 10, True); warte('Zeile löschen', 10); tippe('9,79'); sh('input keyevent 123 67 67 67 67'); schreib('1,79'); tippe('Fertig'); pruefe('Zurückgeändert', warte('Die Summe passt', 10))
-    sh('input keyevent 4'); pruefe('Vor dem Verwerfen wird gefragt', warte('Bon nicht speichern?', 10)); tippe('Weiter prüfen'); tippe('Bon speichern'); pruefe('Lidl-Bon gespeichert', warte('27. Dezember 2026', 15))
+    sh('input keyevent 4'); pruefe('Vor dem Verwerfen wird gefragt', warte('Bon nicht speichern?', 10)); tippe('Weiter prüfen'); tippe('Bon speichern'); time.sleep(2); t = texte(); bild('vergleich'); print('   ', t)
+    pruefe('Vergleich mit dem letzten Einkauf', any('2 günstiger als beim letzten Mal. Zusammen 0,34 € weniger.' in x for x in t) and any('▼ 0,14 € günstiger als am 22. Dez' in x for x in t))
+    pruefe('Vergleich mit Internetpreis', any('Bei Netto laut Internet 0,30 € günstiger' in x for x in t))
+    sh('input keyevent 4'); pruefe('Lidl-Bon gespeichert', warte('27. Dezember 2026', 15))
     pruefe('Monatssumme', '31,74 €' in texte())
 
     waehle('ebon.pdf'); ok = warte('Bon prüfen', 60); gelesen(); pruefe('PDF-Bon gelesen, Summe passt', ok and warte('Die Summe passt', 5)); bild('pdf')
@@ -135,7 +139,10 @@ if TEIL == 'bon':
 
     _, namen, summe = bons.aldi(); eu = f'{summe // 100},{summe % 100:02d} €'
     warte('Foto oder PDF', 10); waehle('aldi1.jpg', 'aldi2.jpg'); ok = warte('Bon prüfen', 200); gelesen(); pruefe('Langer Bon aus zwei Fotos, Summe passt', ok and warte('Die Summe passt', 5) and 'ALDI' in texte()); bild('lang')
-    tippe('Bon speichern'); pruefe('Langer Bon gespeichert', warte(eu, 15))
+    tippe('Bon speichern'); time.sleep(2); sh('input keyevent 4'); pruefe('Langer Bon gespeichert', warte(eu, 15))
+    ganz = summe + 2153 + 1021; ganz = f'{ganz // 100},{ganz % 100:02d} €'
+    tippe('Ausgaben'); pruefe('Ausgaben im Monat', warte('Wofür', 10) and ganz in texte()); bild('ausgaben'); print('   ', texte()); pruefe('Bereiche und Läden', rolle('Milch, Käse und Eier') and rolle('Lidl')); bild('ausgaben2')
+    rolle('Günstiger geworden', 5); bild('ausgaben3'); tippe('Bons')
 
     waehle('quer.jpg'); ok = warte('Bon prüfen', 200); gelesen(); pruefe('Quer fotografierter Bon gelesen', ok and warte('Die Summe passt', 5)); sh('input keyevent 4'); tippe('Nicht speichern')
     waehle('tisch.jpg'); pruefe('Foto ohne Bon: verständlicher Hinweis', warte('Kein Bon erkannt', 200)); bild('kein-bon'); tippe('Abbrechen')
@@ -152,9 +159,9 @@ if TEIL == 'bon':
     pruefe('Neuester Preis auf dem Zettel', warte('1,15 €', 10)); bild('zettel1')
     for _ in range(2):
         if not tippe('Preis zuordnen', 4): break
-        warte('Welche Ware', 10); t = texte(); print('   ', t[:12]); (tippe('Bananen', 3) or tippe('BANANEN', 3)) if any('„Bananen“' in x for x in t) else tippe('Toilettenpapier', 3)
-    time.sleep(1); t = texte(); pruefe('Drei Bananen sind keine drei Kilo', '3 × Bananen' in t and any('Menge in kg fehlt' in x for x in t) and 'Etwa 1,15 €' in t); bild('stueck')
-    tippe('3 × Bananen'); tippe('In kg angeben', 10); tippe('Weniger'); bild('menge'); tippe('Fertig'); time.sleep(1); t = texte(); print('   ', t); pruefe('Kilopreis und Hochrechnung', '2,75 kg Bananen' in t and '5,20 €' in t and 'Etwa 6,35 €' in t); bild('zettel2')
+        warte('Welche Ware', 10); t = texte(); print('   ', t[:12]); (tippe('Bananen', 3) or tippe('BANANEN', 3)) if any('„Bananen“' in x for x in t) else tippe('Klopapier extra weich', 3, True)
+    time.sleep(1); t = texte(); pruefe('Drei Bananen sind keine drei Kilo', '3 × Bananen' in t and any('Menge in kg fehlt' in x for x in t) and 'Etwa 4,60 €' in t and any('aus dem Internet' in x for x in t)); bild('stueck')
+    tippe('3 × Bananen'); tippe('In kg angeben', 10); tippe('Weniger'); bild('menge'); tippe('Fertig'); time.sleep(1); t = texte(); print('   ', t); pruefe('Kilopreis und Hochrechnung', '2,75 kg Bananen' in t and '5,20 €' in t and 'Etwa 9,80 €' in t); bild('zettel2')
     tippe('Preise von REWE'); pruefe('Preise nach Laden', warte('1,29 €', 10)); bild('laden'); tippe('Neueste Preise aus allen Läden')
     tippe('Milch abhaken'); pruefe('Abhaken', warte('Im Korb', 10)); bild('korb'); tippe('Aufräumen'); time.sleep(1); pruefe('Aufräumen entfernt nur Abgehaktes', 'Im Korb' not in texte() and any('Bananen' in x for x in texte()))
     tippe('Was brauchst du?'); schreib('2 milch'); time.sleep(1); bild('vorschlag'); tippe('Auf den Zettel'); tastatur_zu(); pruefe('Zuordnung bleibt gemerkt', warte('2 × milch', 10) and any('2,30 €' in x for x in texte()))
@@ -181,8 +188,8 @@ elif TEIL == 'bilder':
     for n in (['rewe.jpg'], ['aldi1.jpg', 'aldi2.jpg'], ['lidl.jpg']):
         waehle(*n); pruefe('Gelesen: ' + n[0], warte('Die Summe passt', 200))
         if n[0] == 'lidl.jpg': bild('2')
-        tippe('Bon speichern'); warte('Kassenbon fotografieren', 20); time.sleep(3)
-    bild('5'); tippe('Preise'); time.sleep(2); bild('3')
+        tippe('Bon speichern'); time.sleep(2); n[0] == 'lidl.jpg' and (time.sleep(3), bild('6')); sh('input keyevent 4'); warte('Kassenbon scannen', 20); time.sleep(3)
+    bild('5'); tippe('Ausgaben'); time.sleep(2); bild('7'); tippe('Preise'); time.sleep(2); bild('3')
     tippe('Vollmilch 3,8%', 5, True) or tippe('VOLLMILCH 3,8%', 5, True); warte('In deinen Läden', 10)
     tippe('Umbenennen'); warte('Gibst du zwei', 10); n = [k for k in knoten() if k['class'].endswith('EditText')][-1]; sh('input tap %d %d' % wo(n)); sh('input keyevent 123 ' + '67 ' * 30); schreib('Vollmilch'); tippe('Fertig'); warte('Alle Einkäufe', 10); time.sleep(1); bild('4')
     sh('input keyevent 4'); time.sleep(1); tippe('Zettel')
@@ -209,29 +216,39 @@ else:
     # Teilen aus einer anderen App
     uri = re.search(r'_id=(\d+)', sh("content query --uri content://media/external/images/media --projection _id --where \"_display_name='rewe.jpg'\"") or ''); print(uri)
     # Kamera: öffnet sich und kommt sauber zurück. Währenddessen kein Update.
-    sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); tippe('Kassenbon fotografieren'); time.sleep(8)
+    sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); tippe('Kassenbon scannen'); time.sleep(12)
     def kamerafragen():
         """Die Kamera-App fragt beim ersten Start nach Ort und Rechten."""
         for _ in range(5):
             n = {x: wo(k) for k in knoten() for x in (k['text'], k['content-desc'])}; q = [t for t in ('NEXT', 'Next', 'While using the app', 'WHILE USING THE APP', 'Allow', 'ALLOW', 'Deny', 'No thanks') if t in n]
             if not q: return
             sh('input tap %d %d' % n[q[0]]); time.sleep(2)
-    kamerafragen()
-    vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); pruefe('Kamera geht auf', 'bonblick' not in vorn and ('amera' in vorn)); bild('kamera')
-    if API >= 31: print(sh(f'cmd jobscheduler run -f {P} 7').strip()); time.sleep(15); pruefe('Kein Update, während die Kamera offen ist', nummer() == '1')
-    if API < 30:
-        # Beim Auslösen stürzt der ganze Simulator mit Android 9 ab („FATAL: Unknown format: 0x18“). Dort zählt nur der Abbruch.
-        for _ in range(3):
+    vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); bild('scanner'); print('   ', texte()[:20])
+    pruefe('Scanner geht auf oder bietet die Kamera an', 'gms' in vorn or bool(finde('Scanner nicht verfügbar')))
+    if 'gms' in vorn:
+        if API >= 31: print(sh(f'cmd jobscheduler run -f {P} 7').strip()); time.sleep(15); pruefe('Kein Update, während der Scanner offen ist', nummer() == '1')
+        for _ in range(4):
             sh('input keyevent 4'); time.sleep(2)
             if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
-        pruefe('Zurück aus der Kamera ohne Foto', warte('Kassenbon fotografieren', 10)); bild('nach-kamera')
+        pruefe('Zurück aus dem Scanner ohne Bild', warte('Kassenbon scannen', 10))
     else:
-        for _ in range(3):
-            sh('input keyevent 27'); time.sleep(6); bild('kamera2')
-            for t in ('Done', 'DONE', 'OK'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(3))
-            if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
-            kamerafragen()
-        pruefe('Foto kommt in der App an', warte('Kein Bon erkannt', 120) or warte('Bon prüfen', 5)); bild('nach-kamera'); tippe('Abbrechen', 5)
+        tippe('Fotografieren'); time.sleep(8)
+        kamerafragen()
+        vorn = sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'); print(vorn); pruefe('Kamera geht auf', 'bonblick' not in vorn and ('amera' in vorn)); bild('kamera')
+        if API >= 31: print(sh(f'cmd jobscheduler run -f {P} 7').strip()); time.sleep(15); pruefe('Kein Update, während die Kamera offen ist', nummer() == '1')
+        if API < 30:
+            # Beim Auslösen stürzt der ganze Simulator mit Android 9 ab („FATAL: Unknown format: 0x18“). Dort zählt nur der Abbruch.
+            for _ in range(3):
+                sh('input keyevent 4'); time.sleep(2)
+                if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
+            pruefe('Zurück aus der Kamera ohne Foto', warte('Kassenbon scannen', 10)); bild('nach-kamera')
+        else:
+            for _ in range(3):
+                sh('input keyevent 27'); time.sleep(6); bild('kamera2')
+                for t in ('Done', 'DONE', 'OK'): p = finde(t); p and (sh('input tap %d %d' % p), time.sleep(3))
+                if 'bonblick' in sh('dumpsys activity activities | grep -m3 -i "resumedActivity"'): break
+                kamerafragen()
+            pruefe('Foto kommt in der App an', warte('Kein Bon erkannt', 120) or warte('Bon prüfen', 5)); bild('nach-kamera'); tippe('Abbrechen', 5)
 
     sh('input keyevent 3'); start(); tippe('Einspielen')
     for _ in range(25):

@@ -34,89 +34,114 @@ final class Leser {
         int hoch() { return u - o; }
     }
 
-    private static final class Reihe {
-        double y;
+    /** Ein Stück Text, das die Texterkennung am Stück gelesen hat: ein Name, ein Preis. */
+    private static final class Stueck {
         final List<Wort> w = new ArrayList<>();
+        double x1, y1, x2, y2, neigung = Double.NaN, y;
+        int l = Integer.MAX_VALUE, r = Integer.MIN_VALUE;
+
+        void fertig() {
+            w.sort(Comparator.comparingInt(a -> a.l));
+            Wort a = w.get(0), b = w.get(w.size() - 1);
+            x1 = (a.l + a.r) / 2.0; y1 = a.mitte(); x2 = (b.l + b.r) / 2.0; y2 = b.mitte();
+            for (Wort q : w) { l = Math.min(l, q.l); r = Math.max(r, q.r); }
+            neigung = a.neigung;
+        }
     }
+
+    private static final class Reihe { double y; final List<Stueck> s = new ArrayList<>(); }
 
     /**
      * Fasst zusammen, was auf gleicher Höhe steht: links die Ware, rechts der Preis.
-     * Fotos sind schief und Bons wölben sich. Aus der Neigung der Zeilen folgt ungefähr, wie weit die Preise verrutscht sind.
-     * Rund um diesen Wert werden mehrere Lagen probiert. Es gewinnt die, bei der Mengen und Summe am besten aufgehen.
+     * Bons liegen schief und wellen sich. Jedes Stück wird deshalb entlang der Schräge, die der Text rundherum hat, in die Mitte des Bons verlängert.
+     * Stehen die Preise dann immer noch versetzt, wird die Preisspalte etwas verschoben, aber nur, wenn die Rechnung auf dem Bon danach genau aufgeht.
      */
     static List<String> zeilen(List<Wort> alle) {
         if (alle.isEmpty()) return new ArrayList<>();
-        int l = Integer.MAX_VALUE, r = 0, o = Integer.MAX_VALUE, u = 0;
-        List<Integer> hoehen = new ArrayList<>();
-        for (Wort w : alle) { l = Math.min(l, w.l); r = Math.max(r, w.r); o = Math.min(o, w.o); u = Math.max(u, w.u); hoehen.add(w.hoch()); }
-        hoehen.sort(null);
-        double mx = (l + r) / 2.0, my = (o + u) / 2.0, breit = Math.max(1, r - l), hoch = Math.max(1, u - o), h = Math.max(1, hoehen.get(hoehen.size() / 2));
-        double[] k = lage(alle, mx, my, breit, hoch);
-        // Von der wahrscheinlichsten Lage nach außen. Geht alles auf, ist sofort Schluss.
-        List<double[]> lagen = new ArrayList<>();
-        for (int i = -9; i <= 9; i++) for (int j = -3; j <= 3; j++) lagen.add(new double[]{i * .2, j * .5, .25 * Math.abs(i * .2) + .15 * Math.abs(j * .5)});
-        lagen.sort(Comparator.comparingDouble(a -> a[2]));
-        List<String> beste = null;
-        double hoechst = 0;
-        Set<List<String>> bekannt = new HashSet<>();
-        for (double[] p : lagen) {
-            List<String> z = reihen(alle, k[0] + p[0] * h, k[1], k[2] + p[1] * h, mx, my, breit, hoch);
-            if (!bekannt.add(z)) continue;
-            Bon b = lies(z);
-            if (geht(b)) return z;
-            double wert = guete(b) - p[2];
-            if (beste == null || wert > hoechst) { beste = z; hoechst = wert; }
-        }
-        return beste;
-    }
-
-    /** Schräge, ihre Änderung von oben nach unten und Wölbung, geschätzt aus der Neigung aller längeren Zeilen. */
-    private static double[] lage(List<Wort> alle, double mx, double my, double breit, double hoch) {
-        List<Double> n = new ArrayList<>();
-        for (Wort w : alle) if (!Double.isNaN(w.neigung)) n.add(w.neigung);
-        if (n.isEmpty()) return new double[3];
+        Map<Integer, Stueck> m = new LinkedHashMap<>();
+        for (Wort w : alle) m.computeIfAbsent(w.zeile, n -> new Stueck()).w.add(w);
+        List<Stueck> stuecke = new ArrayList<>(m.values());
+        int l = Integer.MAX_VALUE, r = 0;
+        for (Stueck q : stuecke) { q.fertig(); l = Math.min(l, q.l); r = Math.max(r, q.r); }
+        List<Double> n = new ArrayList<>(), hoehen = new ArrayList<>();
+        for (Stueck q : stuecke) if (!Double.isNaN(q.neigung)) n.add(q.neigung);
         n.sort(null);
-        double mitte = n.get(n.size() / 2);
-        // Kleinste Quadrate. Der Zusatz auf der Diagonale hält Änderung und Wölbung klein, wenn wenige Zeilen da sind.
-        double[][] m = new double[3][4];
-        m[1][1] = 1; m[2][2] = 1;
-        for (Wort w : alle) {
-            if (Double.isNaN(w.neigung) || Math.abs(w.neigung - mitte) > .12) continue;
-            double[] x = {1, (w.mitte() - my) / hoch, 2 * ((w.zl + w.zr) / 2.0 - mx) / breit};
-            for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) m[i][j] += x[i] * x[j]; m[i][3] += x[i] * w.neigung * breit; }
+        double mitte = n.isEmpty() ? 0 : n.get(n.size() / 2), mx = (l + r) / 2.0;
+        // Bei schräger Schrift ist der Kasten um ein Wort höher als die Schrift
+        for (Wort w : alle) hoehen.add(Math.max(w.hoch() * .4, w.hoch() - Math.abs(mitte) * (w.r - w.l)));
+        hoehen.sort(null);
+        double h = Math.max(1, hoehen.get(hoehen.size() / 2));
+        for (Stueck q : stuecke) {
+            boolean links = q.x2 < mx, rechts = q.x1 > mx;
+            double x = links ? q.x2 : rechts ? q.x1 : mx, y = links ? q.y2 : rechts ? q.y1 : q.x2 - q.x1 < 1 ? q.y1 : q.y1 + (q.y2 - q.y1) * (mx - q.x1) / (q.x2 - q.x1);
+            q.y = y + schraege(stuecke, mitte, (x + mx) / 2, y + mitte * (mx - x), mx, h) * (mx - x);
         }
-        if (m[0][0] == 0) return new double[]{mitte * breit, 0, 0};
-        for (int i = 0; i < 3; i++) {
-            for (int z = i + 1; z < 3; z++) { double f = m[z][i] / m[i][i]; for (int j = i; j < 4; j++) m[z][j] -= f * m[i][j]; }
+        List<String> erste = reihen(stuecke, mx, h, 0, 0);
+        Bon b = lies(erste);
+        if (geht(b) || b.summe < 0 && !mitSumme(erste)) return erste;
+        double oben = Double.MAX_VALUE, unten = -Double.MAX_VALUE;
+        for (Stueck q : stuecke) { oben = Math.min(oben, q.y); unten = Math.max(unten, q.y); }
+        List<double[]> lagen = new ArrayList<>();
+        for (int i = -12; i <= 12; i++) for (int j = -4; j <= 4; j++) if (i != 0 || j != 0) lagen.add(new double[]{i * .15, j * .15});
+        lagen.sort(Comparator.comparingDouble(a -> Math.abs(a[0]) + Math.abs(a[1])));
+        for (double[] v : lagen) {
+            List<String> z = reihen(stuecke, mx, h, v[0] * h, v[1] * h * 2 / Math.max(1, unten - oben));
+            Bon a = lies(z);
+            if (a.summe > 0 && geht(a)) return z;
         }
-        double[] e = new double[3];
-        for (int i = 2; i >= 0; i--) { e[i] = m[i][3]; for (int j = i + 1; j < 3; j++) e[i] -= m[i][j] * e[j]; e[i] /= m[i][i]; }
-        return e;
+        return erste;
     }
 
-    private static List<String> reihen(List<Wort> alle, double schraeg, double aenderung, double bogen, double mx, double my, double breit, double hoch) {
-        Map<Integer, Reihe> stuecke = new LinkedHashMap<>();
-        for (Wort w : alle) {
-            double x = ((w.l + w.r) / 2.0 - mx) / breit, y = w.mitte() - (schraeg + aenderung * (w.mitte() - my) / hoch) * x - bogen * x * x;
-            Reihe t = stuecke.computeIfAbsent(w.zeile, n -> new Reihe());
-            t.w.add(w);
-            t.y += (y - t.y) / t.w.size();
+    private static boolean mitSumme(List<String> zeilen) { for (String z : zeilen) { Matcher m = ZEILE.matcher(glatt(z)); if (SUMME.matcher(m.matches() ? m.group(1).trim() : glatt(z)).matches()) return true; } return false; }
+
+    /** Schräge des Textes rund um diese Stelle. Lange Zeilen verraten sie am genauesten. */
+    private static double schraege(List<Stueck> alle, double mitte, double x, double y, double mx, double h) {
+        double summe = mitte * h * 2, gewicht = h * 2;
+        for (Stueck q : alle) {
+            if (Double.isNaN(q.neigung) || Math.abs(q.neigung - mitte) > .15) continue;
+            double qx = (q.x1 + q.x2) / 2, dy = ((q.y1 + q.y2) / 2 + mitte * (mx - qx) - y) / (5 * h), dx = (qx - x) / (8 * h);
+            double g = (q.r - q.l) * Math.exp(-dy * dy - dx * dx);
+            summe += g * q.neigung;
+            gewicht += g;
         }
-        List<Reihe> lage = new ArrayList<>(stuecke.values()), reihen = new ArrayList<>();
-        lage.sort(Comparator.comparingDouble(a -> a.y));
-        int teile = 0;
-        for (Reihe t : lage) {
-            Reihe r = reihen.isEmpty() ? null : reihen.get(reihen.size() - 1);
-            if (r == null || t.y - r.y > Math.min(t.w.get(0).hoch(), r.w.get(r.w.size() - 1).hoch()) * .55) { r = new Reihe(); reihen.add(r); teile = 0; }
-            r.w.addAll(t.w);
-            r.y += (t.y - r.y) / ++teile;
+        return summe / gewicht;
+    }
+
+    /** Die am besten passenden Stücke finden zuerst zusammen. Was sich nebeneinander nicht ausgeht, gehört nicht in eine Zeile. */
+    private static List<String> reihen(List<Stueck> stuecke, double mx, double h, double versatz, double aenderung) {
+        int n = stuecke.size();
+        double my = 0;
+        for (Stueck q : stuecke) my += q.y / n;
+        double[] y = new double[n];
+        Reihe[] wo = new Reihe[n];
+        for (int i = 0; i < n; i++) {
+            Stueck q = stuecke.get(i);
+            y[i] = q.y + (q.l > mx ? versatz + aenderung * (q.y - my) : 0);
+            wo[i] = new Reihe();
+            wo[i].y = y[i];
+            wo[i].s.add(q);
         }
+        List<double[]> paare = new ArrayList<>();
+        for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) { double d = Math.abs(y[i] - y[j]); if (d < .6 * h) paare.add(new double[]{d, i, j}); }
+        paare.sort(Comparator.comparingDouble(a -> a[0]));
+        for (double[] p : paare) {
+            Reihe a = wo[(int) p[1]], b = wo[(int) p[2]];
+            if (a == b || Math.abs(a.y - b.y) > .6 * h) continue;
+            boolean frei = true;
+            for (Stueck q : a.s) for (Stueck v : b.s) frei &= Math.min(q.r, v.r) - Math.max(q.l, v.l) < .5 * h;
+            if (!frei) continue;
+            a.y = (a.y * a.s.size() + b.y * b.s.size()) / (a.s.size() + b.s.size());
+            a.s.addAll(b.s);
+            for (int i = 0; i < n; i++) if (wo[i] == b) wo[i] = a;
+        }
+        List<Reihe> reihen = new ArrayList<>(new java.util.LinkedHashSet<>(java.util.Arrays.asList(wo)));
+        reihen.sort(Comparator.comparingDouble(a -> a.y));
         List<String> fertig = new ArrayList<>();
-        for (Reihe r : reihen) {
-            r.w.sort(Comparator.comparingInt(a -> a.l));
-            StringBuilder s = new StringBuilder();
-            for (Wort w : r.w) s.append(s.length() == 0 ? "" : " ").append(w.text);
-            fertig.add(s.toString());
+        for (Reihe q : reihen) {
+            q.s.sort(Comparator.comparingInt(a -> a.l));
+            StringBuilder b = new StringBuilder();
+            for (Stueck v : q.s) for (Wort w : v.w) b.append(b.length() == 0 ? "" : " ").append(w.text);
+            fertig.add(b.toString());
         }
         return fertig;
     }
@@ -191,21 +216,25 @@ final class Leser {
 
     private static final String GELD = "\\d{1,4}\\s?[.,]\\s?\\d{2}", MAL = "\\s*[xX×*]\\s*";
     /** Am Ende steht der Betrag, dahinter oft ein Buchstabe für die Steuer. */
-    private static final Pattern ZEILE = Pattern.compile("^(.*?)(?<![\\d.,])([-–—]\\s?)?(" + GELD + ")\\s*([-–—])?\\s*(?:EUR|€)?\\s*(?:[A-Z\\d]{1,2}|[A-Z]{1,2}\\s?[*#]?|[*#])?\\s*[*.]?$");
-    private static final Pattern STUECK = Pattern.compile("(?i)^\\W*(\\d{1,3})\\s*(?:st(?:k|ck|ück|uck)?\\.?)?" + MAL + "(?:EUR|€)?\\s*(" + GELD + ")\\s*(?:EUR|€)?(?:\\s*/?\\s*st(?:k|ck|ück)?\\.?)?\\s*(.*)$");
+    private static final Pattern ZEILE = Pattern.compile("^(.*?)(?<![\\d.,])([-–—]\\s?)?(" + GELD + ")\\s*([-–—])?\\s*(?:E[UL]{1,2}R?|€)?\\s*(?:[A-Z\\d]{1,2}|[A-Z]{1,2}\\s?[*#xXkK]?|[*#])?\\s*[*.]?$");
+    private static final Pattern STUECK = Pattern.compile("(?i)^\\W*(\\d{1,3})[\\s.]*(?:st(?:k|ck|ück|uck)?\\.?)?" + MAL + "(?:EUR|€)?\\s*(" + GELD + ")\\s*(?:EUR|€)?(?:\\s*/?\\s*st(?:k|ck|ück)?\\.?)?[\\s.]*(.*)$");
     private static final Pattern STUECK_HINTEN = Pattern.compile("(?i)^(.*?)\\s+(" + GELD + ")\\s*(?:EUR|€)?" + MAL + "(\\d{1,3})\\s*(?:st(?:k|ck|ück)?\\.?)?$");
     private static final Pattern STUECK_MITTE = Pattern.compile("(?i)^(.*?\\p{L}.*?)\\s+(\\d{1,3})\\s*(?:st(?:k|ck|ück)?\\.?)?" + MAL + "(" + GELD + ")\\s*(?:EUR|€)?$");
     private static final Pattern STUECK_VORN = Pattern.compile("^(\\d{1,2})\\s*[xX×]\\s+(.*\\p{L}.*)$");
     private static final Pattern GEWICHT = Pattern.compile("(?i)^(.*?)(\\d{1,3}\\s?[.,]\\s?\\d{3})\\s*kg\\s*[x×*]?\\s*(?:EUR|€)?\\s*(" + GELD + ")\\s*(?:EUR|€)?\\s*(?:/\\s*(?:1\\s*)?kg)?\\s*(.*)$");
-    private static final String SUMMENWORT = "(?:gesamt\\s?-?\\s?summe|gesamt\\s?betrag|gesamt|summe|su[mn]{2}e|zu\\s?zah[l1i]en|zah[l1i]betrag|endbetrag|rechnungsbetrag|betrag|total)";
-    private static final Pattern SUMME = Pattern.compile("(?i)^\\W*" + SUMMENWORT + "(?:\\s*(?:EUR|€|inkl\\.?|MwSt\\.?|\\[?\\(?\\d{1,3}\\)?\\]?(?:\\s*(?:art(?:ikel)?|pos(?:ten)?)\\.?)?|[:=]))*\\s*$");
+    /** Lidl schreibt den Preis zuerst: „1,15 x 2“. */
+    private static final Pattern STUECK_ALLEIN = Pattern.compile("^\\W*(\\d{1,3}\\s?[.,]\\s?\\d{2})\\s*[xX×*]\\s*(\\d{1,2})\\W*$");
+    /** Kaufland druckt nur Gewicht und Betrag: „0,329 kg 1,25 B“. */
+    private static final Pattern NUR_GEWICHT = Pattern.compile("(?i)^(.*?)(\\d{1,3}[.,]\\d{3})\\s*kg\\W*$");
+    private static final String SUMMENWORT = "(?:gesamt\\s?-?\\s?summe|gesamt\\s?betrag|gesamt|summe|s\\s?u\\s?[mnh]\\s?[mnh]\\s?e|m\\s?e|zu\\s?zah[l1i]en|zah[l1i]betrag|endbetrag|rechnungsbetrag|betrag|total)";
+    private static final Pattern SUMME = Pattern.compile("(?i)^\\W*" + SUMMENWORT + "(?:\\s*(?:E[UL]{1,2}R|€|inkl\\.?|MwSt\\.?|\\[?\\(?\\d{1,3}\\)?\\]?(?:\\s*(?:art(?:ikel)?|pos(?:ten)?)\\.?)?|[:=]))*\\s*$");
     private static final Pattern ZWISCHEN = Pattern.compile("(?i)^\\W*(zwischen|zw\\W|z\\W?summe|netto\\s?summe|waren\\s?wert|teilsumme|subtotal|posten\\b|anzahl)");
     /** Ab hier kommen Bezahlung und Steuer, keine Waren mehr. */
-    private static final Pattern SCHLUSS = Pattern.compile("(?i)^\\W*(geg\\b|gegeben|bar\\b|bargeld|r[üu]ckgeld|wechselgeld|mwst|steuer|girocard|ec[- ]|kartenzahlung|karte\\b|visa\\b|mastercard|kreditkarte|maestro|v ?pay|bezahlt)");
+    private static final Pattern SCHLUSS = Pattern.compile("(?i)^\\W*(geg\\b|gegeben|bar\\b|bargeld|r[üu]ckgeld|wechselgeld|mwst|steuer|girocard|ec[- ]|kartenzahlung|karte\\b|visa\\b|mastercard|kreditkarte|maestro|v ?pay|bezahlt|k ?u ?n ?d ?e ?n ?b ?e ?l ?e ?g|h[äa]ndlerbeleg|terminal|beleg-?nr|netto\\s+\\d|datum\\b|uhrzeit|vielen dank|zahlung)");
     private static final Pattern RABATT = Pattern.compile("(?i)rabatt|preisvorteil|nachlass|coupon|gutschein|ersparnis|storno|skonto|treuepunkte|aktionsvorteil");
-    private static final Pattern PFAND = Pattern.compile("(?i)pfand|leergut");
+    private static final Pattern PFAND = Pattern.compile("(?i)pfand|leerg");
     private static final Pattern KEIN_NAME = Pattern.compile("(?i)^\\W*(eur|euro|€|preis.*|bezeichnung.*|artikel|menge.*|kasse.*|bon\\b.*|beleg.*|uid.*|tel.*|ust.*|st\\.?-?nr.*|\\d{5} .*|.*stra(ß|ss)e.*|.*str\\. ?\\d+.*)\\W*$");
-    private static final Pattern TAG = Pattern.compile("(?<!\\d)(\\d{1,2})\\s?[./-]\\s?(\\d{1,2})\\s?[./-]\\s?(20\\d{2}|\\d{2})(?!\\d)"), ISO = Pattern.compile("(20\\d{2})-(\\d{2})-(\\d{2})"), ZEIT = Pattern.compile("\\d{1,2}:\\d{2}");
+    private static final Pattern TAG = Pattern.compile("(?<!\\d)(\\d{1,2})\\s?[.,/-]\\s?(\\d{1,2})\\s?[./-]\\s?(20\\d{2}|\\d{2})(?!\\d)"), ISO = Pattern.compile("(?<!\\d)(20\\d{2})-(\\d{2})-(\\d{2})(?!\\d)"), ZEIT = Pattern.compile("\\d{1,2}:\\d{2}");
     /** Muster und Name. Die mit ! kommen auch in Warennamen vor und zählen nur im Kopf des Bons. */
     private static final String[][] LAEDEN = {
             {"rewe", "REWE"}, {"nahkauf", "nahkauf"}, {"marktkauf", "Marktkauf"}, {"edeka|e ?center|e ?neukauf", "EDEKA"}, {"lidl", "Lidl"}, {"aldi", "ALDI"}, {"penny", "PENNY"}, {"kaufland", "Kaufland"},
@@ -223,7 +252,11 @@ final class Leser {
     /** Verwechselt das Lesen O mit 0 oder l mit 1, lässt sich das nur im Betrag am Zeilenende sicher sagen. */
     private static final Pattern VERLESEN = Pattern.compile("(?<![\\p{L}\\d.,])([\\dOoIl|]{1,4})\\s?[.,]\\s?([\\dOo]{2})(?=\\s*(?:EUR|€)?\\s*[A-Z\\d]?\\s?[*#]?\\s*$)");
 
+    private static final Pattern GESPERRT = Pattern.compile("(?<!\\S)(?:\\p{L} ){3,}\\p{L}(?!\\S)");
+
     static String glatt(String s) {
+        Matcher g = GESPERRT.matcher(s);
+        if (g.find()) s = s.substring(0, g.start()) + g.group().replace(" ", "") + s.substring(g.end());
         s = s.replaceAll("(?<=\\d[.,]) (?=\\d)|(?<=\\d) (?=[.,]\\d{2}(?!\\d))", "").replaceAll("\\s+", " ").trim();
         Matcher m = VERLESEN.matcher(s);
         if (m.find() && m.group(1).matches(".*\\d.*|[OoIl|]") )
@@ -247,19 +280,24 @@ final class Leser {
         Bon b = new Bon();
         Menge vorab = null;
         String name = null;
-        boolean summeFolgt = false, fertig = false;
+        boolean summeFolgt = false, fertig = false, zu = false;
         int kopf = zeilen.size();
         for (int i = 0; i < zeilen.size() && !fertig; i++) {
             String s = glatt(zeilen.get(i));
             Matcher z = ZEILE.matcher(s);
             boolean preis = z.matches() && !(TAG.matcher(s).find() && ZEIT.matcher(s).find());
+            // Hinter den Waren stehen Bezahlung, Steuer und Kartenbeleg. Dort wird nur noch die Summe gesucht, falls sie erst dann kommt.
+            if (zu) {
+                if (summeFolgt && preis && buchstaben(z.group(1)) == 0 || preis && SUMME.matcher(z.group(1).trim()).matches()) { b.summe = cent(z.group(3)); fertig = true; }
+                summeFolgt = SUMME.matcher(s).matches();
+                continue;
+            }
             if (!preis) {
                 if (SUMME.matcher(s).matches()) { summeFolgt = !b.posten.isEmpty(); continue; }
                 // Gewicht oder Stückzahl ohne Betrag am Ende, etwa „0,616 kg x 1,99 EUR/kg“
                 Menge m = menge(s, null);
                 if (m != null) { if (!passend(b, m)) { if (vorab != null) b.offen++; vorab = m; } name = null; continue; }
-                if (!b.posten.isEmpty() && SCHLUSS.matcher(s).find()) break;
-                if (name != null && !b.posten.isEmpty()) b.offen++;
+                if (!b.posten.isEmpty() && SCHLUSS.matcher(s).find()) { zu = true; continue; }
                 name = buchstaben(s) >= 3 && !KEIN_NAME.matcher(s).matches() ? s : null;
                 continue;
             }
@@ -276,11 +314,16 @@ final class Leser {
                 continue;
             }
             if (ZWISCHEN.matcher(vorn).find()) continue;
-            if (!b.posten.isEmpty() && SCHLUSS.matcher(vorn).find()) break;
+            if (!b.posten.isEmpty() && SCHLUSS.matcher(vorn).find()) { zu = true; continue; }
             if (b.posten.isEmpty()) kopf = Math.min(kopf, i);
 
             // Reine Mengenzeile: „2 Stk x 0,65“, auch mit Betrag dahinter „2 x 0,65 1,30 A“
             Menge nur = menge(s, null), mit = menge(vorn, betrag);
+            Matcher kg = NUR_GEWICHT.matcher(vorn);
+            if (mit == null && kg.matches() && betrag > 0 && !s.toLowerCase(Locale.ROOT).contains("/kg")) {
+                double wie = Double.parseDouble(kg.group(2).replace(',', '.'));
+                if (wie > 0) { mit = new Menge(); mit.wie = wie; mit.einheit = "kg"; mit.einzel = (int) Math.round(betrag / wie); mit.rest = buchstaben(kg.group(1)) >= 2 ? kg.group(1).trim() : ""; }
+            }
             if (mit == null && nur != null) { if (!passend(b, nur)) { if (vorab != null) b.offen++; vorab = nur; } name = null; continue; }
             Bon.Posten p;
             if (mit != null && mit.rest.isEmpty()) {
@@ -342,6 +385,11 @@ final class Leser {
             m.einheit = "";
             m.einzel = cent(k.group(2));
             m.rest = buchstaben(k.group(3)) >= 2 ? k.group(3).trim() : "";
+        } else if (betrag == null && (k = STUECK_ALLEIN.matcher(s)).matches()) {
+            m.wie = Integer.parseInt(k.group(2));
+            m.einheit = "";
+            m.einzel = cent(k.group(1));
+            m.rest = "";
         } else return null;
         if (m.wie <= 0) return null;
         if (betrag == null) return m.rest.isEmpty() || m.rest.length() < 3 ? m : null;
@@ -370,6 +418,11 @@ final class Leser {
                 }
                 if (wer != null) return wer;
             }
+        // Ein Buchstabe falsch oder eine Lücke im Logo: „Kauiland“, „Kauf land“
+        for (int i = 0; i < Math.min(kopf, zeilen.size()); i++) {
+            String k = schluessel(zeilen.get(i));
+            for (String[] l : LAEDEN) { String n = schluessel(l[1]); if (n.length() >= 5 && k.length() >= 5 && gleich(k, n) >= .8) return l[1]; }
+        }
         for (int i = 0; i < Math.min(kopf, 6); i++) {
             String s = zeilen.get(i).trim();
             if (buchstaben(s) >= 3 && buchstaben(s) * 2 > s.length() && !KEIN_NAME.matcher(s).matches()) return s.length() > 30 ? s.substring(0, 30).trim() : s;

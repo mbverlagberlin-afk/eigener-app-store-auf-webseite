@@ -192,4 +192,56 @@ public class LeserTest {
         System.out.println("Schieflagen richtig gelesen: " + gut + " von " + alle + "  " + schlecht);
         assertEquals(schlecht.toString(), alle, gut);
     }
+
+    private static Bon echt(String s) {
+        Bon b = Leser.lies(Leser.zeilen(EchteBons.worte(s)), HEUTE);
+        assertEquals(b.gerechnet(), b.summe);
+        assertEquals(0, b.offen);
+        return b;
+    }
+
+    @Test public void echterBonGerade() {
+        Bon b = echt(EchteBons.GERADE);
+        assertEquals("ZIEGENFRISCHKAES|1.0|219|219|0\nWURZELBROT HELL|1.0|119|119|0\nJA! EIERSALAT|1.0|89|89|0\nHUMMUS TAHINI|1.0|199|199|0\nFEIGE BLAU|2.0|49|98|0\nKAROTTE M. GRUEN|1.0|99|99|0\nBIO EIER M/L|1.0|329|329|0\nSCHLEFI BORDEL..|2.0|219|438|0\nPESTO ROSSO|1.0|199|199|0\nLEERGUT EINWEG|3.0|-25|-75|1\nLEERG. MW V. ST|6.0|-8|-48|1\n", kurz(b));
+        assertEquals(1666, b.summe);
+    }
+
+    @Test public void echterBonSehrSchief() {
+        Bon b = echt(EchteBons.SCHIEF);
+        assertEquals(3364, b.summe);
+        assertEquals("CALIFORNIA TERIY X01|1.0|695|695|0\nHERBSTBOX X01|1.0|1995|1995|0\nTOMATE DIVINO|1.0|249|249|0\nJA! MARKENBUTTER|2.0|135|270|0\nNIVEA|1.0|155|155|0\n", kurz(b));
+    }
+
+    @Test public void echterBonMitZwischensummeUndGesperrterSumme() { Bon b = echt(EchteBons.ALDI); assertEquals(1897, b.summe); assertEquals(3, b.posten.size()); }
+
+    @Test public void echterBonMitUeberschriftenUndGewicht() {
+        Bon b = echt(EchteBons.KAUFLAND);
+        assertEquals(2364, b.summe);
+        assertEquals(13, b.posten.size());
+        assertTrue(kurz(b).contains("Schweineschnitzel|0.329kg|380|125|0"));
+    }
+
+    @Test public void nurWasUeberDerSummeSteht() {
+        Bon b = lies("ALDI SÜD", "Milch 1,19 A", "Brot 2,29 A", "S u m m e 3,48", "Kartenzahlung 3,48", "Pfandbon 4,00", "Rabattkarte 9,99", "A 7,0% Netto 3,25 MwSt 0,23");
+        assertEquals(2, b.posten.size());
+        assertEquals(348, b.summe);
+    }
+
+    @Test public void bereiche() {
+        String[][] w = {{"BIO VOLLMILCH 3,8%", "Milch, Käse und Eier"}, {"Apfelsaft", "Getränke"}, {"Schweineschnitzel", "Fleisch, Wurst und Fisch"}, {"Vollmilchschokolade", "Süßes und Snacks"}, {"Riesling", "Getränke"}, {"ZIEGENFRISCHKAES", "Milch, Käse und Eier"},
+                {"WURZELBROT HELL", "Brot und Backwaren"}, {"KAROTTE M. GRUEN", "Obst und Gemüse"}, {"Eisbergsalat", "Obst und Gemüse"}, {"K.XXL.Katzennahr.", "Tierbedarf"}, {"Super E5", "Tanken"}, {"Toilettenpapier", "Haushalt und Drogerie"}, {"Basmatireis", "Vorräte und Fertiges"}, {"Gutschein", "Sonstiges"}};
+        for (String[] x : w) assertEquals(x[0], x[1], Gruppen.von(x[0], "REWE"));
+        assertEquals(Gruppen.DROGERIE, Gruppen.von("Balea XY", "dm"));
+    }
+
+    @Test public void internetpreisNurWennEindeutig() {
+        List<Preisnetz.Produkt> vorher = Preisnetz.alle;
+        try {
+            Preisnetz.alle = Arrays.asList(new Preisnetz.Produkt("ja! Markenbutter", "250 g"), new Preisnetz.Produkt("Bio Eier", "6 Stück"), new Preisnetz.Produkt("Bio Eier", "10 Stück"), new Preisnetz.Produkt("Barilla Pesto Rosso", "200 g"));
+            assertEquals("ja! Markenbutter", Preisnetz.sicher("JA! MARKENBUTTER 250G").name);
+            org.junit.Assert.assertNull(Preisnetz.sicher("BIO EIER M/L"));
+            org.junit.Assert.assertNull(Preisnetz.sicher("PESTO ROSSO"));
+            assertEquals("Barilla Pesto Rosso", Preisnetz.aehnlich("PESTO ROSSO").get(0).name);
+        } finally { Preisnetz.alle = vorher; }
+    }
 }

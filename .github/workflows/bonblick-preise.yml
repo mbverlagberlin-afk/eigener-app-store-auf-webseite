@@ -1,0 +1,22 @@
+name: Bonblick-Preise
+# Baut jeden Morgen die Preisliste für Bonblick. Sie liegt allein im Zweig bonblick-preise, immer nur der neueste Stand.
+on:
+  schedule: [{ cron: '17 3 * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: bonblick-preise
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 bonblick/preise/bauen.py
+      - run: |
+          mkdir /tmp/p
+          cp bonblick/preise/preise.json bonblick/preise/LIESMICH.md /tmp/p/
+          cd /tmp/p
+          git init -q -b bonblick-preise
+          git add .
+          git -c user.name=bonblick-preise -c user.email=preise@example.invalid commit -qm "Preisliste vom $(date +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/bonblick-preise

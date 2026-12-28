@@ -4,7 +4,7 @@ plugins { id 'com.android.application' }
 def schluessel = System.getenv('HDS_KEYSTORE')
 // Nur für Tests: andere Adresse und Version (-Pupdate=http://10.0.2.2:8000/version.json -Pnummer=1)
 def testUpdate = findProperty('update')
-def version = '1.0.0'
+def version = '1.1.0'
 
 android {
     namespace 'de.onemultimedia.bonblick'
@@ -13,9 +13,10 @@ android {
         applicationId 'de.onemultimedia.bonblick'
         minSdk 28
         targetSdk 36
-        versionCode((findProperty('nummer') ?: 10000) as int)
+        versionCode((findProperty('nummer') ?: 10100) as int)
         versionName version
         buildConfigField 'String', 'UPDATE', "\"${testUpdate ?: 'https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/bonblick/update/version.json'}\""
+        buildConfigField 'String', 'PREISE', "\"${testUpdate ? testUpdate.replace('version.json', 'preise.json') : 'https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/bonblick-preise/preise.json'}\""
         buildConfigField 'boolean', 'TEST', "${testUpdate != null}"
         manifestPlaceholders = [klartext: testUpdate != null]
         resourceConfigurations += ['de']
@@ -53,5 +54,7 @@ android {
 dependencies {
     // Liest Text direkt auf dem Handy, ohne Internet
     implementation 'com.google.mlkit:text-recognition:16.0.1'
+    // Scanner mit Randerkennung, Zuschneiden und Entzerren. Er kommt mit den Google-Play-Diensten, das Bild bleibt auf dem Handy
+    implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'
     testImplementation 'junit:junit:4.13.2'
 }

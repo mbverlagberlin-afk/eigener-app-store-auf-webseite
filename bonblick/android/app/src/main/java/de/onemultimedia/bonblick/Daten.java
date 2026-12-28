@@ -27,7 +27,7 @@ import java.util.Set;
 /** Einkaufszettel, Bons und Preise. Liegt nur auf dem Handy. */
 final class Daten extends SQLiteOpenHelper {
     private static final String NAME = "bonblick.db";
-    private static final int STAND = 1;
+    private static final int STAND = 2;
 
     static final class Preis { long tag; String laden, einheit; int cent; }
 
@@ -60,6 +60,8 @@ final class Daten extends SQLiteOpenHelper {
     final List<Bon> bons = new ArrayList<>();
     final Set<String> laeden = new LinkedHashSet<>();
     private final Map<String, Long> schluessel = new HashMap<>(), gemerkt = new HashMap<>();
+    private final Map<String, String> netz = new HashMap<>();
+    private final Map<Long, String> gruppen = new HashMap<>();
 
     Daten(Context c) { super(c, NAME, null, STAND); this.c = c; }
 
@@ -76,13 +78,21 @@ final class Daten extends SQLiteOpenHelper {
         d.execSQL("CREATE INDEX posten_bon ON posten(bon)");
         d.execSQL("CREATE INDEX posten_ware ON posten(ware)");
         d.execSQL("CREATE TABLE zettel(nr INTEGER PRIMARY KEY, name TEXT NOT NULL, ware INTEGER REFERENCES ware ON DELETE SET NULL, menge REAL NOT NULL, einheit TEXT NOT NULL, erledigt INTEGER NOT NULL)");
+        zwei(d);
     }
 
-    @Override public void onUpgrade(SQLiteDatabase d, int alt, int neu) { /* erste Fassung */ }
+    @Override public void onUpgrade(SQLiteDatabase d, int alt, int neu) { if (alt < 2) zwei(d); }
+
+    private static void zwei(SQLiteDatabase d) {
+        // Welches Produkt aus der Internetliste gemeint ist. Leer: keines davon
+        d.execSQL("CREATE TABLE netz(text TEXT PRIMARY KEY, produkt TEXT NOT NULL)");
+        // Bereich für die Auswertung, wenn der Nutzer ihn geändert hat
+        d.execSQL("CREATE TABLE gruppe(ware INTEGER PRIMARY KEY REFERENCES ware ON DELETE CASCADE, name TEXT NOT NULL)");
+    }
 
     void lade() {
         SQLiteDatabase d = getReadableDatabase();
-        waren.clear(); zettel.clear(); bons.clear(); laeden.clear(); schluessel.clear(); gemerkt.clear();
+        waren.clear(); zettel.clear(); bons.clear(); laeden.clear(); schluessel.clear(); gemerkt.clear(); netz.clear(); gruppen.clear();
         try (Cursor q = d.rawQuery("SELECT nr, name FROM ware ORDER BY name COLLATE LOCALIZED", null)) {
             while (q.moveToNext()) { Ware w = new Ware(); w.nr = q.getLong(0); w.name = q.getString(1); waren.put(w.nr, w); }
         }
@@ -97,6 +107,8 @@ final class Daten extends SQLiteOpenHelper {
         }
         try (Cursor q = d.rawQuery("SELECT text, ware FROM schluessel", null)) { while (q.moveToNext()) schluessel.put(q.getString(0), q.getLong(1)); }
         try (Cursor q = d.rawQuery("SELECT text, ware FROM gemerkt", null)) { while (q.moveToNext()) gemerkt.put(q.getString(0), q.getLong(1)); }
+        try (Cursor q = d.rawQuery("SELECT text, produkt FROM netz", null)) { while (q.moveToNext()) netz.put(q.getString(0), q.getString(1)); }
+        try (Cursor q = d.rawQuery("SELECT ware, name FROM gruppe", null)) { while (q.moveToNext()) gruppen.put(q.getLong(0), q.getString(1)); }
         try (Cursor q = d.rawQuery("SELECT nr, laden, tag, summe FROM bon ORDER BY tag DESC, nr DESC", null)) {
             while (q.moveToNext()) { Bon b = new Bon(); b.nr = q.getLong(0); b.laden = q.getString(1); b.tag = q.getLong(2); b.summe = q.getInt(3); bons.add(b); if (!b.laden.isEmpty()) laeden.add(b.laden); }
         }
@@ -162,6 +174,7 @@ final class Daten extends SQLiteOpenHelper {
     }
 
     void loese(Eintrag e) {
+        getWritableDatabase().delete("netz", "text = ?", new String[]{Leser.schluessel(e.name)});
         getWritableDatabase().delete("gemerkt", "text = ?", new String[]{Leser.schluessel(e.name)});
         aendere(e.nr, "ware", null);
     }
@@ -257,6 +270,8 @@ final class Daten extends SQLiteOpenHelper {
             }
             d.setTransactionSuccessful();
         } finally { d.endTransaction(); }
+        String k = netz.get(Leser.schluessel(w.name));
+        if (k != null && !netz.containsKey(Leser.schluessel(name))) merkeProdukt(name, k.isEmpty() ? null : Preisnetz.mit(k));
         lade();
         return ziel == null ? w.nr : ziel.nr;
     }
@@ -266,6 +281,60 @@ final class Daten extends SQLiteOpenHelper {
         if (w == null) return null;
         Preis p = laden == null ? null : w.in(laden);
         return p != null ? p : w.neu();
+    }
+
+    // ---- Preise aus dem Internet ----
+
+    /** Das Produkt aus der Internetliste: vom Nutzer gewählt oder eindeutig, sonst null. */
+    Preisnetz.Produkt produkt(String name) {
+        String k = netz.get(Leser.schluessel(name));
+        if (k == null) return Preisnetz.sicher(name);
+        return k.isEmpty() ? null : Preisnetz.mit(k);
+    }
+
+    void merkeProdukt(String name, Preisnetz.Produkt p) {
+        ContentValues v = new ContentValues();
+        v.put("text", Leser.schluessel(name)); v.put("produkt", p == null ? "" : p.kennung);
+        getWritableDatabase().insertWithOnConflict("netz", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        lade();
+    }
+
+    // ---- Ausgaben ----
+
+    static final class Ausgabe { Ware ware; String name, laden, gruppe; int betrag; long tag; }
+
+    /** Alle Zeilen der Bons von diesem bis zu jenem Tag, beide eingeschlossen. */
+    List<Ausgabe> ausgaben(long von, long bis) {
+        List<Ausgabe> l = new ArrayList<>();
+        long bon = -1;
+        String zuletzt = Gruppen.SONST;
+        try (Cursor q = getReadableDatabase().rawQuery("SELECT p.bon, p.ware, p.text, p.betrag, p.art, b.laden, b.tag FROM posten p JOIN bon b ON b.nr = p.bon WHERE b.tag BETWEEN ? AND ? ORDER BY b.tag DESC, p.bon, p.nr", new String[]{"" + von, "" + bis})) {
+            while (q.moveToNext()) {
+                Ausgabe a = new Ausgabe();
+                a.ware = q.isNull(1) ? null : waren.get(q.getLong(1));
+                a.name = a.ware == null ? q.getString(2) : a.ware.name;
+                a.betrag = q.getInt(3); a.laden = q.getString(5); a.tag = q.getLong(6);
+                if (q.getLong(0) != bon) { bon = q.getLong(0); zuletzt = Gruppen.SONST; }
+                // Ein Rabatt gehört zur Ware darüber
+                if (q.getInt(4) == Bon.PFAND) a.gruppe = Gruppen.PFAND;
+                else if (q.getInt(4) == Bon.RABATT) a.gruppe = zuletzt;
+                else a.gruppe = zuletzt = gruppe(a.ware, a.name, a.laden);
+                l.add(a);
+            }
+        }
+        return l;
+    }
+
+    String gruppe(Ware w, String name, String laden) {
+        String g = w == null ? null : gruppen.get(w.nr);
+        return g != null ? g : Gruppen.von(name, laden);
+    }
+
+    void setzeGruppe(Ware w, String name) {
+        ContentValues v = new ContentValues();
+        v.put("ware", w.nr); v.put("name", name);
+        getWritableDatabase().insertWithOnConflict("gruppe", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        lade();
     }
 
     // ---- Sicherung ----

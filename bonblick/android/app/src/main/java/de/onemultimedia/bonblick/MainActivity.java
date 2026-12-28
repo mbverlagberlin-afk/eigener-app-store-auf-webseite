@@ -6,6 +6,7 @@ import android.app.DatePickerDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
@@ -38,6 +39,10 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions;
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning;
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult;
+
 import org.json.JSONException;
 
 import java.io.File;
@@ -59,8 +64,8 @@ import java.util.regex.Pattern;
 /** Einkaufszettel, Kassenbons und Preise. */
 public final class MainActivity extends Activity {
     private static final String HAUS = "https://oneberlinmedia.de";
-    private static final int KAMERA = 1, AUSWAHL = 2, SICHERN = 3, HOLEN = 4;
-    private static final int ZETTEL = 0, BONS = 1, PREISE = 2;
+    private static final int KAMERA = 1, AUSWAHL = 2, SICHERN = 3, HOLEN = 4, SCAN = 5;
+    private static final int ZETTEL = 0, BONS = 1, PREISE = 2, AUSGABEN = 3;
     private static final float KLEIN = .6f;
     private static final DateTimeFormatter KURZ = DateTimeFormatter.ofPattern("d. MMM", Locale.GERMANY), LANG = DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMANY), MONAT = DateTimeFormatter.ofPattern("MMMM", Locale.GERMANY);
     static volatile boolean sichtbar;
@@ -143,6 +148,9 @@ public final class MainActivity extends Activity {
             if (e != null) try { entwurf = Bon.aus(e); pruefeBon(); } catch (JSONException x) { entwurf = null; }
         } else { raeumeFotos(); geteilt(getIntent()); }
         beschaeftigt = entwurf != null || foto != null;
+        new Thread(() -> {
+            if (Preisnetz.lade(getApplicationContext())) runOnUiThread(() -> { if (!isDestroyed() && oben.isEmpty() && !tastatur) frisch(); });
+        }).start();
         Updater.anzeige = this::zeigeUpdate;
         zeigeUpdate();
         Updater.suche(this, true);
@@ -172,9 +180,9 @@ public final class MainActivity extends Activity {
         leiste.removeAllViews();
         leiste.addView(u.linie());
         LinearLayout r = u.reihe();
-        String[] namen = {"Zettel", "Bons", "Preise"};
-        int[] bilder = {R.drawable.i_zettel, R.drawable.i_bon, R.drawable.i_preise};
-        for (int i = 0; i < 3; i++) {
+        String[] namen = {"Zettel", "Bons", "Preise", "Ausgaben"};
+        int[] bilder = {R.drawable.i_zettel, R.drawable.i_bon, R.drawable.i_preise, R.drawable.i_ausgaben};
+        for (int i = 0; i < namen.length; i++) {
             int ziel = i;
             boolean an = i == nr;
             LinearLayout k = u.senkrecht();
@@ -195,7 +203,7 @@ public final class MainActivity extends Activity {
         mitte.removeAllViews();
         zettelListe = vorschlaege = preisListe = null;
         eingabe = null;
-        mitte.addView(nr == ZETTEL ? zettel() : nr == BONS ? bons() : preise());
+        mitte.addView(nr == ZETTEL ? zettel() : nr == BONS ? bons() : nr == PREISE ? preise() : ausgaben());
     }
 
     /** Nach Änderungen: der sichtbare Bereich neu, ohne dass die Liste springt. */
@@ -376,6 +384,29 @@ public final class MainActivity extends Activity {
             Daten.Preis p = Daten.preis(w, wunschladen());
             vorschlaege.addView(zeile(w.name, p.laden.isEmpty() ? "" : "bei " + p.laden, einzelpreis(p), v -> schreibAuf(w)));
         }
+        if (s.length() < 3) return;
+        for (Preisnetz.Produkt q : Preisnetz.suche(s)) {
+            if (n++ >= 4) break;
+            Daten.Preis p = q.preis(wunschladen());
+            vorschlaege.addView(zeile(q.ganz(), "bei " + p.laden + ", aus dem Internet", euro(p.cent), v -> schreibProdukt(q)));
+        }
+    }
+
+    private void schreibProdukt(Preisnetz.Produkt q) {
+        Matcher m = MIT_MENGE.matcher(eingabe.getText().toString().trim());
+        double menge = m.matches() && m.group(1) != null ? Math.max(1, Integer.parseInt(m.group(1))) : 1;
+        d.merkeProdukt(q.ganz(), q);
+        d.aufZettel(q.ganz(), null, menge, "");
+        eingabe.setText("");
+        fuelleZettel();
+    }
+
+    /** Preis vom eigenen Bon, sonst aus dem Internet. */
+    private Daten.Preis preisFuer(Daten.Eintrag e, String laden) {
+        Daten.Preis p = Daten.preis(e.ware, laden);
+        if (p != null) return p;
+        Preisnetz.Produkt q = d.produkt(e.name);
+        return q == null ? null : q.preis(laden);
     }
 
     private String wunschladen() { String l = Updater.werte(this).getString("laden", null); return l != null && d.laeden.contains(l) ? l : null; }
@@ -385,13 +416,13 @@ public final class MainActivity extends Activity {
         l.removeAllViews();
         String laden = wunschladen();
         if (!d.zettel.isEmpty() && d.laeden.size() > 1) l.addView(ladenwahl(laden));
-        int cent = 0, ohne = 0, fremd = 0, offen = 0;
+        int cent = 0, ohne = 0, fremd = 0, netz = 0, offen = 0;
         boolean trenner = false;
         for (Daten.Eintrag e : d.zettel) {
-            Daten.Preis p = Daten.preis(e.ware, laden);
+            Daten.Preis p = preisFuer(e, laden);
             if (!e.erledigt) {
                 offen++;
-                if (e.betrag(p) < 0) ohne++; else { cent += e.betrag(p); if (laden != null && !p.laden.equals(laden)) fremd++; }
+                if (e.betrag(p) < 0) ohne++; else { cent += e.betrag(p); if (laden != null && !p.laden.equals(laden)) fremd++; if (Daten.preis(e.ware, laden) == null) netz++; }
             } else if (!trenner) {
                 trenner = true;
                 LinearLayout r = u.reihe();
@@ -407,14 +438,15 @@ public final class MainActivity extends Activity {
             l.addView(eintrag(e, p, laden));
         }
         if (d.zettel.isEmpty()) {
-            l.addView(leer(R.drawable.i_zettel, "Dein Zettel ist leer", d.bons.isEmpty() ? "Schreib oben auf, was du brauchst. Fotografiere nach dem Einkauf den Kassenbon, dann kennt Bonblick beim nächsten Mal die Preise." : "Schreib oben auf, was du brauchst. Preise von deinen Bons kommen automatisch dazu."));
-            if (d.bons.isEmpty()) { l.addView(u.luft(20)); l.addView(u.taste("Kassenbon fotografieren", true, v -> kamera()), new LinearLayout.LayoutParams(-1, -2)); }
+            l.addView(leer(R.drawable.i_zettel, "Dein Zettel ist leer", d.bons.isEmpty() ? "Schreib oben auf, was du brauchst. Scanne nach dem Einkauf den Kassenbon, dann kennt Bonblick beim nächsten Mal die Preise." : "Schreib oben auf, was du brauchst. Preise von deinen Bons kommen automatisch dazu."));
+            if (d.bons.isEmpty()) { l.addView(u.luft(20)); l.addView(u.taste("Kassenbon scannen", true, v -> scanne()), new LinearLayout.LayoutParams(-1, -2)); }
         }
         fuss.setVisibility(d.zettel.isEmpty() ? View.GONE : View.VISIBLE);
         summe.setText(offen == 0 ? "Alles im Korb" : offen == ohne ? offen == 1 ? "1 Sache" : offen + " Sachen" : "Etwa " + euro(cent));
         List<String> t = new ArrayList<>();
         if (ohne > 0) t.add(ohne == 1 ? "1 Sache ohne Preis" : ohne + " Sachen ohne Preis");
         if (fremd > 0) t.add(fremd == 1 ? "1 Preis aus einem anderen Laden" : fremd + " Preise aus anderen Läden");
+        if (netz > 0) t.add(netz == 1 ? "1 Preis aus dem Internet" : netz + " Preise aus dem Internet");
         summeKlein.setText(TextUtils.join(", ", t));
         summeKlein.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
     }
@@ -462,9 +494,11 @@ public final class MainActivity extends Activity {
             if (p != null) {
                 klein = (e.menge != 1 || !einheit.isEmpty() || !p.einheit.isEmpty() ? einzelpreis(p) + ", " : "") + (p.laden.isEmpty() ? "" : p.laden + ", ") + kurzesDatum(p.tag);
                 if (e.betrag(p) < 0) klein += p.einheit.isEmpty() ? "\nDer Preis gilt pro Stück" : "\nMenge in " + p.einheit + " fehlt";
-                Daten.Preis g = guenstiger(e.ware, p);
-                if (g != null && laden == null) { klein += "\n" + g.laden + " war günstiger: " + einzelpreis(g); }
-            } else if (!d.suche(e.name).isEmpty()) { klein = "Preis zuordnen"; farbe = R.color.marke; }
+                if (Daten.preis(e.ware, laden) == null) klein += ", aus dem Internet";
+                Daten.Preis g = e.ware == null ? null : guenstiger(e.ware, p), i = p.einheit.isEmpty() ? billigerImNetz(e.ware == null ? e.name : e.ware.name, p) : null;
+                if (laden == null && i != null && (g == null || i.cent < g.cent)) klein += "\n" + i.laden + " ist laut Internet günstiger: " + euro(i.cent);
+                else if (g != null && laden == null) { klein += "\n" + g.laden + " war günstiger: " + einzelpreis(g); }
+            } else if (!d.suche(e.name).isEmpty() || !Preisnetz.aehnlich(e.name).isEmpty()) { klein = "Preis zuordnen"; farbe = R.color.marke; }
             else if (!d.bons.isEmpty()) klein = "Noch kein Preis bekannt";
             if (!klein.isEmpty()) {
                 TextView x = u.text(klein, 14, farbe == R.color.marke, farbe);
@@ -491,6 +525,13 @@ public final class MainActivity extends Activity {
         return g;
     }
 
+    /** Der günstigste Internetpreis, wenn er unter diesem Preis liegt und nicht älter als drei Monate ist. Weniger als die Hälfte heißt meist: andere Packungsgröße. */
+    private Daten.Preis billigerImNetz(String name, Daten.Preis p) {
+        Preisnetz.Produkt q = d.produkt(name);
+        if (q != null) for (Daten.Preis x : q.preise) if (x.cent < p.cent && x.cent * 2 > p.cent && !x.laden.equals(p.laden) && LocalDate.now().toEpochDay() - x.tag <= 92) return x;
+        return null;
+    }
+
     private void bearbeite(Daten.Eintrag e) {
         LinearLayout l = u.senkrecht();
         l.setPadding(u.dp(24), u.dp(12), u.dp(24), 0);
@@ -498,7 +539,7 @@ public final class MainActivity extends Activity {
         n.setContentDescription("Name");
         l.addView(n);
         l.addView(u.luft(14));
-        Daten.Preis p = Daten.preis(e.ware, wunschladen());
+        Daten.Preis p = preisFuer(e, wunschladen());
         String[] einheit = {e.einheit(p)};
         double[] m = {e.menge};
         LinearLayout r = u.reihe();
@@ -518,7 +559,7 @@ public final class MainActivity extends Activity {
             l.addView(t, new LinearLayout.LayoutParams(-1, -2));
         }
         AlertDialog[] f = {null};
-        if (!Daten.liste(d.waren.values()).isEmpty()) {
+        if (!Daten.liste(d.waren.values()).isEmpty() || !Preisnetz.alle.isEmpty()) {
             l.addView(u.luft(10));
             l.addView(u.taste(e.ware == null ? "Preis zuordnen" : "Anderen Preis zuordnen", false, v -> { f[0].dismiss(); ordneZu(e); }), new LinearLayout.LayoutParams(-1, -2));
             if (e.ware != null) l.addView(u.absatz("Preis von „" + e.ware.name + "“", 0));
@@ -536,26 +577,30 @@ public final class MainActivity extends Activity {
         LinearLayout l = seite("Preis für „" + e.name + "“", null);
         LinearLayout treffer = u.senkrecht();
         EditText s = feld("Ware suchen", "", TEXT);
-        l.addView(u.absatz("Welche Ware von deinen Bons meinst du? Bonblick merkt sich das.", 12));
+        l.addView(u.absatz("Welche Ware meinst du? Bonblick merkt sich das.", 12));
         l.addView(s);
         l.addView(u.luft(8));
         l.addView(treffer);
         Consumer<String> suche = t -> {
             treffer.removeAllViews();
             List<Daten.Ware> w = Daten.liste(t.trim().isEmpty() ? d.suche(e.name) : d.suche(t));
-            if (w.isEmpty() && t.trim().isEmpty()) w = Daten.liste(d.waren.values());
+            List<Preisnetz.Produkt> q = t.trim().isEmpty() ? Preisnetz.aehnlich(e.name) : Preisnetz.suche(t);
+            if (w.isEmpty() && q.isEmpty() && t.trim().isEmpty()) w = Daten.liste(d.waren.values());
             for (Daten.Ware x : w.subList(0, Math.min(60, w.size())))
                 treffer.addView(zeile(x.name, x.neu().laden, einzelpreis(x.neu()), v -> { d.ordne(e, x); schliesse(); frisch(); }));
-            if (w.isEmpty()) treffer.addView(u.absatz("Dazu gibt es auf deinen Bons noch nichts.", 0));
+            if (!q.isEmpty()) treffer.addView(ueberschrift("Aus dem Internet"));
+            for (Preisnetz.Produkt x : q.subList(0, Math.min(30, q.size())))
+                treffer.addView(zeile(x.ganz(), "bei " + x.preis(wunschladen()).laden, euro(x.preis(wunschladen()).cent), v -> { d.loese(e); d.merkeProdukt(e.name, x); schliesse(); frisch(); }));
+            if (w.isEmpty() && q.isEmpty()) treffer.addView(u.absatz("Dazu gibt es noch keinen Preis.", 0));
         };
         beiEingabe(s, suche);
         suche.accept("");
-        if (e.ware != null) { l.addView(u.luft(16)); l.addView(u.taste("Zuordnung entfernen", false, v -> { d.loese(e); schliesse(); frisch(); })); }
+        if (e.ware != null || d.produkt(e.name) != null) { l.addView(u.luft(16)); l.addView(u.taste("Zuordnung entfernen", false, v -> { d.loese(e); schliesse(); frisch(); })); }
     }
 
     private void teile() {
         StringBuilder s = new StringBuilder();
-        for (Daten.Eintrag e : d.zettel) if (!e.erledigt) { Daten.Preis p = Daten.preis(e.ware, wunschladen()); s.append("• ").append(e.menge == 1 && e.einheit.isEmpty() ? "" : zahl(e.menge) + (e.einheit(p).isEmpty() ? " × " : " " + e.einheit(p) + " ")).append(e.name).append('\n'); }
+        for (Daten.Eintrag e : d.zettel) if (!e.erledigt) { Daten.Preis p = preisFuer(e, wunschladen()); s.append("• ").append(e.menge == 1 && e.einheit.isEmpty() ? "" : zahl(e.menge) + (e.einheit(p).isEmpty() ? " × " : " " + e.einheit(p) + " ")).append(e.name).append('\n'); }
         if (s.length() == 0) { sage("Auf dem Zettel steht nichts."); return; }
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Einkaufszettel\n" + s.toString().trim()), "Zettel teilen"));
     }
@@ -564,11 +609,11 @@ public final class MainActivity extends Activity {
 
     private View bons() {
         LinearLayout l = u.senkrecht();
-        l.addView(u.taste("Kassenbon fotografieren", true, v -> kamera()));
+        l.addView(u.taste("Kassenbon scannen", true, v -> scanne()));
         l.addView(u.luft(10));
         l.addView(u.taste("Foto oder PDF auswählen", false, v -> waehle()));
         if (d.bons.isEmpty()) {
-            l.addView(leer(R.drawable.i_bon, "Noch keine Bons", "Leg den Bon glatt hin und fotografiere ihn von oben. Bonblick liest Waren und Preise direkt auf deinem Handy. Digitale Bons kannst du aus anderen Apps mit „Teilen“ schicken."));
+            l.addView(leer(R.drawable.i_bon, "Noch keine Bons", "Leg den Bon glatt auf einen dunklen Untergrund und scanne ihn. Der Scanner findet den Rand von selbst. Bonblick liest Waren und Preise direkt auf deinem Handy. Digitale Bons kannst du aus anderen Apps mit „Teilen“ schicken."));
             return rollbar(l);
         }
         YearMonth monat = null;
@@ -593,7 +638,32 @@ public final class MainActivity extends Activity {
         LinearLayout l = seite(b.laden.isEmpty() ? "Unbekannter Laden" : b.laden, null);
         l.addView(u.text(datum(b.tag, LANG), 16, false, R.color.leise));
         List<Bon.Posten> posten = d.posten(b.nr);
-        for (Bon.Posten p : posten) l.addView(zeile(p.text, mengentext(p), euro(p.betrag), null));
+        LinearLayout kopf = u.senkrecht();
+        l.addView(kopf);
+        int hoch = 0, runter = 0, mehr = 0;
+        for (Bon.Posten p : posten) {
+            Daten.Ware w = p.art == Bon.WARE ? ware(p.text) : null;
+            LinearLayout z = zeile(p.text, mengentext(p), euro(p.betrag), w == null ? null : v -> zeigeWare(w.nr));
+            Daten.Preis alt = w == null ? null : vorher(w, b);
+            if (alt != null && alt.einheit.equals(p.einheit) && alt.cent != p.einzel) {
+                int um = p.einzel - alt.cent;
+                if (um > 0) hoch++; else runter++;
+                mehr += (int) Math.round(um * p.menge);
+                hinweis(z, (um > 0 ? "▲ " : "▼ ") + euro(Math.abs(um)) + (um > 0 ? " teurer" : " günstiger") + " als am " + kurzesDatum(alt.tag) + (alt.laden.equals(b.laden) || alt.laden.isEmpty() ? "" : " bei " + alt.laden), um > 0);
+            }
+            if (w != null && p.einheit.isEmpty()) {
+                Daten.Preis jetzt = Preisnetz.preis(b.laden, p.einzel, b.tag), i = billigerImNetz(p.text, jetzt);
+                if (i != null) hinweis(z, "▼ Bei " + i.laden + " laut Internet " + euro(p.einzel - i.cent) + " günstiger", false);
+            }
+            l.addView(z);
+        }
+        if (hoch + runter > 0) {
+            String text = (hoch > 0 ? hoch + " teurer" : "") + (hoch > 0 && runter > 0 ? ", " : "") + (runter > 0 ? runter + " günstiger" : "") + " als beim letzten Mal. "
+                    + (mehr == 0 ? "Zusammen gleich viel." : "Zusammen " + euro(Math.abs(mehr)) + (mehr > 0 ? " mehr." : " weniger."));
+            kopf.addView(u.luft(10));
+            kopf.addView(kasten(text, mehr <= 0));
+            kopf.addView(u.luft(6));
+        }
         LinearLayout r = u.reihe();
         r.setPadding(0, u.dp(12), 0, u.dp(20));
         r.addView(u.text("Summe", 18, true, R.color.text), rest());
@@ -611,6 +681,25 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("Löschen", (x, w) -> { d.loesche(b); schliesse(); frisch(); }).setNegativeButton("Abbrechen", null).show()));
     }
 
+    /** Der letzte Preis vor diesem Einkauf, am liebsten aus demselben Laden. */
+    private static Daten.Preis vorher(Daten.Ware w, Bon b) {
+        Daten.Preis r = null;
+        for (Daten.Preis p : w.preise) if (p.tag < b.tag) { if (p.laden.equals(b.laden)) return p; if (r == null) r = p; }
+        return r;
+    }
+
+    /** Zeile unter Name und Menge, braun für teurer und grün für günstiger. */
+    private void hinweis(LinearLayout zeile, String s, boolean teurer) {
+        ((LinearLayout) ((LinearLayout) zeile.getChildAt(0)).getChildAt(0)).addView(u.text(s, 14, true, teurer ? R.color.achtung : R.color.gut));
+    }
+
+    private TextView kasten(String s, boolean gut) {
+        TextView h = u.text(s, 15, true, gut ? R.color.gut : R.color.achtung);
+        h.setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12));
+        h.setBackground(u.flaeche(getColor(gut ? R.color.gutsanft : R.color.achtungsanft), 14, 0));
+        return h;
+    }
+
     private Daten.Ware ware(String name) { for (Daten.Ware w : d.waren.values()) if (w.name.equals(name)) return w; return null; }
 
     private static String mengentext(Bon.Posten p) {
@@ -621,6 +710,23 @@ public final class MainActivity extends Activity {
 
     private File ordner() { File f = new File(getCacheDir(), "fotos"); f.mkdirs(); return f; }
     private void raeumeFotos() { File[] l = ordner().listFiles(); if (l != null) for (File f : l) f.delete(); }
+
+    /** Der Scanner findet den Rand des Bons, schneidet zu, entzerrt und verstärkt die Schrift. Lange Bons gehen in mehreren Teilen. */
+    private void scanne() {
+        beschaeftigt = true;
+        GmsDocumentScannerOptions o = new GmsDocumentScannerOptions.Builder().setGalleryImportAllowed(true).setPageLimit(10)
+                .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG).setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL).build();
+        GmsDocumentScanning.getClient(o).getStartScanIntent(this).addOnSuccessListener(this, s -> {
+            try { startIntentSenderForResult(s, SCAN, null, 0, 0, 0); } catch (IntentSender.SendIntentException | ActivityNotFoundException e) { ohneScanner(); }
+        }).addOnFailureListener(this, e -> ohneScanner());
+    }
+
+    /** Ohne Google-Play-Dienste oder auf sehr schwachen Geräten gibt es keinen Scanner. */
+    private void ohneScanner() {
+        beschaeftigt = entwurf != null;
+        new AlertDialog.Builder(this).setTitle("Scanner nicht verfügbar").setMessage("Der Scanner gehört zu den Google-Play-Diensten. Vielleicht lädt er noch, dann versuch es gleich noch einmal. Du kannst den Bon auch einfach fotografieren.")
+                .setPositiveButton("Fotografieren", (x, w) -> kamera()).setNegativeButton("Abbrechen", null).show();
+    }
 
     private void kamera() {
         foto = new File(ordner(), "bon" + System.currentTimeMillis() + ".jpg");
@@ -646,6 +752,9 @@ public final class MainActivity extends Activity {
             foto = null;
             if (was == RESULT_OK && f != null && f.length() > 0) l.add(FileProvider.getUriForFile(this, getPackageName() + ".fotos", f));
             else if (f != null) f.delete();
+        } else if (nr == SCAN) {
+            GmsDocumentScanningResult e = was == RESULT_OK ? GmsDocumentScanningResult.fromActivityResultIntent(i) : null;
+            if (e != null && e.getPages() != null) for (GmsDocumentScanningResult.Page q : e.getPages()) l.add(q.getImageUri());
         } else if (was == RESULT_OK && i != null) {
             if (nr == SICHERN || nr == HOLEN) { if (i.getData() != null) sicherung(nr == SICHERN, i.getData()); return; }
             ClipData c = i.getClipData();
@@ -701,7 +810,7 @@ public final class MainActivity extends Activity {
         beschaeftigt = entwurf != null;
         new AlertDialog.Builder(this).setTitle(kaputt ? "Datei lässt sich nicht öffnen" : "Kein Bon erkannt")
                 .setMessage(kaputt ? "Wähle ein Foto oder eine PDF-Datei." : "Streiche den Bon glatt, sorge für gutes Licht und geh nah heran. Der Bon sollte das Foto ausfüllen.")
-                .setPositiveButton("Neues Foto", (x, w) -> kamera()).setNegativeButton("Abbrechen", null).show();
+                .setPositiveButton("Neu scannen", (x, w) -> scanne()).setNegativeButton("Abbrechen", null).show();
     }
 
     private View pruefseite;
@@ -717,11 +826,8 @@ public final class MainActivity extends Activity {
 
         int rechnung = b.gerechnet();
         boolean passt = b.summe == rechnung;
-        TextView h = u.text(passt ? "Alles gelesen. Die Summe passt." : b.summe < 0 ? "Die Summe war nicht zu finden. Vergleiche die Zeilen bitte kurz mit dem Bon."
-                : "Auf dem Bon stehen " + euro(b.summe) + ", gelesen wurden " + euro(rechnung) + ". Vergleiche die Zeilen bitte kurz mit dem Bon.", 15, true, passt ? R.color.gut : R.color.achtung);
-        h.setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12));
-        h.setBackground(u.flaeche(getColor(passt ? R.color.gutsanft : R.color.achtungsanft), 14, 0));
-        l.addView(h);
+        l.addView(kasten(passt ? "Alles gelesen. Die Summe passt." : b.summe < 0 ? "Die Summe war nicht zu finden. Vergleiche die Zeilen bitte kurz mit dem Bon."
+                : "Auf dem Bon stehen " + euro(b.summe) + ", gelesen wurden " + euro(rechnung) + ". Vergleiche die Zeilen bitte kurz mit dem Bon.", passt));
         l.addView(u.luft(12));
 
         LinearLayout r = u.reihe();
@@ -749,8 +855,8 @@ public final class MainActivity extends Activity {
         l.addView(s);
         l.addView(u.taste("Zeile hinzufügen", false, v -> aendere(null)));
         l.addView(u.luft(10));
-        l.addView(u.taste("Langer Bon: nächstes Foto", false, v -> { tastaturZu(); kamera(); }));
-        l.addView(u.absatz("Lass beim nächsten Foto die letzten Zeilen noch einmal mit aufs Bild.", 0));
+        l.addView(u.taste("Langer Bon: weiter scannen", false, v -> { tastaturZu(); scanne(); }));
+        l.addView(u.absatz("Lass beim nächsten Scan die letzten Zeilen noch einmal mit aufs Bild.", 0));
 
         LinearLayout fuss = u.senkrecht();
         fuss.setPadding(u.dp(20), u.dp(8), u.dp(20), u.dp(10));
@@ -819,6 +925,9 @@ public final class MainActivity extends Activity {
         int haken = d.speichere(b);
         schliesseAlle();
         oeffne(BONS);
+        Bon neu = null;
+        for (Bon x : d.bons) if (neu == null || x.nr > neu.nr) neu = x;
+        if (neu != null) zeigeBon(neu);
         sage(haken == 0 ? "Bon gespeichert. Die Preise sind jetzt auf dem neuesten Stand." : "Bon gespeichert. " + (haken == 1 ? "1 Sache" : haken + " Sachen") + " auf dem Zettel abgehakt.");
     }
 
@@ -826,7 +935,7 @@ public final class MainActivity extends Activity {
 
     private View preise() {
         LinearLayout alles = u.senkrecht();
-        if (Daten.liste(d.waren.values()).isEmpty()) { alles.addView(leer(R.drawable.i_preise, "Noch keine Preise", "Sobald du einen Kassenbon einliest, stehen hier alle Waren mit ihrem letzten Preis."), new LinearLayout.LayoutParams(-1, -2)); return rollbar(alles); }
+        if (Daten.liste(d.waren.values()).isEmpty() && Preisnetz.alle.isEmpty()) { alles.addView(leer(R.drawable.i_preise, "Noch keine Preise", "Sobald du einen Kassenbon einliest, stehen hier alle Waren mit ihrem letzten Preis."), new LinearLayout.LayoutParams(-1, -2)); return rollbar(alles); }
         LinearLayout k = u.senkrecht();
         k.setPadding(u.dp(16), u.dp(8), u.dp(16), 0);
         EditText s = feld("Ware suchen", suchwort, TEXT);
@@ -847,8 +956,14 @@ public final class MainActivity extends Activity {
             Daten.Preis p = w.neu();
             preisListe.addView(zeile(w.name, (p.laden.isEmpty() ? "" : p.laden + ", ") + kurzesDatum(p.tag) + aenderung(w), einzelpreis(p), v -> zeigeWare(w.nr)));
         }
-        if (l.isEmpty()) preisListe.addView(u.absatz("Nichts gefunden.", 0));
+        List<Preisnetz.Produkt> netz = suchwort.trim().length() < 3 ? new ArrayList<>() : Preisnetz.suche(suchwort);
+        if (suchwort.trim().isEmpty() && l.isEmpty()) preisListe.addView(leer(R.drawable.i_preise, "Noch keine Preise", "Sobald du einen Kassenbon einliest, stehen hier alle Waren mit ihrem letzten Preis. Oben kannst du schon jetzt nach Preisen aus dem Internet suchen."));
+        else if (l.isEmpty() && netz.isEmpty()) preisListe.addView(u.absatz("Nichts gefunden.", 0));
         if (l.size() > 200) preisListe.addView(u.absatz("Es gibt noch mehr. Such oben nach dem Namen.", 0));
+        if (netz.isEmpty()) return;
+        preisListe.addView(ueberschrift("Aus dem Internet"));
+        for (Preisnetz.Produkt q : netz.subList(0, Math.min(60, netz.size())))
+            preisListe.addView(zeile(q.ganz(), q.preise.get(0).laden + ", " + kurzesDatum(q.preise.get(0).tag) + (q.preise.size() > 1 ? ", " + q.preise.size() + " Läden" : ""), euro(q.preise.get(0).cent), v -> zeigeProdukt(q)));
     }
 
     /** Wie sich der Preis im selben Laden verändert hat. */
@@ -879,6 +994,9 @@ public final class MainActivity extends Activity {
                 zeigeWare(neu);
             }).setNegativeButton("Abbrechen", null).show();
         }));
+        l.addView(u.luft(10));
+        l.addView(u.taste("Bereich: " + d.gruppe(w, w.name, w.neu() == null ? "" : w.neu().laden), false, v -> waehleGruppe(w, () -> { schliesse(); frisch(); zeigeWare(nr); })));
+        imNetz(l, w);
         Map<String, Daten.Preis> m = w.laeden();
         if (m.size() > 1) {
             l.addView(ueberschrift("In deinen Läden"));
@@ -888,6 +1006,208 @@ public final class MainActivity extends Activity {
         }
         l.addView(ueberschrift("Alle Einkäufe"));
         for (Daten.Preis p : w.preise.subList(0, Math.min(50, w.preise.size()))) l.addView(zeile(datum(p.tag, LANG), p.laden, einzelpreis(p), null));
+    }
+
+    /** Dieselbe Ware im Internet: in welchem Laden sie mehr oder weniger kostet. */
+    private void imNetz(LinearLayout l, Daten.Ware w) {
+        if (Preisnetz.alle.isEmpty() || w.neu() == null || !w.neu().einheit.isEmpty()) return;
+        l.addView(ueberschrift("Preise im Internet"));
+        Preisnetz.Produkt q = d.produkt(w.name);
+        if (q == null) l.addView(u.absatz("Bonblick weiß noch nicht genau, welches Produkt das ist. Wähle es einmal aus, dann vergleicht Bonblick künftig von selbst.", 8));
+        else {
+            l.addView(u.text(q.ganz(), 14, false, R.color.leise));
+            for (Daten.Preis p : q.preise) {
+                LinearLayout z = zeile(p.laden, "Stand " + kurzesDatum(p.tag), euro(p.cent), null);
+                int um = p.cent - w.neu().cent;
+                if (um != 0) hinweis(z, (um > 0 ? "▲ " : "▼ ") + euro(Math.abs(um)) + (um > 0 ? " teurer" : " günstiger") + " als dein letzter Einkauf", um > 0);
+                l.addView(z);
+            }
+            l.addView(u.luft(10));
+        }
+        l.addView(u.taste(q == null ? "Produkt auswählen" : "Anderes Produkt auswählen", false, v -> waehleProdukt(w)));
+    }
+
+    private void waehleProdukt(Daten.Ware w) {
+        LinearLayout l = seite("Welches Produkt ist „" + w.name + "“?", null), treffer = u.senkrecht();
+        EditText s = feld("Produkt suchen", "", TEXT);
+        l.addView(s);
+        l.addView(u.luft(8));
+        l.addView(treffer);
+        Consumer<Preisnetz.Produkt> nimm = q -> { d.merkeProdukt(w.name, q); schliesse(); schliesse(); frisch(); zeigeWare(w.nr); };
+        Consumer<String> suche = t -> {
+            treffer.removeAllViews();
+            List<Preisnetz.Produkt> q = t.trim().isEmpty() ? Preisnetz.aehnlich(w.name) : Preisnetz.suche(t);
+            for (Preisnetz.Produkt x : q.subList(0, Math.min(60, q.size()))) treffer.addView(zeile(x.ganz(), laeden(x), euro(x.preise.get(0).cent), v -> nimm.accept(x)));
+            if (q.isEmpty()) treffer.addView(u.absatz("Dazu gibt es im Internet noch keinen Preis. Such oben mit einem anderen Wort.", 0));
+        };
+        beiEingabe(s, suche);
+        suche.accept("");
+        l.addView(u.luft(16));
+        l.addView(u.taste("Keines davon", false, v -> nimm.accept(null)));
+    }
+
+    private static String laeden(Preisnetz.Produkt q) { List<String> l = new ArrayList<>(); for (Daten.Preis p : q.preise) l.add(p.laden); return TextUtils.join(", ", l); }
+
+    private void zeigeProdukt(Preisnetz.Produkt q) {
+        LinearLayout l = seite(q.ganz(), null);
+        l.addView(u.taste("Auf den Zettel", true, v -> { d.merkeProdukt(q.ganz(), q); d.aufZettel(q.ganz(), null, 1, ""); schliesse(); frisch(); sage(q.name + " steht auf dem Zettel."); }));
+        l.addView(ueberschrift("Preise im Internet"));
+        for (Daten.Preis p : q.preise) l.addView(zeile(p.laden, "Stand " + kurzesDatum(p.tag), euro(p.cent), null));
+        l.addView(u.absatz("Freiwillige tragen diese Preise bei Open Prices ein. Im Laden kann der Preis abweichen.", 0));
+    }
+
+    // ---- Ausgaben ----
+
+    private YearMonth monat = YearMonth.now();
+
+    private View ausgaben() {
+        LinearLayout l = u.senkrecht();
+        YearMonth jetzt = YearMonth.now(), erster = jetzt;
+        for (Bon b : d.bons) if (b.tag != 0 && YearMonth.from(LocalDate.ofEpochDay(b.tag)).isBefore(erster)) erster = YearMonth.from(LocalDate.ofEpochDay(b.tag));
+        if (d.bons.isEmpty()) { l.addView(leer(R.drawable.i_ausgaben, "Noch keine Ausgaben", "Sobald du Kassenbons einliest, siehst du hier, wofür dein Haushalt Geld ausgibt.")); return rollbar(l); }
+        YearMonth m = monat;
+        LinearLayout k = u.reihe();
+        ImageView vor = u.bildtaste(R.drawable.i_zurueck, "Nächster Monat", v -> { monat = m.plusMonths(1); oeffne(AUSGABEN); }), zurueck = u.bildtaste(R.drawable.i_zurueck, "Voriger Monat", v -> { monat = m.minusMonths(1); oeffne(AUSGABEN); });
+        vor.setScaleX(-1);
+        vor.setVisibility(m.isBefore(jetzt) ? View.VISIBLE : View.INVISIBLE);
+        zurueck.setVisibility(m.isAfter(erster) ? View.VISIBLE : View.INVISIBLE);
+        TextView t = u.text(m.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMANY)), 18, true, R.color.text);
+        t.setGravity(Gravity.CENTER);
+        k.addView(zurueck);
+        k.addView(t, rest());
+        k.addView(vor);
+        l.addView(k);
+
+        List<Daten.Ausgabe> alle = d.ausgaben(m.atDay(1).toEpochDay(), m.atEndOfMonth().toEpochDay());
+        int summe = summe(alle);
+        TextView gross = u.text(euro(summe), 40, true, R.color.text);
+        gross.setGravity(Gravity.CENTER);
+        gross.setPadding(0, u.dp(8), 0, 0);
+        l.addView(gross);
+        // Der laufende Monat wird nur mit den gleichen Tagen des Vormonats verglichen
+        YearMonth v = m.minusMonths(1);
+        LocalDate bis = m.equals(jetzt) ? v.atDay(Math.min(LocalDate.now().getDayOfMonth(), v.lengthOfMonth())) : v.atEndOfMonth();
+        int vorher = summe(d.ausgaben(v.atDay(1).toEpochDay(), bis.toEpochDay()));
+        if (vorher > 0) {
+            int um = summe - vorher;
+            String wann = m.equals(jetzt) ? "bis zum " + bis.format(DateTimeFormatter.ofPattern("d. MMMM", Locale.GERMANY)) : "im " + v.format(MONAT);
+            TextView x = u.text(um == 0 ? "Genauso viel wie " + wann : (um > 0 ? "▲ " : "▼ ") + euro(Math.abs(um)) + (um > 0 ? " mehr" : " weniger") + " als " + wann, 15, true, um > 0 ? R.color.achtung : R.color.gut);
+            x.setGravity(Gravity.CENTER);
+            l.addView(x);
+        }
+        l.addView(u.luft(20));
+        l.addView(monate(m));
+        if (alle.isEmpty()) { l.addView(u.absatz("In diesem Monat gibt es keine Bons.", 0)); return rollbar(l); }
+
+        l.addView(ueberschrift("Wofür"));
+        balken(l, alle, a -> a.gruppe);
+        l.addView(ueberschrift("Wo"));
+        balken(l, alle, a -> a.laden.isEmpty() ? "Unbekannter Laden" : a.laden);
+        veraendert(l, m);
+        return rollbar(l);
+    }
+
+    private static int summe(List<Daten.Ausgabe> l) { int s = 0; for (Daten.Ausgabe a : l) s += a.betrag; return s; }
+
+    /** Säulen der letzten sechs Monate. Antippen öffnet den Monat. */
+    private View monate(YearMonth m) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.BOTTOM);
+        YearMonth ende = m.plusMonths(2).isAfter(YearMonth.now()) ? YearMonth.now() : m.plusMonths(2);
+        int[] s = new int[6];
+        int hoechst = 1;
+        for (int i = 0; i < 6; i++) { YearMonth x = ende.minusMonths(5 - i); s[i] = summe(d.ausgaben(x.atDay(1).toEpochDay(), x.atEndOfMonth().toEpochDay())); hoechst = Math.max(hoechst, s[i]); }
+        for (int i = 0; i < 6; i++) {
+            YearMonth x = ende.minusMonths(5 - i);
+            boolean an = x.equals(m);
+            LinearLayout k = u.senkrecht();
+            k.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+            TextView w = u.text(s[i] == 0 ? "" : Math.round(s[i] / 100f) + " €", 12, an, an ? R.color.text : R.color.leise);
+            w.setMaxLines(1);
+            k.addView(w);
+            View b = new View(this);
+            float e = u.dp(4);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setCornerRadii(new float[]{e, e, e, e, 0, 0, 0, 0});
+            g.setColor(getColor(an ? R.color.marke : R.color.balken));
+            b.setBackground(g);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(u.dp(24), s[i] <= 0 ? u.dp(1) : Math.max(u.dp(3), u.dp(84) * s[i] / hoechst));
+            p.topMargin = u.dp(4);
+            k.addView(b, p);
+            TextView n = u.text(x.format(DateTimeFormatter.ofPattern("LLL", Locale.GERMANY)).replace(".", ""), 13, an, an ? R.color.text : R.color.leise);
+            n.setPadding(0, u.dp(6), 0, u.dp(6));
+            k.addView(n);
+            k.setContentDescription(x.format(MONAT) + ": " + euro(s[i]));
+            k.setBackground(druck());
+            k.setOnClickListener(v -> { monat = x; oeffne(AUSGABEN); });
+            r.addView(k, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return r;
+    }
+
+    private void balken(LinearLayout l, List<Daten.Ausgabe> alle, java.util.function.Function<Daten.Ausgabe, String> nach) {
+        Map<String, List<Daten.Ausgabe>> m = new java.util.LinkedHashMap<>();
+        for (Daten.Ausgabe a : alle) m.computeIfAbsent(nach.apply(a), x -> new ArrayList<>()).add(a);
+        List<String> namen = new ArrayList<>(m.keySet());
+        namen.sort((a, b) -> summe(m.get(b)) - summe(m.get(a)));
+        int hoechst = Math.max(1, summe(m.get(namen.get(0)))), ganz = Math.max(1, summe(alle));
+        for (String n : namen) {
+            int s = summe(m.get(n));
+            LinearLayout z = zeile(n, "", euro(s), v -> zeigeAusgaben(n, m.get(n)));
+            LinearLayout mitte = (LinearLayout) ((LinearLayout) z.getChildAt(0)).getChildAt(0);
+            if (s > 0) {
+                LinearLayout r = u.reihe();
+                View b = new View(this);
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                float e = u.dp(4);
+                g.setCornerRadii(new float[]{0, 0, e, e, e, e, 0, 0});
+                g.setColor(getColor(R.color.marke));
+                b.setBackground(g);
+                r.addView(b, new LinearLayout.LayoutParams(0, u.dp(8), Math.max(.02f, (float) s / hoechst)));
+                r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1 - Math.max(.02f, (float) s / hoechst)));
+                r.setPadding(0, u.dp(6), 0, 0);
+                mitte.addView(r);
+                z.setContentDescription(n + ": " + euro(s) + ", " + Math.round(100f * s / ganz) + " Prozent");
+            }
+            l.addView(z);
+        }
+    }
+
+    private void zeigeAusgaben(String titel, List<Daten.Ausgabe> alle) {
+        LinearLayout l = seite(titel, null);
+        l.addView(u.text(euro(summe(alle)) + " im " + monat.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMANY)), 16, false, R.color.leise));
+        l.addView(u.absatz("Steht etwas im falschen Bereich? Tippe es an.", 4));
+        for (Daten.Ausgabe a : alle)
+            l.addView(zeile(a.name, (a.laden.isEmpty() ? "" : a.laden + ", ") + kurzesDatum(a.tag), euro(a.betrag), a.ware == null || a.gruppe.equals(Gruppen.PFAND) ? null : v -> waehleGruppe(a.ware, () -> { schliesse(); frisch(); })));
+    }
+
+    private void waehleGruppe(Daten.Ware w, Runnable dann) {
+        String[] namen = Gruppen.alle();
+        new AlertDialog.Builder(this).setTitle(w.name).setItems(namen, (x, i) -> { d.setzeGruppe(w, namen[i]); dann.run(); }).setNegativeButton("Abbrechen", null).show();
+    }
+
+    /** Was in diesem Monat mehr oder weniger gekostet hat als beim Einkauf davor im selben Laden. */
+    private void veraendert(LinearLayout l, YearMonth m) {
+        List<Object[]> v = new ArrayList<>();
+        for (Daten.Ware w : d.waren.values()) for (Daten.Preis p : w.preise) {
+            if (p.tag < m.atDay(1).toEpochDay() || p.tag > m.atEndOfMonth().toEpochDay()) continue;
+            for (Daten.Preis x : w.preise) if (x.tag < p.tag && x.laden.equals(p.laden) && x.einheit.equals(p.einheit)) { if (x.cent != p.cent) v.add(new Object[]{w, p, x, p.cent - x.cent}); break; }
+            break;
+        }
+        for (boolean hoch : new boolean[]{true, false}) {
+            List<Object[]> t = new ArrayList<>();
+            for (Object[] o : v) if ((int) o[3] > 0 == hoch) t.add(o);
+            if (t.isEmpty()) continue;
+            t.sort((a, b) -> Math.abs((int) b[3]) - Math.abs((int) a[3]));
+            l.addView(ueberschrift(hoch ? "Teurer geworden" : "Günstiger geworden"));
+            for (Object[] o : t.subList(0, Math.min(8, t.size()))) {
+                Daten.Ware w = (Daten.Ware) o[0];
+                Daten.Preis p = (Daten.Preis) o[1], x = (Daten.Preis) o[2];
+                LinearLayout z = zeile(w.name, (p.laden.isEmpty() ? "" : p.laden + ", ") + "vorher " + einzelpreis(x), einzelpreis(p), q -> zeigeWare(w.nr));
+                hinweis(z, (hoch ? "▲ " : "▼ ") + euro(Math.abs((int) o[3])) + (hoch ? " teurer" : " günstiger"), hoch);
+                l.addView(z);
+            }
+        }
     }
 
     // ---- Seiten über den Bereichen ----
@@ -1055,6 +1375,10 @@ public final class MainActivity extends Activity {
         l.addView(u.taste("Daten sichern", false, v -> datei(new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, "Bonblick " + LocalDate.now() + ".bonblick"), SICHERN)));
         l.addView(u.luft(10));
         l.addView(u.taste("Sicherung zurückholen", false, v -> datei(new Intent(Intent.ACTION_OPEN_DOCUMENT), HOLEN)));
+        l.addView(u.luft(24));
+        l.addView(u.text("Preise aus dem Internet", 20, true, R.color.text));
+        l.addView(u.absatz("Supermärkte geben ihre Preise nicht offen heraus. Bonblick nutzt deshalb die Liste von Open Prices. Dort tragen Freiwillige Preise aus deutschen Läden ein. Die Liste wächst, ist aber nicht vollständig. Verglichen wird auf deinem Handy, deine Einkäufe bleiben bei dir.", 4));
+        l.addView(u.zeile("Open Prices von Open Food Facts, Lizenz ODbL 1.0", v -> web("https://prices.openfoodfacts.org")));
         l.addView(u.luft(20));
         l.addView(u.zeile("Datenschutz", v -> web(HAUS + "/app-store/bonblick-datenschutz/")));
         l.addView(u.zeile("Impressum", v -> web(HAUS + "/impressum/")));
