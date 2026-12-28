@@ -79,7 +79,12 @@ final class Werbung {
     @SuppressLint("SetJavaScriptEnabled")
     WebView ansicht(Context c, Runnable tippen, IntConsumer hoehe, Runnable zu) {
         WebView w;
-        try { w = new WebView(c); } catch (Exception e) { return null; } // Auf manchen Geräten fehlt die Android-Webansicht.
+        try {
+            w = new WebView(c) {
+                // Beim Entfernen oder Ersetzen der App wirft die Webansicht hier sonst einen Fehler, der die App beendet.
+                @Override public void onWindowFocusChanged(boolean da) { try { super.onWindowFocusChanged(da); } catch (SecurityException e) { /* App geht gerade */ } }
+            };
+        } catch (Exception e) { return null; } // Auf manchen Geräten fehlt die Android-Webansicht.
         w.setBackgroundColor(Color.TRANSPARENT);
         w.setVerticalScrollBarEnabled(false);
         w.setHorizontalScrollBarEnabled(false);
@@ -143,7 +148,11 @@ final class Werbung {
         WebView v = ansicht(a, () -> { tippen.run(); d.dismiss(); }, h -> {
             if (h == 0) { d.dismiss(); return; }
             if (!popup) f.setLayout(f.getAttributes().width, (int) (h * dp));
-            if (!offen[0]) { offen[0] = true; f.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); da.run(); }
+            if (!offen[0]) { 
+                offen[0] = true; da.run();
+                // Wer gerade tippen wollte, trifft noch die App und nicht versehentlich die Werbung.
+                a.getWindow().getDecorView().postDelayed(() -> { if (d.isShowing()) f.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); }, 700);
+            }
         }, d::dismiss);
         if (v == null) return;
         v.setContentDescription(titel);
