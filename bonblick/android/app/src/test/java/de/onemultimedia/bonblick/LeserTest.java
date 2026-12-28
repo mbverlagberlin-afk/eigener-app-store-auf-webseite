@@ -85,6 +85,7 @@ public class LeserTest {
     @Test public void langerBonAufZweiFotos() {
         List<String> a = Arrays.asList("REWE", "Milch 1,29 B", "Brot 2,49 B", "Käse 3,99 B", "Butter 1,79 B", "But");
         List<String> b = Arrays.asList("ot 2,4", "Kase 3,99 B", "Butler 1,79 B", "Eier 2,99 B", "SUMME EUR 12,55");
+        assertEquals(Leser.verbinde(a, b), Leser.verbinde(b, a)); // Reihenfolge der Fotos ist egal
         Bon x = Leser.lies(Leser.verbinde(a, b), HEUTE);
         assertEquals(5, x.posten.size());
         assertEquals(1255, x.gerechnet());

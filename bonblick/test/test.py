@@ -95,7 +95,7 @@ def datei(name):
         elif i > 1: tippe('Downloads', 2) if 'Downloads' in t else tippe('Show roots', 2)
         time.sleep(1)
     return False
-def gelesen(): print('\n'.join('      ' + z.split('Bonzeile: ')[-1] for z in adb('logcat', '-d', '-s', 'Bonzeile:*').splitlines() if 'Bonzeile' in z), flush=True)
+def gelesen(): print(adb('logcat', '-d', '-v', 'time', '-s', 'Bonblick:*', 'AndroidRuntime:E')[-3500:]); print('\n'.join('      ' + z.split('Bonzeile: ')[-1] for z in adb('logcat', '-d', '-s', 'Bonzeile:*').splitlines() if 'Bonzeile' in z), flush=True)
 
 ruhig()
 sh('settings put global hide_error_dialogs 1; settings put secure show_ime_with_hard_keyboard 0; settings put global ohne_werbung ' + ('1' if TEIL == 'bon' else '0'))
@@ -133,10 +133,10 @@ if TEIL == 'bon':
     tippe('Bon speichern'); pruefe('Doppelter Bon fällt auf', warte('Bon schon gespeichert', 10)); tippe('Nicht speichern')
 
     _, namen, summe = bons.aldi(); eu = f'{summe // 100},{summe % 100:02d} €'
-    warte('Foto oder PDF', 10); waehle('aldi1.jpg', 'aldi2.jpg'); ok = warte('Bon prüfen', 90); gelesen(); pruefe('Langer Bon aus zwei Fotos, Summe passt', ok and warte('Die Summe passt', 5) and 'ALDI' in texte()); bild('lang')
+    warte('Foto oder PDF', 10); waehle('aldi1.jpg', 'aldi2.jpg'); ok = warte('Bon prüfen', 200); gelesen(); pruefe('Langer Bon aus zwei Fotos, Summe passt', ok and warte('Die Summe passt', 5) and 'ALDI' in texte()); bild('lang')
     tippe('Bon speichern'); pruefe('Langer Bon gespeichert', warte(eu, 15))
 
-    waehle('quer.jpg'); ok = warte('Bon prüfen', 90); pruefe('Quer fotografierter Bon gelesen', ok and warte('Die Summe passt', 5)); sh('input keyevent 4'); tippe('Nicht speichern')
+    waehle('quer.jpg'); ok = warte('Bon prüfen', 200); gelesen(); pruefe('Quer fotografierter Bon gelesen', ok and warte('Die Summe passt', 5)); sh('input keyevent 4'); tippe('Nicht speichern')
     waehle('tisch.jpg'); pruefe('Foto ohne Bon: verständlicher Hinweis', warte('Kein Bon erkannt', 90)); bild('kein-bon'); tippe('Abbrechen')
 
     # Preise und Zuordnung

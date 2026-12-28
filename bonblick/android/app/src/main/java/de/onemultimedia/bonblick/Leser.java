@@ -121,6 +121,17 @@ final class Leser {
 
     /** Hängt den nächsten Teil eines langen Bons an. Was auf beiden Fotos steht, zählt nur einmal. */
     static List<String> verbinde(List<String> a, List<String> b) {
+        List<String> l = naht(a, b);
+        // Die Dateiauswahl liefert mehrere Fotos in beliebiger Reihenfolge
+        if (l == null) l = naht(b, a);
+        if (l != null) return l;
+        l = new ArrayList<>(a);
+        l.addAll(b);
+        return l;
+    }
+
+    /** Fügt an der Stelle zusammen, an der das Ende von a und der Anfang von b gleich sind. Null, wenn es keine gibt. */
+    private static List<String> naht(List<String> a, List<String> b) {
         // Angeschnittene Zeilen am Rand dürfen fehlen
         for (int k = Math.min(25, Math.min(a.size(), b.size())); k > 0; k--)
             for (int ende = 0; ende <= 2; ende++)
@@ -139,9 +150,7 @@ final class Leser {
                     l.addAll(b.subList(anfang + k, b.size()));
                     return l;
                 }
-        List<String> l = new ArrayList<>(a);
-        l.addAll(b);
-        return l;
+        return null;
     }
 
     static double gleich(String a, String b) {

@@ -83,6 +83,7 @@ final class Ocr {
                 if (k != null) w.add(new Leser.Wort(x.getText(), k.left, k.top, k.right, k.bottom, n, e == null ? k.left : e[0].x, e == null ? k.right : e[1].x, nr));
             }
         }
+        if (BuildConfig.TEST) android.util.Log.i("Bonblick", "Drehung " + grad + ", Bild " + b.getWidth() + " x " + b.getHeight() + ", " + w.size() + " Wörter, gerade " + gerade + ", gekippt " + gekippt);
         return new Versuch(Leser.zeilen(w), gekippt > gerade);
     }
 

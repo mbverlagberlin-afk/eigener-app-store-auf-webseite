@@ -673,6 +673,7 @@ public final class MainActivity extends Activity {
             boolean kaputt = false;
             for (Uri q : fotos) try {
                 List<String> neu = Ocr.lies(getApplicationContext(), q);
+                if (BuildConfig.TEST) android.util.Log.i("Bonblick", neu.size() + " Zeilen aus " + q);
                 z = z.isEmpty() ? neu : Leser.verbinde(z, neu);
             } catch (Exception | OutOfMemoryError e) { kaputt = true; if (BuildConfig.TEST) android.util.Log.w("Bonblick", e); }
             if (BuildConfig.TEST) for (String s : z) android.util.Log.i("Bonzeile", s);
