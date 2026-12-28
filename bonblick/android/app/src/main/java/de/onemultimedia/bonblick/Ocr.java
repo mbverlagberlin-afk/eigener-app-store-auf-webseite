@@ -19,6 +19,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** Liest den Text eines Bons. Alles geschieht auf dem Handy, das Foto wird nirgendwohin geschickt. */
@@ -41,31 +42,37 @@ final class Ocr {
         }
     }
 
-    /** Ein Leseversuch: die Zeilen und ob die Schrift dabei quer oder auf dem Kopf stand. */
+    /** Ein Leseversuch: die Zeilen und um wie viel Grad noch zu drehen ist, damit die Schrift gerade steht. */
     private static final class Versuch {
         final List<String> zeilen;
-        final boolean schief;
+        final int drehen;
 
-        Versuch(List<String> zeilen, boolean schief) { this.zeilen = zeilen; this.schief = schief; }
+        Versuch(List<String> zeilen, int drehen) { this.zeilen = zeilen; this.drehen = drehen; }
+
+        boolean gut() { return drehen == 0 && Leser.betraege(zeilen) >= 2; }
     }
 
     /** Liegt der Bon quer oder auf dem Kopf, wird er gedreht noch einmal gelesen. Es gewinnt die Lage, die am besten aufgeht. */
     private static List<String> bild(Bitmap b, TextRecognizer r) throws Exception {
         Versuch v = lies(b, 0, r);
-        if (!v.schief && Leser.betraege(v.zeilen) >= 2) return v.zeilen;
+        if (v.gut() || v.zeilen.isEmpty()) return v.zeilen; // ganz ohne Wörter ist es kein Bon
         List<String> beste = v.zeilen;
         double hoechst = Leser.guete(beste);
-        for (int grad = 90; grad < 360; grad += 90) {
-            List<String> l = lies(b, grad, r).zeilen;
-            double g = Leser.guete(l);
-            if (g > hoechst) { beste = l; hoechst = g; }
+        // Zuerst in die Richtung drehen, die die Schrift verrät. Meist stimmt sie, dann ist hier Schluss.
+        List<Integer> reihe = new ArrayList<>(Arrays.asList(90, 270, 180));
+        if (v.drehen != 0) { reihe.remove((Integer) v.drehen); reihe.add(0, v.drehen); }
+        for (int grad : reihe) {
+            v = lies(b, grad, r);
+            if (v.gut()) return v.zeilen;
+            double g = Leser.guete(v.zeilen);
+            if (g > hoechst) { beste = v.zeilen; hoechst = g; }
         }
         return beste;
     }
 
     private static Versuch lies(Bitmap b, int grad, TextRecognizer r) throws Exception {
         Text t = Tasks.await(r.process(InputImage.fromBitmap(b, grad)));
-        int gerade = 0, gekippt = 0;
+        int[] richtung = new int[4]; // Buchstaben, die nach rechts, unten, links und oben laufen
         List<Leser.Wort> w = new ArrayList<>();
         int nr = 0;
         for (Text.TextBlock block : t.getTextBlocks()) for (Text.Line z : block.getLines()) {
@@ -74,7 +81,8 @@ final class Ocr {
             Point[] e = z.getCornerPoints();
             if (e != null && e.length == 4) {
                 // Nach Textlänge gewichtet, denn bei einzelnen Zeichen ist die Richtung geraten
-                if (e[1].x - e[0].x > Math.abs(e[1].y - e[0].y)) gerade += z.getText().length(); else gekippt += z.getText().length();
+                int dx = e[1].x - e[0].x, dy = e[1].y - e[0].y;
+                richtung[Math.abs(dx) >= Math.abs(dy) ? dx >= 0 ? 0 : 2 : dy > 0 ? 1 : 3] += z.getText().length();
                 double breit = e[1].x - e[0].x, hoch = Math.hypot(e[3].x - e[0].x, e[3].y - e[0].y);
                 if (breit > 3 * hoch) n = (e[1].y - e[0].y) / breit;
             }
@@ -83,8 +91,10 @@ final class Ocr {
                 if (k != null) w.add(new Leser.Wort(x.getText(), k.left, k.top, k.right, k.bottom, n, e == null ? k.left : e[0].x, e == null ? k.right : e[1].x, nr));
             }
         }
-        if (BuildConfig.TEST) android.util.Log.i("Bonblick", "Drehung " + grad + ", Bild " + b.getWidth() + " x " + b.getHeight() + ", " + w.size() + " Wörter, gerade " + gerade + ", gekippt " + gekippt);
-        return new Versuch(Leser.zeilen(w), gekippt > gerade);
+        if (BuildConfig.TEST) android.util.Log.i("Bonblick", "Drehung " + grad + ", Bild " + b.getWidth() + " x " + b.getHeight() + ", " + w.size() + " Wörter, Richtung " + Arrays.toString(richtung));
+        int wo = 0;
+        for (int i = 1; i < 4; i++) if (richtung[i] > richtung[wo]) wo = i;
+        return new Versuch(Leser.zeilen(w), (360 - 90 * wo) % 360);
     }
 
     private static List<String> pdf(Context c, Uri u, TextRecognizer r) throws Exception {
