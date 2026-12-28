@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "build": 1,
+  "apk": "HolDirDaten.apk?v=1.0",
+  "size": 37343,
+  "sha256": "85471c343de3d5e1d470cd8c4c4079d598c0f08e6593056808c30689123699de",
+  "neu": [
+    "Erste Version"
+  ]
+}
