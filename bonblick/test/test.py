@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prüft Bonblick auf einem Android-Gerät: Zettel, Bons vom Foto und aus PDF, Preise, Sicherung und Updates.
 Aufruf: test.py <Android-Stufe> <bon|rest|bilder>, bilder macht die Bilder für den App Store"""
-import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, tempfile, threading, time
+import datetime, functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, tempfile, threading, time
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import bons
 H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); TEIL = sys.argv[2]; P = 'de.onemultimedia.bonblick'
@@ -107,10 +107,22 @@ sh('content call --uri content://media --method scan_volume --arg external_prima
 apk = (H / 'apk/2.apk').read_bytes()
 (H / 'apk/version.json').write_text(json.dumps(dict(version='9.9.9', build=1 if TEIL == 'bilder' else 2, apk='2.apk', sha256=hashlib.sha256(apk).hexdigest())))
 (H / 'apk/preise.json').write_text(json.dumps(dict(stand='2026-12-28', quelle='Test', waren=[['Butter mild', '250 g', [['Lidl', 179, '2026-12-20'], ['Netto', 149, '2026-12-20']]], ['Klopapier extra weich', '8 Stück', [['dm', 345, '2026-12-01']]]])))
+if TEIL == 'angebote':
+    tag = lambda n: (datetime.date.today() + datetime.timedelta(n)).isoformat()
+    (H / 'apk/angebote.json').write_text(json.dumps(dict(stand=tag(0), angebote=[['MILPRIMA Faire H-Milch', '1 l', 'PENNY', 139, tag(-1), tag(4)], ['Milchreis', '200 g', 'PENNY', 49, tag(-1), tag(4)], ['WEIHENSTEPHAN Frische Alpenmilch', '1-l-Packg.', 'Kaufland', 99, tag(3), tag(8)], ['Abgelaufene Milch', '1 l', 'PENNY', 1, tag(-9), tag(-3)]]
+        + [['Apfelsaft Sorte %d' % i, '1 l', 'Kaufland', 100 + i, tag(-1), tag(4)] for i in range(12)])))
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 print(adb('install', str(H / 'apk/1.apk')).strip()); start()
 pruefe('App startet leer', warte('Dein Zettel ist leer', 60)); bild('leer')
+
+if TEIL == 'angebote':
+    tippe('Was brauchst du?'); schreib('Milch'); sh('input keyevent 66'); tastatur_zu(); pruefe('Zettel zeigt passende Angebote', warte('2 Angebote ansehen', 40)); bild('zettel')
+    tippe('2 Angebote ansehen'); time.sleep(2); t = texte(); print('   ', t); pruefe('Nur Milch, kein Milchreis, nichts Abgelaufenes', any('Alpenmilch' in x for x in t) and any('H-Milch' in x for x in t) and not any('reis' in x or 'Abgelaufen' in x for x in t)); bild('suche')
+    tippe('MILPRIMA Faire H-Milch'); time.sleep(4); tippe('Zettel'); time.sleep(2); t = texte(); print('   ', t); pruefe('Angebot steht mit Preis auf dem Zettel', any('H-Milch, 1 l' in x for x in t) and any('PENNY, Angebot bis' in x for x in t) and any('1,39 €' in x for x in t)); bild('zettel2')
+    tippe('Angebote'); time.sleep(1); tippe('Milch', 5); [sh('input keyevent 67') for _ in range(8)]; tastatur_zu(); pruefe('Läden zur Auswahl', warte('PENNY', 10)); tippe('Kaufland'); pruefe('Lange Bereiche sind gekürzt', warte('Alle 12 zeigen', 10) and 'Apfelsaft Sorte 7' not in texte()); bild('laden')
+    tippe('Alle 12 zeigen'); pruefe('Bereich klappt auf', warte('Apfelsaft Sorte 7', 10)); bild('alle')
+    sh('settings put system font_scale 1.3'); time.sleep(5); pruefe('Große Schrift', 'Ausgaben' in texte()); bild('gross'); sh('settings put system font_scale 1.0'); time.sleep(3)
 
 if TEIL == 'bon':
     tippe('Was brauchst du?'); schreib('Milch'); sh('input keyevent 66'); schreib('3x Bananen'); sh('input keyevent 66'); schreib('Klopapier'); tippe('Auf den Zettel')

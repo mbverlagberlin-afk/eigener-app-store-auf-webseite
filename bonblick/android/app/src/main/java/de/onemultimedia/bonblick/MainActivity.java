@@ -65,7 +65,7 @@ import java.util.regex.Pattern;
 public final class MainActivity extends Activity {
     private static final String HAUS = "https://oneberlinmedia.de";
     private static final int KAMERA = 1, AUSWAHL = 2, SICHERN = 3, HOLEN = 4, SCAN = 5;
-    private static final int ZETTEL = 0, BONS = 1, PREISE = 2, AUSGABEN = 3;
+    private static final int ZETTEL = 0, BONS = 1, PREISE = 2, AUSGABEN = 3, ANGEBOTE = 4;
     private static final float KLEIN = .6f;
     private static final DateTimeFormatter KURZ = DateTimeFormatter.ofPattern("d. MMM", Locale.GERMANY), LANG = DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMANY), MONAT = DateTimeFormatter.ofPattern("MMMM", Locale.GERMANY);
     static volatile boolean sichtbar;
@@ -85,10 +85,12 @@ public final class MainActivity extends Activity {
     /** Was über den drei Bereichen liegt, zuletzt geöffnet am Ende. */
     private final List<View> oben = new ArrayList<>();
     private final List<Runnable> obenZu = new ArrayList<>();
-    private LinearLayout zettelListe, vorschlaege, preisListe, fuss;
+    private LinearLayout zettelListe, vorschlaege, preisListe, angebotListe, fuss;
     private TextView summe, summeKlein;
     private EditText eingabe;
-    private String suchwort = "";
+    private String suchwort = "", angebotSuche = "";
+    /** Bereiche, die im Laden ganz aufgeklappt sind. */
+    private final java.util.Set<String> offen = new java.util.HashSet<>();
 
     // Der Bon, der gerade gelesen oder geprüft wird
     private Bon entwurf;
@@ -149,7 +151,7 @@ public final class MainActivity extends Activity {
         } else { raeumeFotos(); geteilt(getIntent()); }
         beschaeftigt = entwurf != null || foto != null;
         new Thread(() -> {
-            if (Preisnetz.lade(getApplicationContext())) runOnUiThread(() -> { if (!isDestroyed() && oben.isEmpty() && !tastatur) frisch(); });
+            if (Preisnetz.lade(getApplicationContext()) | Angebote.lade(getApplicationContext())) runOnUiThread(() -> { if (!isDestroyed() && oben.isEmpty() && !tastatur) frisch(); });
         }).start();
         Updater.anzeige = this::zeigeUpdate;
         zeigeUpdate();
@@ -180,11 +182,12 @@ public final class MainActivity extends Activity {
         leiste.removeAllViews();
         leiste.addView(u.linie());
         LinearLayout r = u.reihe();
-        String[] namen = {"Zettel", "Bons", "Preise", "Ausgaben"};
-        int[] bilder = {R.drawable.i_zettel, R.drawable.i_bon, R.drawable.i_preise, R.drawable.i_ausgaben};
+        int[] ziele = {ZETTEL, ANGEBOTE, BONS, PREISE, AUSGABEN};
+        String[] namen = {"Zettel", "Angebote", "Bons", "Preise", "Ausgaben"};
+        int[] bilder = {R.drawable.i_zettel, R.drawable.i_angebote, R.drawable.i_bon, R.drawable.i_preise, R.drawable.i_ausgaben};
         for (int i = 0; i < namen.length; i++) {
-            int ziel = i;
-            boolean an = i == nr;
+            int ziel = ziele[i];
+            boolean an = ziel == nr;
             LinearLayout k = u.senkrecht();
             k.setGravity(Gravity.CENTER);
             k.setMinimumHeight(u.dp(60));
@@ -192,6 +195,10 @@ public final class MainActivity extends Activity {
             TextView t = u.text(namen[i], 13, true, an ? R.color.marke : R.color.leise);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, u.dp(2), 0, 0);
+            t.setMaxLines(1);
+            // Fünf Wörter nebeneinander: Auch bei sehr großer Schrift muss „Ausgaben“ in ein Fünftel der Breite passen
+            android.content.res.Configuration g = getResources().getConfiguration();
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, Math.min(13 * g.fontScale, g.screenWidthDp / 5f / 5.2f));
             k.addView(t);
             k.setContentDescription(namen[i]);
             k.setSelected(an);
@@ -201,15 +208,16 @@ public final class MainActivity extends Activity {
         }
         leiste.addView(r);
         mitte.removeAllViews();
-        zettelListe = vorschlaege = preisListe = null;
+        zettelListe = vorschlaege = preisListe = angebotListe = null;
         eingabe = null;
-        mitte.addView(nr == ZETTEL ? zettel() : nr == BONS ? bons() : nr == PREISE ? preise() : ausgaben());
+        mitte.addView(nr == ZETTEL ? zettel() : nr == BONS ? bons() : nr == PREISE ? preise() : nr == ANGEBOTE ? angebote() : ausgaben());
     }
 
     /** Nach Änderungen: der sichtbare Bereich neu, ohne dass die Liste springt. */
     private void frisch() {
         if (bereich == ZETTEL && zettelListe != null) fuelleZettel();
         else if (bereich == PREISE && preisListe != null) fuellePreise();
+        else if (bereich == ANGEBOTE && angebotListe != null) fuelleAngebote();
         else oeffne(bereich);
     }
 
@@ -412,7 +420,9 @@ public final class MainActivity extends Activity {
         Daten.Preis p = Daten.preis(e.ware, laden);
         if (p != null) return p;
         Preisnetz.Produkt q = d.produkt(e.name);
-        return q == null ? null : q.preis(laden);
+        if (q != null) return q.preis(laden);
+        Angebote.Angebot a = Angebote.genau(e.name, laden);
+        return a == null ? null : a.preis();
     }
 
     private String wunschladen() { String l = Updater.werte(this).getString("laden", null); return l != null && d.laeden.contains(l) ? l : null; }
@@ -500,7 +510,9 @@ public final class MainActivity extends Activity {
             if (p != null) {
                 klein = (e.menge != 1 || !einheit.isEmpty() || !p.einheit.isEmpty() ? einzelpreis(p) + ", " : "") + (p.laden.isEmpty() ? "" : p.laden + ", ") + kurzesDatum(p.tag);
                 if (e.betrag(p) < 0) klein += p.einheit.isEmpty() ? "\nDer Preis gilt pro Stück" : "\nMenge in " + p.einheit + " fehlt";
-                if (Daten.preis(e.ware, laden) == null) klein += ", aus dem Internet";
+                Angebote.Angebot a = Daten.preis(e.ware, laden) == null && d.produkt(e.name) == null ? Angebote.genau(e.name, laden) : null;
+                if (a != null) klein = (e.menge != 1 ? euro(a.cent) + ", " : "") + a.laden + ", Angebot " + gueltig(a);
+                else if (Daten.preis(e.ware, laden) == null) klein += ", aus dem Internet";
                 Daten.Preis g = e.ware == null ? null : guenstiger(e.ware, p), i = p.einheit.isEmpty() ? billigerImNetz(e.ware == null ? e.name : e.ware.name, p) : null;
                 if (laden == null && i != null && (g == null || i.cent < g.cent)) klein += "\n" + i.laden + " ist laut Internet günstiger: " + euro(i.cent);
                 else if (g != null && laden == null) { klein += "\n" + g.laden + " war günstiger: " + einzelpreis(g); }
@@ -510,6 +522,14 @@ public final class MainActivity extends Activity {
                 TextView x = u.text(klein, 14, farbe == R.color.marke, farbe);
                 t.addView(x);
                 if (farbe == R.color.marke) { x.setMinHeight(u.dp(40)); x.setGravity(Gravity.CENTER_VERTICAL); x.setOnClickListener(v -> ordneZu(e)); }
+            }
+            int n2 = Angebote.genau(e.name, laden) != null ? 0 : Angebote.suche(e.name).size();
+            if (n2 > 0) {
+                TextView x = u.text(n2 == 1 ? "1 Angebot ansehen" : n2 + " Angebote ansehen", 14, true, R.color.marke);
+                x.setMinHeight(u.dp(40));
+                x.setGravity(Gravity.CENTER_VERTICAL);
+                x.setOnClickListener(v -> { angebotSuche = e.name; oeffne(ANGEBOTE); });
+                t.addView(x);
             }
         }
         r.addView(t, rest());
@@ -938,6 +958,87 @@ public final class MainActivity extends Activity {
         for (Bon x : d.bons) if (neu == null || x.nr > neu.nr) neu = x;
         if (neu != null) zeigeBon(neu);
         sage(haken == 0 ? "Bon gespeichert. Die Preise sind jetzt auf dem neuesten Stand." : "Bon gespeichert. " + (haken == 1 ? "1 Sache" : haken + " Sachen") + " auf dem Zettel abgehakt.");
+    }
+
+    // ---- Angebote ----
+
+    private static String gueltig(Angebote.Angebot a) { return a.gilt() ? "bis " + kurzesDatum(a.bis) : a.von == a.bis ? "am " + kurzesDatum(a.von) : "ab " + kurzesDatum(a.von); }
+
+    private View angebote() {
+        LinearLayout alles = u.senkrecht(), k = u.senkrecht();
+        k.setPadding(u.dp(16), u.dp(8), u.dp(16), 0);
+        EditText s = feld("Angebot suchen", angebotSuche, TEXT);
+        s.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        beiEingabe(s, t -> { angebotSuche = t; fuelleAngebote(); });
+        k.addView(s);
+        alles.addView(k);
+        angebotListe = u.senkrecht();
+        alles.addView(rollbar(angebotListe), new LinearLayout.LayoutParams(-1, 0, 1));
+        fuelleAngebote();
+        return alles;
+    }
+
+    private void fuelleAngebote() {
+        LinearLayout l = angebotListe;
+        l.removeAllViews();
+        List<String> laeden = new ArrayList<>(Angebote.laeden());
+        if (laeden.isEmpty()) { l.addView(leer(R.drawable.i_angebote, "Gerade keine Angebote", "Bonblick holt die Angebote der Woche von selbst, sobald du Internet hast.")); return; }
+        if (!angebotSuche.trim().isEmpty()) {
+            List<Angebote.Angebot> t = Angebote.suche(angebotSuche);
+            if (t.isEmpty()) l.addView(u.absatz("Dafür gibt es gerade kein Angebot.", 0));
+            for (Angebote.Angebot a : t.subList(0, Math.min(80, t.size()))) l.addView(angebot(a, true));
+            return;
+        }
+        // Zuerst der zuletzt gewählte Laden, sonst einer, in dem der Nutzer einkauft
+        String gemerkt = Updater.werte(this).getString("angebote", null), laden = laeden.contains(gemerkt) ? gemerkt : null;
+        if (laden == null) for (String x : laeden) for (String y : d.laeden) if (laden == null && x.toLowerCase(Locale.GERMANY).startsWith(y.toLowerCase(Locale.GERMANY))) laden = x;
+        if (laden == null) laden = laeden.get(0);
+        HorizontalScrollView h = new HorizontalScrollView(this);
+        h.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = u.reihe();
+        for (String x : laeden) {
+            boolean an = x.equals(laden);
+            TextView t = u.text(x, 15, true, an ? android.R.color.white : R.color.text);
+            t.setGravity(Gravity.CENTER);
+            t.setMinHeight(u.dp(44));
+            t.setPadding(u.dp(16), 0, u.dp(16), 0);
+            t.setBackground(u.flaeche(an ? getColor(R.color.marke) : Color.WHITE, 22, an ? 0 : getColor(R.color.linie)));
+            t.setSelected(an);
+            t.setContentDescription("Angebote von " + x);
+            t.setOnClickListener(v -> { Updater.werte(this).edit().putString("angebote", x).apply(); offen.clear(); fuelleAngebote(); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.setMarginEnd(u.dp(8));
+            r.addView(t, p);
+        }
+        h.addView(r);
+        l.addView(h);
+        Map<String, List<Angebote.Angebot>> m = new java.util.LinkedHashMap<>();
+        for (String g : Gruppen.alle()) m.put(g, new ArrayList<>());
+        for (Angebote.Angebot a : Angebote.alle()) if (a.laden.equals(laden)) m.get(a.gruppe).add(a);
+        for (Map.Entry<String, List<Angebote.Angebot>> e : m.entrySet()) {
+            List<Angebote.Angebot> g = e.getValue();
+            if (g.isEmpty()) continue;
+            // Was schon gilt, zuerst
+            g.sort((a, b) -> a.gilt() != b.gilt() ? a.gilt() ? -1 : 1 : a.name.compareToIgnoreCase(b.name));
+            l.addView(ueberschrift(e.getKey()));
+            int zeigen = offen.contains(e.getKey()) || g.size() <= 7 ? g.size() : 5;
+            for (Angebote.Angebot a : g.subList(0, zeigen)) l.addView(angebot(a, false));
+            if (zeigen == g.size()) continue;
+            TextView t = u.text("Alle " + g.size() + " zeigen", 15, true, R.color.marke);
+            t.setMinHeight(u.dp(48));
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setContentDescription("Alle " + g.size() + " Angebote zeigen: " + e.getKey());
+            t.setOnClickListener(v -> { offen.add(e.getKey()); fuelleAngebote(); });
+            l.addView(t);
+        }
+        l.addView(u.absatz("Alle Angaben ohne Gewähr. Preise und Auswahl können je nach Markt anders sein.", 0));
+    }
+
+    private View angebot(Angebote.Angebot a, boolean mitLaden) {
+        return zeile(a.name, (mitLaden ? a.laden + ", " : "") + (a.menge.isEmpty() ? "" : a.menge + ", ") + gueltig(a), euro(a.cent), v -> {
+            d.aufZettel(a.ganz(), null, 1, "");
+            sage(a.name + " steht auf dem Zettel.");
+        });
     }
 
     // ---- Preise ----

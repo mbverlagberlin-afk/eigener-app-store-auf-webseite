@@ -12,9 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 bonblick/preise/bauen.py
+      - run: python3 bonblick/preise/angebote.py
+        continue-on-error: true
       - run: |
           mkdir /tmp/p
           cp bonblick/preise/preise.json bonblick/preise/LIESMICH.md /tmp/p/
+          cp bonblick/preise/angebote.json /tmp/p/ || true
           cd /tmp/p
           git init -q -b bonblick-preise
           git add .
