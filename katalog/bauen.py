@@ -33,8 +33,8 @@ APPS = {
                        json=RAW + 'eigener-app-store-auf-webseite/main/shop/update/version.json'),
     'holdirtarif': dict(paket='de.onemultimedia.holdirtarif', sig='c7754bdca953ef9e5240353d15d2330f2e1b8a45c63f6ad257f1e578ce9df41d', sdk=26,
                        json=RAW + 'eigener-app-store-auf-webseite/main/tarif/update/version.json'),
-    'holdirdaten': dict(paket='de.oneberlinmedia.holdirdaten', sig='4c034a73833ed8d716cf3d32c4f718f20c3cced9f39661a3287a6f221c36ce18', sdk=30,
-                        json=RAW + 'eigener-app-store-auf-webseite/main/holdirdaten/update/version.json'),
+    'rundumheldmobil': dict(paket='de.onemultimedia.rundumheldmobil', sig='c7754bdca953ef9e5240353d15d2330f2e1b8a45c63f6ad257f1e578ce9df41d', sdk=30,
+                        json=RAW + 'eigener-app-store-auf-webseite/main/rundumheld-mobil/update/version.json'),
     'holdirpartner': dict(paket='de.onemultimedia.holdirpartner', sig='559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec', sdk=26,
                           json=RAW + 'eigener-app-store-auf-webseite/main/partner/update/version.json'),
 }

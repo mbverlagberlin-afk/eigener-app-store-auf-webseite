@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// Der Signaturschlüssel liegt nie im Repo: HDS_KEYSTORE=/pfad/holdirshop.p12 HDS_PASSWORT=... gradle assembleRelease
+def schluessel = System.getenv('HDS_KEYSTORE')
+// Nur für Tests: andere Adressen und Version (-Pseite=... -Pupdate=http://10.0.2.2:8000/version.json -Pnummer=1)
+def testUpdate = findProperty('update')
+def version = '1.0.0'
+
+android {
+    namespace 'de.onemultimedia.rundumheldmobil'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'de.onemultimedia.rundumheldmobil'
+        minSdk 30
+        targetSdk 36
+        versionCode((findProperty('nummer') ?: 10000) as int)
+        versionName version
+        buildConfigField 'String', 'UPDATE', "\"${testUpdate ?: 'https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/rundumheld-mobil/update/version.json'}\""
+        buildConfigField 'boolean', 'TEST', "${testUpdate != null}"
+        manifestPlaceholders = [klartext: testUpdate != null]
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (schluessel) release {
+            storeFile file(schluessel)
+            storeType 'PKCS12'
+            storePassword System.getenv('HDS_PASSWORT')
+            keyAlias 'holdirshop'
+            keyPassword System.getenv('HDS_PASSWORT')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (schluessel) signingConfig signingConfigs.release
+        }
+    }
+    dependenciesInfo { includeInApk false }
+}

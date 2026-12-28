@@ -13,7 +13,7 @@
     "b618dacfb43b64c9699ca3724b7385932ecd2ec903ff13000c4a5a0735dea222"
    ],
    "minSdk": 26,
-   "version": "2.1.0",
+   "version": "2.2.0",
    "groesse": "",
    "bewertung": "onestream",
    "bilder": [
@@ -66,7 +66,7 @@
     "b618dacfb43b64c9699ca3724b7385932ecd2ec903ff13000c4a5a0735dea222"
    ],
    "minSdk": 26,
-   "version": "2.4.0",
+   "version": "2.5.0",
    "groesse": "",
    "bewertung": "oneclean",
    "bilder": [
@@ -174,7 +174,7 @@
     "eb9cd4c81620dc38881c6f8528e2a7086e4938e22faa35df3a492c6d4412492d"
    ],
    "minSdk": 26,
-   "version": "1.3.0",
+   "version": "1.6.3",
    "groesse": "29 MB",
    "bewertung": "zaehlerheld",
    "bilder": [
@@ -214,48 +214,68 @@
    }
   },
   {
-   "id": "holdirdaten",
-   "name": "HolDirDaten",
-   "kurz": "Dateien auf den PC, Handy wieder frei",
+   "id": "rundumheldmobil",
+   "name": "Rundumheld Mobil",
+   "kurz": "Dateien sichern und Handy aufräumen",
    "kategorie": "Werkzeuge",
-   "suche": "daten übertragen fotos sichern speicher aufräumen pc usb backup dateien",
-   "symbol": "img/holdirdaten-symbol.webp",
-   "paket": "de.oneberlinmedia.holdirdaten",
+   "suche": "rundumheld holdirdaten blitzputz whatsapp cache sms daten übertragen fotos sichern speicher aufräumen pc usb backup dateien",
+   "symbol": "img/rundumheldmobil-symbol.webp",
+   "paket": "de.onemultimedia.rundumheldmobil",
    "signatur": [
-    "4c034a73833ed8d716cf3d32c4f718f20c3cced9f39661a3287a6f221c36ce18"
+    "c7754bdca953ef9e5240353d15d2330f2e1b8a45c63f6ad257f1e578ce9df41d"
    ],
    "minSdk": 30,
-   "version": "1.0",
-   "groesse": "0,1 MB",
-   "bewertung": "holdirdaten",
+   "version": "1.0.0",
+   "groesse": "0,4 MB",
+   "bewertung": "rundumheldmobil",
    "bilder": [
     {
-     "datei": "img/holdirdaten-1.webp",
-     "text": "Anmelden oder Konto eröffnen"
+     "datei": "img/rundumheldmobil-1.webp",
+     "text": "Antippen und auswählen"
     },
     {
-     "datei": "img/holdirdaten-2.webp",
-     "text": "Dateien speichern, übertragen und Platz schaffen"
+     "datei": "img/rundumheldmobil-2.webp",
+     "text": "Jede Datei groß ansehen"
+    },
+    {
+     "datei": "img/rundumheldmobil-3.webp",
+     "text": "Dokumente mit Vorschau"
+    },
+    {
+     "datei": "img/rundumheldmobil-4.webp",
+     "text": "Geprüft übertragen"
+    },
+    {
+     "datei": "img/rundumheldmobil-5.webp",
+     "text": "Handy aufräumen"
     }
    ],
    "abschnitte": [
     {
      "titel": "Über diese App",
-     "text": "Mit HolDirDaten holst du Fotos, Videos, Dokumente, Musik und WhatsApp-Medien vom Handy. Du speicherst sie in der App, und sie erscheinen im PC-Programm. Dort verteilst du sie, wohin du möchtest.\n\nOhne PC, zum Beispiel am Chromebook, kopierst du sie auf einen USB-Stick oder eine SD-Karte. Gelöscht wird erst, wenn die Kopie geprüft ist und du zustimmst."
+     "text": "Rundumheld Mobil ist die Handy-App zu Rundumheld. Sie zeigt dir Fotos, Videos, Musik, Dokumente und WhatsApp-Dateien von deinem Handy mit Vorschau. Du tippst an, was du sichern willst, und schickst es an deinen PC. Ein Konto brauchst du nicht.\n\nOhne PC, zum Beispiel am Chromebook, kopierst du die Auswahl auf einen USB-Stick oder eine SD-Karte. Jede Kopie wird geprüft. Vom Handy gelöscht wird erst danach und nur, wenn du zustimmst."
     },
     {
-     "titel": "PC-Programm für Windows",
-     "text": "Installiere das Programm auf deinem PC und melde dich mit demselben Konto an. Handy und PC müssen im selben WLAN sein.\n\nPC-Programm herunterladen",
-     "link": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/holdirdaten/update/HolDirDaten.exe"
+     "titel": "Zusammen mit Rundumheld am PC",
+     "text": "Öffne in Rundumheld für Windows „Daten vom Handy“ und schalte den Empfang ein. Beim ersten Mal gibst du den angezeigten Code in der App ein. Handy und PC müssen im selben WLAN sein. Danach siehst du alle Dateien mit Vorschau und verteilst sie in deine Ordner. Dieser Bereich ist kostenlos.\n\nRundumheld herunterladen",
+     "link": "https://oneberlinmedia.de/software/#rundumheld"
+    },
+    {
+     "titel": "Aufräumen",
+     "text": "Alle Funktionen von Blitzputz sind eingebaut. Ein Tipp auf „Jetzt prüfen“ findet doppelte Fotos und Dateien, Datenreste, alte APK-Dateien und leere Ordner. Du entscheidest, was gelöscht wird. Dazu kommen ungenutzte Apps, Zwischenspeicher, Kalender, SMS und Anrufliste sowie drei Widgets.\n\nAndroid sperrt SMS und Anrufe oft für Apps, die nicht aus Google Play kommen. Die App zeigt dir, wie du sie freischaltest."
+    },
+    {
+     "titel": "Früher HolDirDaten",
+     "text": "Rundumheld Mobil ersetzt HolDirDaten. Lösche die alte App und installiere diese hier. Ab dann kommen Updates automatisch."
     },
     {
      "titel": "Datenschutz",
-     "text": "Deine Dateien gehen verschlüsselt direkt vom Handy zum PC, nicht über unsere Server. Datenschutz",
-     "link": "https://oneberlinmedia.de/app-store/holdirdaten-datenschutz/"
+     "text": "Deine Dateien gehen verschlüsselt direkt vom Handy zum PC, nicht über unsere Server. In der Übersicht steht ein Werbebanner von oneberlinmedia.de. Dabei wird deine IP-Adresse übertragen, aber nichts von deinen Dateien. Wir zählen nur, wie oft ein Banner gezeigt und angetippt wird. Datenschutz",
+     "link": "https://oneberlinmedia.de/app-store/rundumheld-mobil-datenschutz/"
     }
    ],
    "quelle": {
-    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/holdirdaten/update/version.json"
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/rundumheld-mobil/update/version.json"
    }
   },
   {
@@ -270,7 +290,7 @@
     "ecf4a161046c4c5dbe955722a0d884688e1769f5cabee94472339058673256e7"
    ],
    "minSdk": 24,
-   "version": "1.1.0",
+   "version": "1.3.2",
    "groesse": "16 MB",
    "bewertung": "zechkumpel",
    "bilder": [
@@ -302,7 +322,7 @@
     },
     {
      "titel": "Datenschutz",
-     "text": "Deine Kneipen, Getränke und Rechnungen bleiben auf deinem Gerät. Es gibt kein Konto. Deinen Standort fragt die App nur ab, wenn du nach Kneipen in der Nähe suchst. Dann geht er, auf etwa zehn Meter gerundet, an den Kartendienst Overpass von OpenStreetMap. Die App erhält regelmäßig Updates. Die automatische Suche danach kannst du abschalten."
+     "text": "Deine Kneipen, Getränke und Rechnungen bleiben auf deinem Gerät. Es gibt kein Konto. Auf der Startseite steht ein Werbebanner von oneberlinmedia.de. Dabei wird deine IP-Adresse übertragen, aber nichts von deinen Deckeln. Wir zählen nur, wie oft ein Banner gezeigt und angetippt wird.\n\nDeinen Standort nutzt die App nur, wenn du es erlaubst. Beim Öffnen vergleicht sie ihn auf dem Handy mit deinen gemerkten Kneipen. Suchst du Kneipen in der Nähe, geht er, auf etwa zehn Meter gerundet, an den Kartendienst Overpass von OpenStreetMap. Die App erhält regelmäßig Updates. Die automatische Suche danach kannst du abschalten."
     }
    ],
    "quelle": {
