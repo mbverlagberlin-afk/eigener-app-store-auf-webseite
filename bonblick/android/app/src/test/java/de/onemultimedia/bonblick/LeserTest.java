@@ -151,6 +151,11 @@ public class LeserTest {
         assertEquals(0, still);
     }
 
+    @Test public void verwechselteZeichen() {
+        Bon b = Leser.lies(java.util.Arrays.asList("ALDI", "0livenöl nativ 7,77 A", "Zwiebeln lkg 0,59 A", "Cola 0,5l 0,99 A", "Kaffee 100g 1,50 A", "Summe 10,85"), HEUTE);
+        assertEquals("Olivenöl nativ|1.0|777|777|0\nZwiebeln 1kg|1.0|59|59|0\nCola 0,5l|1.0|99|99|0\nKaffee 100g|1.0|150|150|0\n", kurz(b));
+    }
+
     @Test public void schiefUndGewoelbt() {
         int alle = 0, gut = 0;
         StringBuilder schlecht = new StringBuilder();

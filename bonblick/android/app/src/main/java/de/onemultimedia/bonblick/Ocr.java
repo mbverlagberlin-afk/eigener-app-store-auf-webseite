@@ -41,18 +41,31 @@ final class Ocr {
         }
     }
 
-    /** Liegt der Bon quer oder auf dem Kopf, wird er gedreht noch einmal gelesen. */
+    /** Ein Leseversuch: die Zeilen und ob die Schrift dabei quer oder auf dem Kopf stand. */
+    private static final class Versuch {
+        final List<String> zeilen;
+        final boolean schief;
+
+        Versuch(List<String> zeilen, boolean schief) { this.zeilen = zeilen; this.schief = schief; }
+    }
+
+    /** Liegt der Bon quer oder auf dem Kopf, wird er gedreht noch einmal gelesen. Es gewinnt die Lage, die am besten aufgeht. */
     private static List<String> bild(Bitmap b, TextRecognizer r) throws Exception {
-        List<String> beste = zeilen(b, 0, r);
-        for (int grad = 90; grad < 360 && Leser.betraege(beste) < 2; grad += 90) {
-            List<String> l = zeilen(b, grad, r);
-            if (Leser.betraege(l) > Leser.betraege(beste)) beste = l;
+        Versuch v = lies(b, 0, r);
+        if (!v.schief && Leser.betraege(v.zeilen) >= 2) return v.zeilen;
+        List<String> beste = v.zeilen;
+        double hoechst = Leser.guete(beste);
+        for (int grad = 90; grad < 360; grad += 90) {
+            List<String> l = lies(b, grad, r).zeilen;
+            double g = Leser.guete(l);
+            if (g > hoechst) { beste = l; hoechst = g; }
         }
         return beste;
     }
 
-    private static List<String> zeilen(Bitmap b, int grad, TextRecognizer r) throws Exception {
+    private static Versuch lies(Bitmap b, int grad, TextRecognizer r) throws Exception {
         Text t = Tasks.await(r.process(InputImage.fromBitmap(b, grad)));
+        int gerade = 0, gekippt = 0;
         List<Leser.Wort> w = new ArrayList<>();
         int nr = 0;
         for (Text.TextBlock block : t.getTextBlocks()) for (Text.Line z : block.getLines()) {
@@ -60,6 +73,8 @@ final class Ocr {
             double n = Double.NaN;
             Point[] e = z.getCornerPoints();
             if (e != null && e.length == 4) {
+                // Nach Textlänge gewichtet, denn bei einzelnen Zeichen ist die Richtung geraten
+                if (e[1].x - e[0].x > Math.abs(e[1].y - e[0].y)) gerade += z.getText().length(); else gekippt += z.getText().length();
                 double breit = e[1].x - e[0].x, hoch = Math.hypot(e[3].x - e[0].x, e[3].y - e[0].y);
                 if (breit > 3 * hoch) n = (e[1].y - e[0].y) / breit;
             }
@@ -68,7 +83,7 @@ final class Ocr {
                 if (k != null) w.add(new Leser.Wort(x.getText(), k.left, k.top, k.right, k.bottom, n, e == null ? k.left : e[0].x, e == null ? k.right : e[1].x, nr));
             }
         }
-        return Leser.zeilen(w);
+        return new Versuch(Leser.zeilen(w), gekippt > gerade);
     }
 
     private static List<String> pdf(Context c, Uri u, TextRecognizer r) throws Exception {

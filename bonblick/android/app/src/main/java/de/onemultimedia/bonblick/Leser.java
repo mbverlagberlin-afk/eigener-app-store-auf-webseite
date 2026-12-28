@@ -114,7 +114,7 @@ final class Leser {
     }
 
     /** Wie gut die Zeilen als Bon aufgehen. */
-    private static double guete(List<String> zeilen) {
+    static double guete(List<String> zeilen) {
         Bon b = lies(zeilen, LocalDate.now());
         return (b.posten.size() > 1 && b.summe == b.gerechnet() ? 30 : 0) + b.posten.size() - 1.5 * b.offen;
     }
@@ -326,6 +326,8 @@ final class Leser {
 
     private static String sauber(String s) {
         s = s.replaceAll("^\\W*\\d{4,}\\s+(?=.*\\p{L})", "").replaceAll("^[^\\p{L}\\d]+|[^\\p{L}\\d%.)]+$", "").replaceAll("(?i)\\s+(EUR|€)$", "").trim();
+        // Die Texterkennung verwechselt gern Null und O sowie Eins und l
+        s = s.replaceAll("(?<![\\p{L}\\d.,])0(?=\\p{Ll}{2})", "O").replaceAll("\\bl(?=(?:kg|KG|Kg)\\b)", "1");
         return s.length() > 60 ? s.substring(0, 60).trim() : s;
     }
 

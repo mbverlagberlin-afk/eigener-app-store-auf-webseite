@@ -343,16 +343,20 @@ public final class MainActivity extends Activity {
         return alles;
     }
 
-    /** „3 Milch“ oder „3x Milch“ setzt gleich die Menge. */
-    private static final Pattern MIT_MENGE = Pattern.compile("^(\\d{1,2})\\s*[xX×]?\\s+(\\p{L}.*)$");
+    /** „3 Milch“, „3x Milch“ oder „1,5 kg Kartoffeln“ setzt gleich die Menge. */
+    private static final Pattern MIT_MENGE = Pattern.compile("^(?:(\\d{1,2})\\s*[xX×]?|(\\d{1,2}(?:[.,]\\d{1,3})?)\\s*[kK][gG])\\s+(?![kK][gG]\\b)(\\p{L}.*)$");
 
     private void schreibAuf(Daten.Ware w) {
         String s = eingabe.getText().toString().trim();
         double menge = 1;
+        String einheit = "";
         Matcher m = MIT_MENGE.matcher(s);
-        if (m.matches() && Integer.parseInt(m.group(1)) > 0) { menge = Integer.parseInt(m.group(1)); s = m.group(2); }
+        if (m.matches()) {
+            double x = Double.parseDouble((m.group(1) != null ? m.group(1) : m.group(2)).replace(',', '.'));
+            if (x > 0) { menge = x; s = m.group(3); if (m.group(2) != null) einheit = "kg"; }
+        }
         if (w == null && s.isEmpty()) return;
-        d.aufZettel(w == null ? s : w.name, w, menge);
+        d.aufZettel(w == null ? s : w.name, w, menge, einheit);
         eingabe.setText("");
         fuelleZettel();
     }
@@ -362,7 +366,7 @@ public final class MainActivity extends Activity {
         vorschlaege.removeAllViews();
         String s = eingabe.getText().toString().trim();
         Matcher m = MIT_MENGE.matcher(s);
-        if (m.matches()) s = m.group(2);
+        if (m.matches()) s = m.group(3);
         if (s.length() < 2) return;
         int n = 0;
         for (Daten.Ware w : d.suche(s)) {
@@ -386,7 +390,7 @@ public final class MainActivity extends Activity {
             Daten.Preis p = Daten.preis(e.ware, laden);
             if (!e.erledigt) {
                 offen++;
-                if (p == null) ohne++; else { cent += (int) Math.round(p.cent * e.menge); if (laden != null && !p.laden.equals(laden)) fremd++; }
+                if (e.betrag(p) < 0) ohne++; else { cent += e.betrag(p); if (laden != null && !p.laden.equals(laden)) fremd++; }
             } else if (!trenner) {
                 trenner = true;
                 LinearLayout r = u.reihe();
@@ -447,7 +451,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(u.dp(48), u.dp(48));
         kp.setMarginStart(-u.dp(12));
         r.addView(k, kp);
-        String einheit = p == null ? "" : p.einheit;
+        String einheit = e.einheit(p);
         TextView n = u.text((e.menge != 1 || !einheit.isEmpty() ? zahl(e.menge) + (einheit.isEmpty() ? " × " : " " + einheit + " ") : "") + e.name, 17, false, e.erledigt ? R.color.leise : R.color.text);
         if (e.erledigt) n.setPaintFlags(n.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         t.addView(n);
@@ -455,7 +459,8 @@ public final class MainActivity extends Activity {
             String klein = "";
             int farbe = R.color.leise;
             if (p != null) {
-                klein = (e.menge != 1 || !einheit.isEmpty() ? einzelpreis(p) + ", " : "") + (p.laden.isEmpty() ? "" : p.laden + ", ") + kurzesDatum(p.tag);
+                klein = (e.menge != 1 || !einheit.isEmpty() || !p.einheit.isEmpty() ? einzelpreis(p) + ", " : "") + (p.laden.isEmpty() ? "" : p.laden + ", ") + kurzesDatum(p.tag);
+                if (e.betrag(p) < 0) klein += p.einheit.isEmpty() ? "\nDer Preis gilt pro Stück" : "\nMenge in " + p.einheit + " fehlt";
                 Daten.Preis g = guenstiger(e.ware, p);
                 if (g != null && laden == null) { klein += "\n" + g.laden + " war günstiger: " + einzelpreis(g); }
             } else if (!d.suche(e.name).isEmpty()) { klein = "Preis zuordnen"; farbe = R.color.marke; }
@@ -467,7 +472,7 @@ public final class MainActivity extends Activity {
             }
         }
         r.addView(t, rest());
-        if (p != null && !e.erledigt) { TextView b = u.text(euro((int) Math.round(p.cent * e.menge)), 17, true, R.color.text); b.setPadding(u.dp(10), 0, 0, 0); r.addView(b); }
+        if (e.betrag(p) >= 0 && !e.erledigt) { TextView b = u.text(euro(e.betrag(p)), 17, true, R.color.text); b.setPadding(u.dp(10), 0, 0, 0); r.addView(b); }
         r.setMinimumHeight(u.dp(60));
         r.setPadding(0, u.dp(6), 0, u.dp(6));
         z.addView(r);
@@ -493,17 +498,24 @@ public final class MainActivity extends Activity {
         l.addView(n);
         l.addView(u.luft(14));
         Daten.Preis p = Daten.preis(e.ware, wunschladen());
-        String einheit = p == null ? "" : p.einheit;
-        double schritt = einheit.isEmpty() ? 1 : .25;
+        String[] einheit = {e.einheit(p)};
         double[] m = {e.menge};
         LinearLayout r = u.reihe();
-        TextView z = u.text(zahl(m[0]) + " " + einheit, 20, true, R.color.text);
+        TextView z = u.text("", 20, true, R.color.text);
         z.setGravity(Gravity.CENTER);
+        Runnable zeige = () -> z.setText(zahl(m[0]) + " " + einheit[0]);
+        zeige.run();
         r.addView(u.text("Menge", 16, false, R.color.leise), rest());
-        r.addView(u.bildtaste(R.drawable.i_minus, "Weniger", v -> { if (m[0] > schritt) { m[0] -= schritt; z.setText(zahl(m[0]) + " " + einheit); } }));
+        r.addView(u.bildtaste(R.drawable.i_minus, "Weniger", v -> { double s = einheit[0].isEmpty() ? 1 : .25; if (m[0] > s) { m[0] -= s; zeige.run(); } }));
         r.addView(z, new LinearLayout.LayoutParams(u.dp(80), -2));
-        r.addView(u.bildtaste(R.drawable.i_plus, "Mehr", v -> { if (m[0] < 99) { m[0] += schritt; z.setText(zahl(m[0]) + " " + einheit); } }));
+        r.addView(u.bildtaste(R.drawable.i_plus, "Mehr", v -> { if (m[0] < 99) { m[0] += einheit[0].isEmpty() ? 1 : .25; zeige.run(); } }));
         l.addView(r);
+        if (p != null && !p.einheit.equals(einheit[0])) {
+            TextView t = u.taste(p.einheit.isEmpty() ? "In Stück angeben" : "In " + p.einheit + " angeben", false, null);
+            t.setOnClickListener(v -> { einheit[0] = p.einheit; if (p.einheit.isEmpty()) m[0] = Math.max(1, Math.rint(m[0])); zeige.run(); t.setVisibility(View.GONE); });
+            l.addView(u.luft(10));
+            l.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        }
         AlertDialog[] f = {null};
         if (!Daten.liste(d.waren.values()).isEmpty()) {
             l.addView(u.luft(10));
@@ -513,7 +525,7 @@ public final class MainActivity extends Activity {
         f[0] = new AlertDialog.Builder(this).setView(l).setPositiveButton("Fertig", (x, w) -> {
             String s = n.getText().toString().trim();
             if (!s.isEmpty() && !s.equals(e.name)) d.benenne(e, s);
-            if (m[0] != e.menge) d.menge(e, m[0]);
+            if (m[0] != e.menge || !einheit[0].equals(e.einheit)) d.menge(e, m[0], einheit[0]);
             fuelleZettel();
         }).setNegativeButton("Löschen", (x, w) -> { d.vomZettel(e); fuelleZettel(); }).show();
     }
@@ -542,7 +554,7 @@ public final class MainActivity extends Activity {
 
     private void teile() {
         StringBuilder s = new StringBuilder();
-        for (Daten.Eintrag e : d.zettel) if (!e.erledigt) { Daten.Preis p = Daten.preis(e.ware, wunschladen()); s.append("• ").append(e.menge == 1 ? "" : zahl(e.menge) + (p == null || p.einheit.isEmpty() ? " × " : " " + p.einheit + " ")).append(e.name).append('\n'); }
+        for (Daten.Eintrag e : d.zettel) if (!e.erledigt) { Daten.Preis p = Daten.preis(e.ware, wunschladen()); s.append("• ").append(e.menge == 1 && e.einheit.isEmpty() ? "" : zahl(e.menge) + (e.einheit(p).isEmpty() ? " × " : " " + e.einheit(p) + " ")).append(e.name).append('\n'); }
         if (s.length() == 0) { sage("Auf dem Zettel steht nichts."); return; }
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Einkaufszettel\n" + s.toString().trim()), "Zettel teilen"));
     }
@@ -588,7 +600,7 @@ public final class MainActivity extends Activity {
         l.addView(r);
         l.addView(u.taste("Alles auf den Zettel", true, v -> {
             int n = 0;
-            for (Bon.Posten p : posten) if (p.art == Bon.WARE) { d.aufZettel(p.text, ware(p.text), p.menge); n++; }
+            for (Bon.Posten p : posten) if (p.art == Bon.WARE) { d.aufZettel(p.text, ware(p.text), p.menge, p.einheit); n++; }
             schliesse();
             oeffne(ZETTEL);
             sage(n == 1 ? "1 Sache steht auf dem Zettel." : n + " Sachen stehen auf dem Zettel.");
@@ -848,7 +860,7 @@ public final class MainActivity extends Activity {
         Daten.Ware w = d.waren.get(nr);
         if (w == null) return;
         LinearLayout l = seite(w.name, null);
-        l.addView(u.taste("Auf den Zettel", true, v -> { d.aufZettel(w.name, w, 1); schliesse(); frisch(); sage(w.name + " steht auf dem Zettel."); }));
+        l.addView(u.taste("Auf den Zettel", true, v -> { d.aufZettel(w.name, w, 1, ""); schliesse(); frisch(); sage(w.name + " steht auf dem Zettel."); }));
         l.addView(u.luft(10));
         l.addView(u.taste("Umbenennen", false, v -> {
             EditText e = feld("Name", w.name, TEXT);

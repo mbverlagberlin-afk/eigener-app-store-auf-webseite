@@ -44,7 +44,14 @@ final class Daten extends SQLiteOpenHelper {
         Map<String, Preis> laeden() { Map<String, Preis> m = new LinkedHashMap<>(); for (Preis p : preise) m.putIfAbsent(p.laden, p); return m; }
     }
 
-    static final class Eintrag { long nr; String name; Ware ware; double menge; boolean erledigt; }
+    static final class Eintrag {
+        long nr; String name, einheit; Ware ware; double menge; boolean erledigt;
+
+        /** „kg“ oder leer für Stück. Steht nur „Bananen“ da, zählt die Einheit vom Preis: ein Kilo. */
+        String einheit(Preis p) { return p != null && einheit.isEmpty() && menge == 1 ? p.einheit : einheit; }
+        /** Drei Bananen sind keine drei Kilo: Ohne passende Einheit gibt es keinen Betrag, dann -1. */
+        int betrag(Preis p) { return p == null || !einheit(p).equals(p.einheit) ? -1 : (int) Math.round(p.cent * menge); }
+    }
 
     private final Context c;
     /** Nach Name sortiert. */
@@ -68,7 +75,7 @@ final class Daten extends SQLiteOpenHelper {
         d.execSQL("CREATE TABLE posten(nr INTEGER PRIMARY KEY, bon INTEGER NOT NULL REFERENCES bon ON DELETE CASCADE, ware INTEGER REFERENCES ware ON DELETE SET NULL, text TEXT NOT NULL, menge REAL NOT NULL, einheit TEXT NOT NULL, einzel INTEGER NOT NULL, betrag INTEGER NOT NULL, art INTEGER NOT NULL)");
         d.execSQL("CREATE INDEX posten_bon ON posten(bon)");
         d.execSQL("CREATE INDEX posten_ware ON posten(ware)");
-        d.execSQL("CREATE TABLE zettel(nr INTEGER PRIMARY KEY, name TEXT NOT NULL, ware INTEGER REFERENCES ware ON DELETE SET NULL, menge REAL NOT NULL, erledigt INTEGER NOT NULL)");
+        d.execSQL("CREATE TABLE zettel(nr INTEGER PRIMARY KEY, name TEXT NOT NULL, ware INTEGER REFERENCES ware ON DELETE SET NULL, menge REAL NOT NULL, einheit TEXT NOT NULL, erledigt INTEGER NOT NULL)");
     }
 
     @Override public void onUpgrade(SQLiteDatabase d, int alt, int neu) { /* erste Fassung */ }
@@ -93,10 +100,10 @@ final class Daten extends SQLiteOpenHelper {
         try (Cursor q = d.rawQuery("SELECT nr, laden, tag, summe FROM bon ORDER BY tag DESC, nr DESC", null)) {
             while (q.moveToNext()) { Bon b = new Bon(); b.nr = q.getLong(0); b.laden = q.getString(1); b.tag = q.getLong(2); b.summe = q.getInt(3); bons.add(b); if (!b.laden.isEmpty()) laeden.add(b.laden); }
         }
-        try (Cursor q = d.rawQuery("SELECT nr, name, ware, menge, erledigt FROM zettel ORDER BY erledigt, nr", null)) {
+        try (Cursor q = d.rawQuery("SELECT nr, name, ware, menge, erledigt, einheit FROM zettel ORDER BY erledigt, nr", null)) {
             while (q.moveToNext()) {
                 Eintrag e = new Eintrag();
-                e.nr = q.getLong(0); e.name = q.getString(1); e.ware = q.isNull(2) ? null : waren.get(q.getLong(2)); e.menge = q.getDouble(3); e.erledigt = q.getInt(4) == 1;
+                e.nr = q.getLong(0); e.name = q.getString(1); e.ware = q.isNull(2) ? null : waren.get(q.getLong(2)); e.menge = q.getDouble(3); e.erledigt = q.getInt(4) == 1; e.einheit = q.getString(5);
                 zettel.add(e);
             }
         }
@@ -126,16 +133,20 @@ final class Daten extends SQLiteOpenHelper {
     }
 
     /** Steht die Sache schon offen auf dem Zettel, wird nur die Menge größer. */
-    void aufZettel(String name, Ware ware, double menge) {
+    void aufZettel(String name, Ware ware, double menge, String einheit) {
         if (ware == null) ware = gemeint(name);
-        for (Eintrag e : zettel) if (!e.erledigt && (ware != null ? e.ware == ware : e.ware == null && Leser.schluessel(e.name).equals(Leser.schluessel(name)))) { menge(e, e.menge + menge); return; }
+        if (einheit.isEmpty() && menge == 1 && ware != null && ware.neu() != null) einheit = ware.neu().einheit;
+        for (Eintrag e : zettel) if (!e.erledigt && e.einheit.equals(einheit) && (ware != null ? e.ware == ware : e.ware == null && Leser.schluessel(e.name).equals(Leser.schluessel(name)))) { menge(e, e.menge + menge, einheit); return; }
         ContentValues v = new ContentValues();
-        v.put("name", name); v.put("ware", ware == null ? null : ware.nr); v.put("menge", menge); v.put("erledigt", 0);
+        v.put("name", name); v.put("ware", ware == null ? null : ware.nr); v.put("menge", menge); v.put("einheit", einheit); v.put("erledigt", 0);
         getWritableDatabase().insertOrThrow("zettel", null, v);
         lade();
     }
 
-    void menge(Eintrag e, double m) { aendere(e.nr, "menge", m); }
+    void menge(Eintrag e, double m, String einheit) {
+        getWritableDatabase().execSQL("UPDATE zettel SET menge = ?, einheit = ? WHERE nr = ?", new Object[]{Math.round(m * 1000) / 1000.0, einheit, e.nr});
+        lade();
+    }
     void erledigt(Eintrag e, boolean ja) { aendere(e.nr, "erledigt", ja ? 1 : 0); }
     void benenne(Eintrag e, String name) { aendere(e.nr, "name", name); }
     private void aendere(long nr, String feld, Object wert) { getWritableDatabase().execSQL("UPDATE zettel SET " + feld + " = ? WHERE nr = ?", new Object[]{wert, nr}); lade(); }
@@ -278,7 +289,7 @@ final class Daten extends SQLiteOpenHelper {
             try (SQLiteDatabase d = SQLiteDatabase.openDatabase(neu.getPath(), null, SQLiteDatabase.OPEN_READONLY)) {
                 if (d.getVersion() < 1 || d.getVersion() > STAND || !d.isDatabaseIntegrityOk()) throw new IOException();
                 for (String t : new String[]{"SELECT nr, name FROM ware", "SELECT text, ware FROM schluessel", "SELECT text, ware FROM gemerkt", "SELECT nr, laden, tag, summe FROM bon",
-                        "SELECT nr, bon, ware, text, menge, einheit, einzel, betrag, art FROM posten", "SELECT nr, name, ware, menge, erledigt FROM zettel"}) d.rawQuery(t + " LIMIT 1", null).close();
+                        "SELECT nr, bon, ware, text, menge, einheit, einzel, betrag, art FROM posten", "SELECT nr, name, ware, menge, einheit, erledigt FROM zettel"}) d.rawQuery(t + " LIMIT 1", null).close();
             } catch (SQLiteException e) { throw new IOException(e); }
             close();
             alt.delete();
