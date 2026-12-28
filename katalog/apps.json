@@ -102,6 +102,66 @@
    }
   },
   {
+   "id": "bonblick",
+   "name": "Bonblick",
+   "kurz": "Einkaufszettel mit Preisen vom Kassenbon",
+   "kategorie": "Einkaufen",
+   "suche": "einkaufszettel einkaufsliste kassenbon kassenzettel quittung bon preise preisvergleich supermarkt lebensmittel scannen haushalt",
+   "symbol": "img/bonblick-symbol.webp",
+   "paket": "de.onemultimedia.bonblick",
+   "signatur": [
+    "c7754bdca953ef9e5240353d15d2330f2e1b8a45c63f6ad257f1e578ce9df41d"
+   ],
+   "minSdk": 28,
+   "version": "1.0.0",
+   "groesse": "11 MB",
+   "bewertung": "bonblick",
+   "bilder": [
+    {
+     "datei": "img/bonblick-1.webp",
+     "text": "Zettel mit Preisen und Summe"
+    },
+    {
+     "datei": "img/bonblick-2.webp",
+     "text": "Kassenbon einlesen und prüfen"
+    },
+    {
+     "datei": "img/bonblick-3.webp",
+     "text": "Alle Preise auf einen Blick"
+    },
+    {
+     "datei": "img/bonblick-4.webp",
+     "text": "Preise in deinen Läden vergleichen"
+    },
+    {
+     "datei": "img/bonblick-5.webp",
+     "text": "Bons nach Monat"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "Bonblick ist ein Einkaufszettel, der deine Preise kennt. Du fotografierst nach dem Einkauf den Kassenbon. Die App liest Waren und Preise aus. Beim nächsten Einkauf siehst du auf dem Zettel, was alles ungefähr kostet.\n\nDie Preise stammen von deinen eigenen Bons. Sie sind also so neu wie dein letzter Einkauf. Ein Konto brauchst du nicht."
+    },
+    {
+     "titel": "Bons einlesen",
+     "text": "Fotografiere den Bon oder wähle ein Foto oder eine PDF-Datei aus. Digitale Bons schickst du aus anderen Apps mit „Teilen“ an Bonblick. Lange Bons gehen auch mit mehreren Fotos.\n\nVor dem Speichern siehst du alle Zeilen und kannst sie ändern. Bonblick vergleicht sie mit der Summe auf dem Bon und sagt dir, wenn etwas nicht passt."
+    },
+    {
+     "titel": "Preise vergleichen",
+     "text": "Zu jeder Ware siehst du den letzten Preis, frühere Preise und deine Läden im Vergleich. Kürzel vom Bon kannst du umbenennen, zum Beispiel in „Milch“. Bonblick merkt sich, was du auf dem Zettel damit meinst."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Zettel, Bons und Preise bleiben auf deinem Handy. Auch das Lesen der Fotos passiert dort. Die App zeigt ein Werbebanner von oneberlinmedia.de. Dabei wird deine IP-Adresse übertragen, aber nichts von deinen Einkäufen. Wir zählen nur, wie oft ein Banner gezeigt und angetippt wird. Datenschutz",
+     "link": "https://oneberlinmedia.de/app-store/bonblick-datenschutz/"
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/bonblick/update/version.json"
+   }
+  },
+  {
    "id": "zaehlerheld",
    "name": "Zählerheld",
    "kurz": "Strom, Heizung und Wasser im Blick",
