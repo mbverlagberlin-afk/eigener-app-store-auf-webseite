@@ -38,6 +38,12 @@ def bild(n): (B / f'{API}-{n}.png').write_bytes(adb('exec-out', 'screencap', '-p
 def pruefe(name, ok):
     print('ok   ' if ok else 'FEHLER', name, flush=True)
     if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:25])
+def zum_widget():
+    for _ in range(4):  # der Startbildschirm springt manchmal auf eine andere Seite
+        sh('input keyevent 3'); time.sleep(3)
+        if any('anderes Sternzeichen' in x for x in texte()): return
+        sh('input swipe 900 1200 100 1200 300'); time.sleep(2)
+        if any('anderes Sternzeichen' in x for x in texte()): return
 def nummer(): return re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P))[1]
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 
@@ -55,7 +61,7 @@ for _ in range(8):  # erst wenn das Testgerät fertig hochgefahren und im Intern
     time.sleep(3)
 time.sleep(20)
 
-start(); pruefe('Startseite', warte('Kurz gemeldet', 90)); time.sleep(6); bild('start')
+start(); pruefe('Startseite', warte('HOROSKOP', 90)); time.sleep(6); bild('start')
 pruefe('Kopf der Webseite ist ausgeblendet', not any('OneNews' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
@@ -84,18 +90,19 @@ bild('widget-mehr'); pruefe('Widget anbieten', tippe('Widget hinzufügen', 10));
 for _ in range(10):
     if any(tippe(t, 1) for t in ('Add to home screen', 'Add automatically', 'ADD AUTOMATICALLY', 'Add')): break
 time.sleep(4)
-if not finde('Löwe'):
-    sh('input keyevent 3'); time.sleep(3); bild('widget-neu')
+if not finde('Welches Sternzeichen bist du?'):
+    zum_widget(); bild('widget-neu')
     for n in knoten():
         if 'anderes Sternzeichen' in n['content-desc']:
             a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2)); break
 pruefe('Sternzeichen wählen', warte('Welches Sternzeichen', 15)); bild('widget-wahl'); tippe('Löwe'); time.sleep(2)
-sh('input keyevent 3'); time.sleep(2); print(sh(f'cmd jobscheduler run -f {P} 9').strip())
+print(sh(f'cmd jobscheduler run -f {P} 9').strip()); zum_widget()
 spruch = list(json.loads(HOROSKOP)['tage'].values())[0]['zeichen']['loewe']['tag']; artikel = json.loads(NEUES)[0]
 pruefe('Widget zeigt den Löwen', warte('Löwe heute', 20)); pruefe('Widget zeigt das Horoskop von heute', warte(spruch[:40], 20)); pruefe('Widget zeigt die neueste Schlagzeile', warte(artikel['titel'][:40], 20)); bild('widget')
 if API >= 31: sh('cmd uimode night yes'); time.sleep(5); bild('widget-dunkel'); sh('cmd uimode night no'); time.sleep(4)
+zum_widget()
 tippe(artikel['titel']); pruefe('Schlagzeile öffnet die App', warte('Titelseite', 30) and warte(artikel['titel'][:20], 60)); bild('widget-artikel')
-sh('input keyevent 3'); time.sleep(3); tippe('Löwe heute'); pruefe('Horoskop öffnet sich', warte('Der Unterhaltung', 5) or warte('Wohlbefinden', 60)); time.sleep(3); bild('horoskop')
+zum_widget(); tippe('Löwe heute'); pruefe('Horoskop öffnet sich', warte('23. Juli bis', 60)); time.sleep(3); bild('horoskop')
 
 # Update mit Tippen
 sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); sh('input keyevent 3'); start(); tippe('Einspielen')
@@ -129,7 +136,7 @@ sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P
 sh('settings put global sysui_demo_allowed 1')
 for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-start(); pruefe('Echte App startet', warte('Kurz gemeldet', 60)); time.sleep(8); bild('store1')
+start(); pruefe('Echte App startet', warte('HOROSKOP', 60)); time.sleep(8); bild('store1')
 sh('input swipe 500 1900 500 700 600'); time.sleep(3); bild('store2')
 sh(f"am start -n {P}/.MainActivity --es ziel 'https://oneberlinmedia.de/news/?thema=ratgeber'"); time.sleep(12); bild('store3')
 sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/testmagazin/klarstein-marcia/'); time.sleep(12); bild('store4')
