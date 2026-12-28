@@ -312,9 +312,15 @@ def t_kalender():
         r = re.findall(r"title=(\w+), begin=(\d+), end=(\d+)", sh(f"content query --uri content://com.android.calendar/instances/when/{von}/{bis} --projection title:begin:end"))
         return sorted((t, int(b), int(e)) for t, b, e in r)
     laufend = {"Serie", "Zaehlkurs", "Zweiwoechig", "Monatlich", "Taeglich", "Jahrestag", "Putzen"}
-    alle = instanzen(now - 1100 * 86400000, now + 1000 * 86400000)
-    zukunft = [x for x in alle if x[2] > now]
-    assert laufend <= {x[0] for x in zukunft} and laufend <= {x[0] for x in alle if x[2] <= now}, "Testserien fehlen"
+    # Android rechnet die Serientermine im Hintergrund aus, das dauert manchmal etwas
+    for _ in range(20):
+        alle = instanzen(now - 1100 * 86400000, now + 1000 * 86400000)
+        zukunft = [x for x in alle if x[2] > now]
+        fehlt = (laufend - {x[0] for x in zukunft}) | (laufend - {x[0] for x in alle if x[2] <= now})
+        if not fehlt:
+            break
+        time.sleep(3)
+    assert not fehlt, f"Testserien fehlen: {fehlt}, Termine: {sh('content query --uri content://com.android.calendar/events --projection title:rrule:lastDate')[:1500]}"
     titles = lambda: sorted(re.findall(r"title=(\w+)", sh("content query --uri content://com.android.calendar/events --projection title --where 'deleted=0'")))
     assert titles().count("Zahnarzt") == 3, f"Testtermine fehlen: {titles()}"
     start()
