@@ -50,20 +50,54 @@ time.sleep(20)
 
 
 
+
+import http.server, threading
+gesendet = []; Z = {'zechkumpel': [3, 4.7, 1234], 'klangblick': [0, 0, 87], 'holdirapps': [1, 5, 1], 'holdirnews': [0, 0, 0]}
+class W(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def raus(self, o, c=200):
+        b = json.dumps(o).encode(); self.send_response(c); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_GET(self):
+        if self.path == '/zahlen': return self.raus({'apps': {k: dict(bewertungen=v[0], sterne=v[1], downloads=v[2]) for k, v in Z.items()}})
+        a = self.path.split('app=')[-1]; r = [g for w, g in gesendet if w == '/review' and g['app'] == a]
+        self.raus({'count': len(r), 'avg': 4, 'reviews': [dict(name=x['name'] or 'Gast', date='28.12.2026', stars=x['stars'], body=x['body']) for x in r]})
+    def do_POST(self):
+        g = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/review' and 'http' in g['body']: return self.raus({'message': 'Bitte keine Links.'}, 400)
+        gesendet.append((self.path, g))
+        if self.path == '/geholt': Z[g['app']][2] += 1
+        self.raus({'ok': True})
+threading.Thread(target=http.server.ThreadingHTTPServer(('0.0.0.0', 8000), W).serve_forever, daemon=True).start()
+def hat(t): return any(t in x for x in texte())
+def tipp(t):
+    for x in knoten():
+        if t == x['text'] or t == x['content-desc']:
+            a, b, c, d = map(int, re.findall(r'\d+', x['bounds'])); sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2)); time.sleep(2); return True
+    print('nicht da:', t); return False
+def runter(t):
+    for _ in range(9):
+        if any(t == x['text'] for x in knoten()): return True
+        sh('input swipe 500 1700 500 900 400'); time.sleep(1.5)
+    return False
 print(adb('install', str(H / 'alt.apk')).strip()); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
 if API >= 33: sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
-start(); pruefe('Fassung 1.0.0 startet', warte('Klangblick', 60) and nummer() == '10000'); time.sleep(20)
-for x in knoten():
-    if x['content-desc'].startswith('Updates'):
-        a, b, c, d = map(int, re.findall(r'\d+', x['bounds'])); sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2)); break
-pruefe('1.0.0 findet 1.2.1', warte('1.0.0 → 1.2.1', 40)); bild('alt100')
-for _ in range(35):
-    if nummer() == '10201': break
-    for t in ('INSTALL', 'Install', 'UPDATE', 'Update', 'OK'):
+sh('settings put secure show_ime_with_hard_keyboard 0')
+start(); pruefe('Startet', warte('Klangblick', 60)); time.sleep(8); bild('liste')
+sh('input swipe 500 1700 500 900 400'); time.sleep(2); bild('liste2'); pruefe('Zahlen in der Liste', hat('87 Downloads') or hat('1.234 Downloads'))
+runter('Zechkumpel'); tipp('Zechkumpel'); time.sleep(3); bild('app'); pruefe('Zahlen auf der App-Seite', hat('4,7 ★') and hat('3 Bewertungen') and hat('1.234'))
+pruefe('Knopf zum Bewerten', runter('Zechkumpel bewerten')); tipp('Zechkumpel bewerten'); bild('dialog')
+tipp('Absenden') or tipp('ABSENDEN'); pruefe('Ohne Sterne geht es nicht', hat('Bitte zuerst Sterne') and not gesendet)
+tipp('4 Sterne'); tipp('Dein Name (optional)'); sh('input text Test'); time.sleep(1); bild('dialog2'); tipp('Absenden') or tipp('ABSENDEN'); time.sleep(4)
+print(gesendet); pruefe('Bewertung kommt an', gesendet and gesendet[0][1] == {'app': 'zechkumpel', 'stars': 4, 'name': 'Test', 'body': '', 'website': ''}); pruefe('Bewertung wird gezeigt', hat('Test · 28.12.2026')); bild('bewertet')
+sh(f'am force-stop {P}'); start(); warte('Klangblick', 40); runter('HolDirNews'); tipp('HolDirNews'); time.sleep(2); tipp('HolDirNews: App holen')
+for _ in range(30):
+    if any(w == '/geholt' for w, g in gesendet): break
+    for t in ('INSTALL', 'Install'):
         q = finde(t)
         if q: sh('input tap %d %d' % q); break
     time.sleep(3)
-pruefe('1.0.0 wird zu 1.2.1', nummer() == '10201')
-time.sleep(4); start(); pruefe('Neue Version startet', warte('Klangblick', 60)); bild('nach100')
+time.sleep(4); bild('geholt'); print(gesendet); pruefe('Download wird einmal gezählt', [g for w, g in gesendet if w == '/geholt'] == [{'app': 'holdirnews'}]); pruefe('Neue Zahl steht da', hat('Download') and Z['holdirnews'][2] == 1)
+sh(f'am force-stop {P}'); start(); warte('Klangblick', 40); tipp('Info'); time.sleep(3); bild('info'); pruefe('HolDirApps selbst bewertbar', runter('HolDirApps bewerten'))
 c = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in c)
+if P in c: print(c[:6000])
 sys.exit(1 if fehler else 0)
