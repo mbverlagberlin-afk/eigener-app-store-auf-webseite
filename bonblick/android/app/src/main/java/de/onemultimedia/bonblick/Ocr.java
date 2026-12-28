@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
+import android.graphics.Matrix;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.pdf.PdfRenderer;
@@ -62,16 +63,20 @@ final class Ocr {
         List<Integer> reihe = new ArrayList<>(Arrays.asList(90, 270, 180));
         if (v.drehen != 0) { reihe.remove((Integer) v.drehen); reihe.add(0, v.drehen); }
         for (int grad : reihe) {
-            v = lies(b, grad, r);
+            // Das Bild selbst drehen: Mit einer Drehangabe liefert ML Kit die Eckpunkte der Zeilen weiter ungedreht.
+            Matrix m = new Matrix();
+            m.postRotate(grad);
+            Bitmap g = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+            try { v = lies(g, grad, r); } finally { if (g != b) g.recycle(); }
             if (v.gut()) return v.zeilen;
-            double g = Leser.guete(v.zeilen);
-            if (g > hoechst) { beste = v.zeilen; hoechst = g; }
+            double gut = Leser.guete(v.zeilen);
+            if (gut > hoechst) { beste = v.zeilen; hoechst = gut; }
         }
         return beste;
     }
 
     private static Versuch lies(Bitmap b, int grad, TextRecognizer r) throws Exception {
-        Text t = Tasks.await(r.process(InputImage.fromBitmap(b, grad)));
+        Text t = Tasks.await(r.process(InputImage.fromBitmap(b, 0)));
         int[] richtung = new int[4]; // Buchstaben, die nach rechts, unten, links und oben laufen
         List<Leser.Wort> w = new ArrayList<>();
         int nr = 0;
