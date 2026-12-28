@@ -111,6 +111,9 @@ if TEIL == 'angebote':
     tag = lambda n: (datetime.date.today() + datetime.timedelta(n)).isoformat()
     (H / 'apk/angebote.json').write_text(json.dumps(dict(stand=tag(0), angebote=[['MILPRIMA Faire H-Milch', '1 l', 'PENNY', 139, tag(-1), tag(4)], ['Milchreis', '200 g', 'PENNY', 49, tag(-1), tag(4)], ['WEIHENSTEPHAN Frische Alpenmilch', '1-l-Packg.', 'Kaufland', 99, tag(3), tag(8)], ['Abgelaufene Milch', '1 l', 'PENNY', 1, tag(-9), tag(-3)]]
         + [['Apfelsaft Sorte %d' % i, '1 l', 'Kaufland', 100 + i, tag(-1), tag(4)] for i in range(12)])))
+if TEIL == 'bilder':
+    import urllib.request
+    (H / 'apk/angebote.json').write_bytes(urllib.request.urlopen('https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/bonblick-preise/angebote.json', timeout=60).read())
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(H / 'apk')))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 print(adb('install', str(H / 'apk/1.apk')).strip()); start()
@@ -208,7 +211,7 @@ elif TEIL == 'bilder':
     tippe('Was brauchst du?')
     for w in ('2 Vollmilch', 'Bananen', 'Butter mild 250g', 'Spaghetti 500g', 'Passata', 'Tomaten Rispe', 'Kaffee Crema 1kg', 'Zahncreme'): schreib(w); sh('input keyevent 66'); time.sleep(.5); print('   ', w, '| Fokus:', [k['content-desc'] or k['text'] or k['class'] for k in knoten() if k['focused'] == 'true'], flush=True)
     t = texte(); pruefe('Alle acht Sachen aufgeschrieben, umbenannte Ware mit Preis', '2 × Vollmilch' in t and '2,30 €' in t and 'Einstellungen' in t and 'Updates' not in t)
-    tastatur_zu(); time.sleep(1); print(texte()); bild('1')
+    tastatur_zu(); time.sleep(1); print(texte()); bild('1'); tippe('Angebote'); warte('Angebote von', 10); time.sleep(2); pruefe('Echte Angebote geladen', any('bis ' in x for x in texte())); bild('8')
 else:
     import urllib.request
     def laeuft_werbung():
