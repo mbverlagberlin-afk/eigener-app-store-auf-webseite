@@ -30,6 +30,7 @@ import java.util.concurrent.Executors;
 /** Der Katalog: laden, merken und mit den installierten Apps abgleichen. */
 final class Laden {
     static final String SEITE = "https://oneberlinmedia.de";
+    static final String BEWERTUNG = SEITE + "/wp-json/oneberlin-apps/v1/", ZAHLEN = SEITE + "/wp-json/holdirapps/v1/";
     static final String REPO = "eigener-app-store-auf-webseite";
     static final String BASIS = "https://raw.githubusercontent.com/mbverlagberlin-afk/" + REPO + "/main/";
     private static final String KATALOG = "katalog/apps.json";
@@ -63,6 +64,7 @@ final class Laden {
         selbst.kurz = "Dieser App Store";
         selbst.kategorie = "";
         selbst.suche = "";
+        selbst.bewertung = "holdirapps";
         selbst.paket = ctx.getPackageName();
         selbst.version = BuildConfig.VERSION_NAME;
         selbst.minSdk = 26;
@@ -75,7 +77,31 @@ final class Laden {
             try (InputStream in = ctx.getAssets().open("apps.json")) { setze(liesAlles(in)); }
             catch (IOException | JSONException e) { throw new IllegalStateException(e); }
         }
+        setzeZahlen(werte().getString("zahlen", "{}"));
         abgleichen();
+    }
+
+    /** Downloads und Sterne den Apps zuordnen. */
+    static void setzeZahlen(String s) {
+        try {
+            JSONObject o = new JSONObject(s).optJSONObject("apps");
+            if (o == null) return;
+            for (App a : alle()) {
+                JSONObject x = o.optJSONObject(a.id);
+                if (x == null) continue;
+                a.bewertungen = x.optInt("bewertungen");
+                a.sterne = x.optDouble("sterne", 0);
+                a.downloads = x.optInt("downloads");
+            }
+        } catch (JSONException e) { /* ohne Zahlen */ }
+    }
+
+    static void holeZahlen() {
+        try {
+            String s = Netz.text(ZAHLEN + "zahlen");
+            setzeZahlen(s);
+            werte().edit().putString("zahlen", s).apply();
+        } catch (IOException e) { setzeZahlen(werte().getString("zahlen", "{}")); }
     }
 
     static SharedPreferences werte() { return ctx.getSharedPreferences("werte", Context.MODE_PRIVATE); }
@@ -170,6 +196,7 @@ final class Laden {
             gut++;
         } catch (IOException | JSONException e) { /* der gemerkte Katalog bleibt */ }
         for (App a : alle()) if (!a.laeuft()) try { quelle(a); gut++; } catch (IOException | JSONException | RuntimeException e) { /* Version aus dem Katalog bleibt */ }
+        holeZahlen();
         offline = gut == 0;
         if (gut > 0) werte().edit().putLong("geprueft", System.currentTimeMillis()).apply();
     }

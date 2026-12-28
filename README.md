@@ -15,6 +15,7 @@ Zum Ansehen `index.html` im Browser öffnen. Versionen und Downloadzahlen sind f
 - `1-start.html`: Gestaltung und Startseite
 - `2-details.html`: Detailseiten der Apps
 - `3-script.html`: Suche, Versionen, Downloadzahlen und Bewertungen
+- `holdirzahlen/`: WordPress-Plugin, zählt Downloads und liefert sie mit dem Sterne-Schnitt an Webseite und Store-App (`/wp-json/holdirapps/v1/zahlen`). Neue Apps aus dem Katalog kommen von selbst dazu.
 - `alte-seite-sicherung.html`: Fassung vor dem Umbau (Revision 478899)
 
 `node pruefen.js <Bilderordner>` testet die Dateien im echten Seitenrahmen, mit dem Zusatz `live` die veröffentlichte Seite.

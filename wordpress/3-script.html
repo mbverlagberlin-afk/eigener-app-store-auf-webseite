@@ -11,7 +11,7 @@ var cats=['Alle'];tiles.forEach(function(t){if(cats.indexOf(t.dataset.c)<0){cats
 cats.forEach(function(c){var b=el('button',null,c);b.type='button';b.onclick=function(){cat=c;filter()};$('hd-chips').appendChild(b)});
 find.oninput=function(){cat='Alle';filter()};find.onkeydown=function(e){if(e.key==='Enter'){$('hd-apps').scrollIntoView()}};filter();
 function set(s,k,v){all('[data-f="'+k+'"]',s).forEach(function(e){e.textContent=v})}
-function facts(s){if(s.dataset.gh){json('https://api.github.com/repos/mbverlagberlin-afk/'+s.dataset.gh+'/releases?per_page=100').then(function(j){var n=0,l=null;j.forEach(function(r){if(!r.draft){if(!r.prerelease){l=l||r}}r.assets.forEach(function(a){if(/\.apk$/.test(a.name)){n+=a.download_count}})});if(l){set(s,'Version',l.tag_name.replace(/^v/,''));set(s,'Aktualisiert',new Date(l.published_at).toLocaleDateString('de-DE'))}if(n){set(s,'Downloads',n.toLocaleString('de-DE'))}}).catch(function(){})}
+function facts(s){if(s.dataset.gh){json('https://api.github.com/repos/mbverlagberlin-afk/'+s.dataset.gh+'/releases?per_page=100').then(function(j){var n=0,l=null;j.forEach(function(r){if(!r.draft){if(!r.prerelease){l=l||r}}r.assets.forEach(function(a){if(/\.apk$/.test(a.name)){n+=a.download_count}})});if(l){set(s,'Version',l.tag_name.replace(/^v/,''));set(s,'Aktualisiert',new Date(l.published_at).toLocaleDateString('de-DE'))}}).catch(function(){})}
 if(s.dataset.v){json(s.dataset.v).then(function(v){set(s,'Version',v.version||v.tag_name.replace(/^v/,''));if(v.size){set(s,'Größe',(v.size/1048576).toFixed(1).replace('.',',')+' MB')}if(v.assets){var u=v.assets[0].browser_download_url;if(u.indexOf(s.dataset.v.replace('latest.json',''))===0){s.querySelector('.hd-btn').href=u}}}).catch(function(){})}}
 function stars(n){var e=el('div','hd-st');for(var i=1;i<=5;i++){e.appendChild(el(i<=Math.round(n)?'span':'i',null,'★'))}e.setAttribute('role','img');e.setAttribute('aria-label',String(n).replace('.',',')+' von 5 Sternen');return e}
 function reviews(app){var box=$('hd-rev');box.textContent='';json(API+'reviews?app='+app).then(function(d){if(cur!==app){return}box.textContent='';
@@ -25,5 +25,14 @@ f.onsubmit=function(e){e.preventDefault();if(!val){msg.textContent='Bitte zuerst
 function route(first){var h=location.hash.slice(1),id=alias[h]||h,s=null;all('.hd-d').forEach(function(d){d.hidden=d.id!==id;if(d.id===id){s=d}});home.hidden=!!s;det.hidden=!s;$('hd-help').hidden=s?!s.dataset.r:true;cur=s?s.dataset.r:null;
 if(s){document.title=s.dataset.n+' – HolDirApps';var g=s.querySelector('.hd-shots');if(!g.firstChild){g.dataset.i.split(';').forEach(function(x){var p=x.split('|'),i=el('img');i.src=IMG+p[0];i.alt=s.dataset.n+': '+p[1];g.appendChild(i)});facts(s)}if(cur){reviews(cur)}$('appstore').scrollIntoView();return}
 document.title=title;if(h){var t=$(h);if(t){t.scrollIntoView()}else if(first!==true){$('appstore').scrollIntoView()}}else if(first!==true){$('appstore').scrollIntoView()}}
+var ZA='/wp-json/holdirapps/v1/';
+function zahl(n){return n.toLocaleString('de-DE')}
+function note(z){return z.bewertungen?z.sterne.toFixed(1).replace('.',','):'neu'}
+function dl(z){return zahl(z.downloads)+(z.downloads===1?' Download':' Downloads')}
+function fact(f,k,v){var b=f.querySelector('[data-f="'+k+'"]');if(!b){var d=el('div');b=el('b');b.dataset.f=k;d.appendChild(b);d.appendChild(document.createTextNode(k));f.insertBefore(d,f.firstChild)}b.textContent=v}
+json(ZA+'zahlen').then(function(d){var A=d.apps;tiles.forEach(function(t){var z=A[t.hash.slice(1)];if(z){t.querySelector('span').appendChild(el('small',null,'★ '+note(z)+' · '+dl(z)))}});
+all('.hd-d').forEach(function(s){var z=A[s.id],f=s.querySelector('.hd-f');if(z){if(f){fact(f,'Downloads',zahl(z.downloads));fact(f,'Bewertung',z.bewertungen?note(z)+' ★':'Neu')}}});
+var k=document.querySelector('#hd-app .hd-ownk');if(k){if(A.holdirapps){k.textContent+=' · ★ '+note(A.holdirapps)+' · '+dl(A.holdirapps)}}}).catch(function(){});
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('#hd-app .hd-btn, .hd-d .hd-top .hd-btn'):null;if(!b){return}var s=b.closest('.hd-d');fetch(ZA+'geholt',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({app:s?s.id:'holdirapps'})}).catch(function(){})});
 window.addEventListener('hashchange',route);route(true)})();</script>
 <!-- /wp:html -->

@@ -1,12 +1,11 @@
 {
-  "version": "1.2.1",
-  "build": 10201,
-  "apk": "HolDirApps.apk?v=1.2.1",
-  "size": 271682,
-  "sha256": "a945c940b070c6b52bc16c8237a8e0cefc5a57744d18c51390b5fb70234b747b",
+  "version": "1.3.0",
+  "build": 10300,
+  "apk": "HolDirApps.apk?v=1.3.0",
+  "size": 285719,
+  "sha256": "fc3654e645253206cfc6ed4188ce2da3e23bd960ab087672d3d0cddff5da7806",
   "neu": [
-    "Hinweis auf der Startseite, wenn es eine neue Version gibt",
-    "Updates werden schneller gefunden und beim Verlassen der App eingespielt",
-    "Eigene Version steht jetzt unter Updates"
+    "Sterne und Anzahl der Downloads bei jeder App",
+    "Apps direkt in HolDirApps bewerten"
   ]
 }

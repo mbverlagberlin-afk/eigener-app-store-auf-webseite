@@ -62,6 +62,25 @@ final class Netz {
         } finally { c.disconnect(); }
     }
 
+    /** Schickt JSON. Bei einer Absage steht die Begründung der Webseite in der Meldung. */
+    static String sende(String url, String json) throws IOException {
+        HttpURLConnection c = auf(url);
+        try {
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream o = c.getOutputStream()) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
+            boolean gut = c.getResponseCode() / 100 == 2;
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            try (InputStream in = gut ? c.getInputStream() : c.getErrorStream()) { if (in != null) kopiere(in, b, 1 << 20); }
+            String s = new String(b.toByteArray(), StandardCharsets.UTF_8);
+            if (gut) return s;
+            String grund = "";
+            try { grund = new org.json.JSONObject(s).optString("message"); } catch (org.json.JSONException e) { /* keine Begründung */ }
+            throw new IOException(grund);
+        } finally { c.disconnect(); }
+    }
+
     static void lade(String url, File ziel, Stand stand) throws IOException {
         HttpURLConnection c = hole(url);
         File teil = new File(ziel.getPath() + ".teil");

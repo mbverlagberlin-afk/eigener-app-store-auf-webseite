@@ -15,6 +15,15 @@ final class App {
 
     String id, name, kurz, kategorie, suche, symbol, paket, version, groesse, bewertung;
     int minSdk;
+    /** Echte Zahlen von der Webseite, -1 solange unbekannt. */
+    volatile int downloads = -1, bewertungen;
+    volatile double sterne;
+
+    String sterneText() { return bewertungen == 0 ? "neu" : String.format(Locale.GERMAN, "%.1f", sterne); }
+
+    /** Kurze Zeile für die Liste, null solange unbekannt. */
+    String zahlen() { return downloads < 0 ? null : "★ " + sterneText() + " · " + String.format(Locale.GERMAN, "%,d", downloads) + (downloads == 1 ? " Download" : " Downloads"); }
+
     final List<String> signatur = new ArrayList<>();
     final List<Bild> bilder = new ArrayList<>();
     final List<Abschnitt> abschnitte = new ArrayList<>();

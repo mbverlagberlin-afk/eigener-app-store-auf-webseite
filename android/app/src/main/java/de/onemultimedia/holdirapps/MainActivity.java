@@ -155,7 +155,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     /** Alles, wovon das Aussehen der Seite abhängt, außer dem Fortschritt in den Knöpfen. */
     private String zustand() {
         StringBuilder s = new StringBuilder().append(Laden.fassung).append(Laden.prueft).append(Laden.offline);
-        for (App a : Laden.alle()) s.append(a.id).append(a.aktuelle()).append(a.installiert).append(a.fehler).append(a.laeuft());
+        for (App a : Laden.alle()) s.append(a.id).append(a.aktuelle()).append(a.installiert).append(a.fehler).append(a.laeuft()).append(a.zahlen());
         return s.toString();
     }
 
@@ -439,7 +439,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     }
 
     private LinearLayout zeile(App a) {
-        LinearLayout z = zeile(a.symbol, a.name, a.kurz, a.kategorie);
+        LinearLayout z = zeile(a.symbol, a.name, a.kurz, a.zahlen() == null ? a.kategorie : a.kategorie + "\n" + a.zahlen());
         z.setOnClickListener(v -> oeffne(a));
         LinearLayout.LayoutParams p = ui.eng();
         p.leftMargin = ui.dp(12);
@@ -520,6 +520,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         fakt(f, "Android " + android(a.minSdk) + "+", "Erfordert");
         if (a.installiert != null) fakt(f, a.installiert, "Installiert");
         s.addView(f, ui.voll(20));
+        if (a.downloads >= 0) s.addView(zahlen(a), ui.voll(14));
 
         HorizontalScrollView h = new HorizontalScrollView(this);
         h.setHorizontalScrollBarEnabled(false);
@@ -546,12 +547,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             else s.addView(verweis(x.text, x.link), ui.voll(0));
         }
 
-        s.addView(ui.titel("Bewertungen"), ui.voll(28));
-        LinearLayout w = ui.spalte();
-        w.addView(ui.text("Werden geladen …", 16, 400, R.color.leise), ui.voll(8));
-        s.addView(w, ui.voll(0));
-        bewertungen(a, w);
-        s.addView(verweis("Bewertung auf der Webseite schreiben", Laden.SEITE + "/app-store/#" + a.id), ui.voll(0));
+        bewertungsteil(s, a);
 
         if (a.installiert != null) {
             TextView d = ui.text("Deinstallieren", 16, 600, R.color.rot_text);
@@ -561,6 +557,74 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             d.setOnClickListener(v -> starte(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.paket))));
             s.addView(d, ui.voll(16));
         }
+    }
+
+    private View zahlen(App a) {
+        LinearLayout f = ui.zeile();
+        fakt(f, a.bewertungen == 0 ? "Neu" : a.sterneText() + " ★", a.bewertungen == 0 ? "Noch keine Bewertung" : a.bewertungen == 1 ? "1 Bewertung" : a.bewertungen + " Bewertungen");
+        fakt(f, String.format(java.util.Locale.GERMAN, "%,d", a.downloads), a.downloads == 1 ? "Download" : "Downloads");
+        return f;
+    }
+
+    /** Sterne antippen, wenn man mag etwas dazu schreiben, absenden. */
+    private void bewerte(App a, LinearLayout w) {
+        LinearLayout k = ui.spalte();
+        k.setPadding(ui.dp(24), ui.dp(8), ui.dp(24), 0);
+        int[] wahl = {0};
+        TextView[] st = new TextView[5];
+        LinearLayout z = ui.zeile();
+        for (int i = 0; i < 5; i++) {
+            int nr = i + 1;
+            st[i] = ui.text("★", 34, 400, R.color.linie);
+            st[i].setTypeface(null);
+            st[i].setGravity(Gravity.CENTER);
+            st[i].setContentDescription(nr + (nr == 1 ? " Stern" : " Sterne"));
+            st[i].setOnClickListener(v -> { wahl[0] = nr; for (int j = 0; j < 5; j++) { st[j].setTextColor(ui.farbe(j < nr ? R.color.gelb : R.color.linie)); st[j].setSelected(j == nr - 1); } });
+            z.addView(st[i], new LinearLayout.LayoutParams(0, ui.dp(52), 1));
+        }
+        k.addView(z, ui.voll(0));
+        EditText name = eingabe("Dein Name (optional)", 40, false), text = eingabe("Deine Bewertung (optional, keine Links)", 1200, true);
+        k.addView(name, ui.voll(8));
+        k.addView(text, ui.voll(4));
+        TextView m = ui.text("Name und Text sind für alle sichtbar.", 14, 400, R.color.leise);
+        k.addView(m, ui.voll(8));
+        ScrollView r = new ScrollView(this);
+        r.addView(k);
+        AlertDialog d = new AlertDialog.Builder(this).setTitle(a.name + " bewerten").setView(r).setPositiveButton("Absenden", null).setNegativeButton("Abbrechen", null).create();
+        d.show();
+        View ab = d.getButton(AlertDialog.BUTTON_POSITIVE);
+        ab.setOnClickListener(v -> {
+            if (wahl[0] == 0) { m.setText("Bitte zuerst Sterne antippen."); m.setTextColor(ui.farbe(R.color.rot_text)); return; }
+            ab.setEnabled(false);
+            JSONObject o = new JSONObject();
+            try { o.put("app", a.bewertung).put("stars", wahl[0]).put("name", name.getText().toString().trim()).put("body", text.getText().toString().trim()).put("website", ""); }
+            catch (org.json.JSONException e) { return; }
+            Laden.netz.execute(() -> {
+                String fehler = null;
+                try { Netz.sende(Laden.BEWERTUNG + "review", o.toString()); }
+                catch (java.io.IOException e) { fehler = e.getMessage() == null || !e.getMessage().endsWith(".") ? "Das hat nicht geklappt. Versuch es später noch einmal." : e.getMessage(); }
+                String f = fehler;
+                Laden.haupt.post(() -> {
+                    if (isDestroyed()) return;
+                    if (f != null) { m.setText(f); m.setTextColor(ui.farbe(R.color.rot_text)); ab.setEnabled(true); return; }
+                    d.dismiss();
+                    android.widget.Toast.makeText(this, "Danke für deine Bewertung!", android.widget.Toast.LENGTH_LONG).show();
+                    bewertungen(a, w);
+                });
+            });
+        });
+    }
+
+    private EditText eingabe(String hinweis, int laenge, boolean mehrzeilig) {
+        EditText e = new EditText(this);
+        e.setHint(hinweis);
+        e.setTextSize(16);
+        e.setTextColor(ui.farbe(R.color.text));
+        e.setHintTextColor(ui.farbe(R.color.leise));
+        e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(laenge)});
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | (mehrzeilig ? android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
+        if (mehrzeilig) e.setMaxLines(5);
+        return e;
     }
 
     private void fakt(LinearLayout f, String wert, String name) {
@@ -581,10 +645,24 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         return t;
     }
 
+    private void bewertungsteil(LinearLayout s, App a) {
+        s.addView(ui.titel("Bewertungen"), ui.voll(28));
+        LinearLayout w = ui.spalte();
+        w.addView(ui.text("Werden geladen …", 16, 400, R.color.leise), ui.voll(8));
+        s.addView(w, ui.voll(0));
+        bewertungen(a, w);
+        TextView b = ui.text(a.name + " bewerten", 16, 600, R.color.rot_text);
+        b.setMinHeight(ui.dp(48));
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setBackground(ui.tippbar(null, 12));
+        b.setOnClickListener(v -> bewerte(a, w));
+        s.addView(b, ui.voll(0));
+    }
+
     private void bewertungen(App a, LinearLayout w) {
         Laden.netz.execute(() -> {
             JSONObject o = null;
-            try { o = new JSONObject(Netz.text(Laden.SEITE + "/wp-json/oneberlin-apps/v1/reviews?app=" + Uri.encode(a.bewertung))); }
+            try { o = new JSONObject(Netz.text(Laden.BEWERTUNG + "reviews?app=" + Uri.encode(a.bewertung))); }
             catch (java.io.IOException | org.json.JSONException e) { /* Hinweis unten */ }
             JSONObject d = o;
             Laden.haupt.post(() -> {
@@ -731,10 +809,12 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         s.addView(t, ui.voll(4));
         s.addView(ui.titel("Über HolDirApps"), ui.voll(24));
         s.addView(ui.text("HolDirApps ist der App Store von OneBerlinMedia aus Berlin. Hier findest du unsere eigenen Android-Apps. Sie sind kostenlos.", 16, 400, R.color.text), ui.voll(8));
+        if (Laden.selbst.downloads >= 0) s.addView(zahlen(Laden.selbst), ui.voll(16));
+        bewertungsteil(s, Laden.selbst);
         s.addView(ui.titel("Sicherheit"), ui.voll(28));
         s.addView(ui.text("Vor jeder Installation prüft HolDirApps, ob die Datei wirklich von OneBerlinMedia stammt und unverändert ist. Stimmt etwas nicht, wird sie nicht installiert.", 16, 400, R.color.text), ui.voll(8));
         s.addView(ui.titel("Datenschutz"), ui.voll(28));
-        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy. Holst du eine App, zählt oneberlinmedia.de einen Download dazu, ohne deinen Namen und ohne deine IP-Adresse zu speichern. Schreibst du eine Bewertung, sind Sterne, Name und Text für alle sichtbar.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser.", 16, 400, R.color.text), ui.voll(8));
         s.addView(verweis("Datenschutzerklärung", Laden.SEITE + "/datenschutzerklaerung/"), ui.voll(16));
         s.addView(verweis("Impressum", Laden.SEITE + "/impressum/"), ui.voll(0));
         s.addView(verweis("Kontakt", Laden.SEITE + "/kontakt/"), ui.voll(0));

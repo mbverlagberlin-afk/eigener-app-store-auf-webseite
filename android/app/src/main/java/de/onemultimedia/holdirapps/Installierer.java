@@ -35,6 +35,7 @@ final class Installierer {
 
     static void hole(App a) {
         if (a.laeuft()) return;
+        boolean neu = a.installiert == null;
         a.fehler = null;
         a.fortschritt = App.WARTET;
         offen.incrementAndGet();
@@ -59,7 +60,7 @@ final class Installierer {
                 a.fortschritt = App.INSTALLIERT_GERADE;
                 Laden.melde(true);
                 Pruefer.pruefe(Laden.ctx, a, f);
-                installiere(a, f);
+                installiere(a, f, neu);
             } catch (java.net.UnknownHostException | java.net.SocketException | java.net.SocketTimeoutException e) {
                 a.fehler = "Keine Verbindung. Prüf dein Internet und versuch es noch einmal.";
             } catch (IOException e) {
@@ -83,7 +84,7 @@ final class Installierer {
         return d;
     }
 
-    private static void installiere(App a, File f) throws IOException, InterruptedException {
+    private static void installiere(App a, File f, boolean neu) throws IOException, InterruptedException {
         Context c = Laden.ctx;
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -115,6 +116,12 @@ final class Installierer {
         rueckfrage = null;
         if (!fertig) { verwerfe(pi, id); a.fehler = "Die Installation wurde nicht bestätigt."; }
         else a.fehler = meldung;
+        // Nur neu geholte Apps zählen, keine Updates
+        if (fertig && meldung == null && neu) Laden.netz.execute(() -> {
+            try { Netz.sende(Laden.ZAHLEN + "geholt", "{\"app\":\"" + a.id + "\"}"); } catch (IOException e) { /* nur eine Zahl */ }
+            Laden.holeZahlen();
+            Laden.melde(false);
+        });
     }
 
     private static void verwerfe(PackageInstaller pi, int id) {
