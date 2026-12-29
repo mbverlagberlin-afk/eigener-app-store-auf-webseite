@@ -60,7 +60,7 @@ function hdm_buecher() {
 	return $liste;
 }
 
-/** Alben, einzelne Titel und Hörbücher aus Klangblick. */
+/** Alben, einzelne Titel und Hörbücher aus OneBerlinMusic. */
 function hdm_musik() {
 	static $m = null;
 	if ( null !== $m ) { return $m; }
@@ -233,7 +233,7 @@ function hdm_seite_buecher() {
 function hdm_seite_musik() {
 	$m    = hdm_musik();
 	$html = '<div class="hdm-w"><h1 class="hdm-gross">Musik</h1>';
-	$html .= $m['alben'] ? hdm_h( 'Alben' ) . hdm_albenkarten( $m['alben'], true ) : '<div class="hdm-leer"><p>Unsere Musik ist gerade nicht erreichbar. Du findest sie auch direkt in <a href="/stream/">Klangblick</a>.</p></div>';
+	$html .= $m['alben'] ? hdm_h( 'Alben' ) . hdm_albenkarten( $m['alben'], true ) : '<div class="hdm-leer"><p>Unsere Musik ist gerade nicht erreichbar. Du findest sie auch direkt in <a href="/stream/">OneBerlinMusic</a>.</p></div>';
 	if ( $m['hoerbuecher'] ) {
 		$html .= hdm_h( 'Hörbücher' ) . '<div class="hdm-filme">';
 		foreach ( $m['hoerbuecher'] as $h ) { $html .= '<article class="hdm-f quadrat">' . hdm_bild( $h['bild'], 'Cover: ' . $h['titel'] ) . '<div><h3>' . esc_html( $h['titel'] ) . '</h3><p>' . esc_html( $h['text'] ) . '</p><p class="hdm-k"><a class="hdm-btn" href="' . esc_url( $h['link'] ) . '">Hörbuch anhören</a></p></div></article>'; }
@@ -244,7 +244,7 @@ function hdm_seite_musik() {
 		foreach ( $m['titel'] as $t ) { $html .= '<li><a href="' . esc_url( $t['link'] ) . '">' . esc_html( $t['titel'] ) . '</a></li>'; }
 		$html .= '</ul>';
 	}
-	$html .= '<div class="hdm-leer hdm-cd"><p><b>CDs und Schallplatten</b></p><p>Neue CDs und Vinyl-Platten erscheinen hier und im <a href="/shop/">Shop</a>. Unsere Lieder laufen in <a href="/stream/">Klangblick</a> und im OneBerlin Radio.</p></div></div>';
+	$html .= '<div class="hdm-leer hdm-cd"><p><b>CDs und Schallplatten</b></p><p>Neue CDs und Vinyl-Platten erscheinen hier und im <a href="/shop/">Shop</a>. Unsere Lieder laufen in <a href="/stream/">OneBerlinMusic</a> und im OneBerlin Radio.</p></div></div>';
 	return $html . hdm_label( 'OneBerlin-Records-Logo-zugeschnitten.png', 'OneBerlin Records', 'Du machst eigene Musik?', '<p>OneBerlin Records sucht eigenständige Lieder und Projekte, die zu Radio, Stream und unseren Geschichten passen. Das Genre ist offen.</p><p>Schick uns zwei bis drei Lieder als Link, eine kurze Vorstellung und deine Kontaktdaten. Bitte nur eigene Musik, an der du alle Rechte hast. Wir hören jede Einsendung an und melden uns persönlich.</p>', 'Demo einreichen', 'demos' );
 }
 function hdm_seite_film() {

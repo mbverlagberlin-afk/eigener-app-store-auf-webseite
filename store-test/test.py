@@ -96,11 +96,11 @@ pruefe('Bestätigung', warte('Danke, deine Anfrage ist angekommen', 15)); bild('
 pruefe('Anfrage vollständig', len(anfragen) == 2 and (a['art'], a['kunde'], a['email'], a['idee'], a['paket'], a['wartung']) == ('app', 'Eva Test', 'eva@example.org', '12345', 'Standard', False))
 zurueck(); zurueck() if finde('Anfrage senden') else None
 start(); tippe('Apps', letzte=True); time.sleep(1)
-tippe('Bestenliste'); pruefe('Bestenliste führt Klangblick', warte('Klangblick', 10)); time.sleep(2); bild('8-bestenliste')
+tippe('Bestenliste'); pruefe('Bestenliste führt OneBerlinMusic', warte('OneBerlinMusic', 10)); time.sleep(2); bild('8-bestenliste')
 tippe('Kategorien'); pruefe('Kategorien', warte('Finanzen', 10)); time.sleep(2); bild('9-kategorien')
 tippe('Finanzen'); pruefe('Kategorie öffnet sich', warte('Schuldenblick', 10)); zurueck()
-tippe('Für dich'); tippe('Apps suchen'); sh('input text radio'); time.sleep(3); pruefe('Suche findet Klangblick', 'Klangblick' in texte()); bild('10-suche')
-zurueck(); tippe('Klangblick'); pruefe('App-Seite', warte('App holen', 20)); time.sleep(4); bild('11-appseite')
+tippe('Für dich'); tippe('Apps suchen'); sh('input text radio'); time.sleep(3); pruefe('Suche findet OneBerlinMusic', 'OneBerlinMusic' in texte()); bild('10-suche')
+zurueck(); tippe('OneBerlinMusic'); pruefe('App-Seite', warte('App holen', 20)); time.sleep(4); bild('11-appseite')
 pruefe('Ähnliche Apps', rolle_zu('Ähnliche Apps')); bild('12-aehnlich')
 sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
 # Zechkumpel & Co. haben nur ARM-Teile und laufen auf dem x86-Testgerät mit Android 10 nicht, OneBerlinNews läuft überall

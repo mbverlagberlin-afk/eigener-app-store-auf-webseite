@@ -99,7 +99,7 @@ function hdn_anfang( $p ) {
 function hdn_namen( $t ) {
 	return strtr( $t, array( 'OneTest-Magazin' => 'Ratgeber von HolDirNews', 'OneBerlin Gebrauchtmarkt' => 'Kleinanzeigenmarkt von HolDirNews', 'OneMagazin' => 'HolDirNews', 'OneNews' => 'HolDirNews', 'OneTest' => 'HolDirNews' ) );
 }
-/** Links auf gelöschte Seiten: Radio läuft jetzt bei Klangblick, der Rest wird normaler Text. */
+/** Links auf gelöschte Seiten: Radio läuft jetzt bei OneBerlinMusic, der Rest wird normaler Text. */
 function hdn_links( $t ) {
 	$t = preg_replace( '#(<a\b[^>]*href=["\'])(?:https?://(?:www\.)?oneberlinmedia\.de)?/radio/?(["\'])#i', '$1/stream/$2', $t );
 	return preg_replace( '#<a\b[^>]*href=["\'](?:https?://(?:www\.)?oneberlinmedia\.de)?/(?:fahrinfo|vergleich|werbehinweis|prospekte|fuer-partner|testbericht-einreichen)/?(?:[?\#][^"\']*)?["\'][^>]*>(.*?)</a>#is', '$1', $t );

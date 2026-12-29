@@ -49,7 +49,7 @@ function avk_einrichten() {
 ) $c;" );
 	add_option( 'avk_geheim', wp_generate_password( 48, false ), '', false );
 	add_option( 'avk_apps', array(
-		'klangblick'    => array( 'name' => 'Klangblick', 'paket' => 'de.onemultimedia.onestream', 'text' => 'Radio, Musik und Hörbücher', 'sucht' => 1, 'live' => 0 ),
+		'klangblick'    => array( 'name' => 'OneBerlinMusic', 'paket' => 'de.onemultimedia.onestream', 'text' => 'Radio, Musik und Hörbücher', 'sucht' => 1, 'live' => 0 ),
 		'schuldenblick' => array( 'name' => 'Schuldenblick', 'paket' => 'de.onemultimedia.schulden', 'text' => 'Schulden im Überblick', 'sucht' => 1, 'live' => 0 ),
 		'zaehlerheld'   => array( 'name' => 'Zählerheld', 'paket' => 'de.onemultimedia.oneenergie', 'text' => 'Energieverbrauch im Blick', 'sucht' => 1, 'live' => 0 ),
 		'zechkumpel'    => array( 'name' => 'Zechkumpel', 'paket' => 'de.zechkumpel.app', 'text' => 'Dein Bierdeckel fürs Handy', 'sucht' => 1, 'live' => 0 ),
