@@ -1,4 +1,4 @@
-name: HolDirNews-App
+name: OneBerlinNews-App
 on:
   push:
     paths: ['news/android/**', 'news/test/**', '.github/workflows/news.yml']

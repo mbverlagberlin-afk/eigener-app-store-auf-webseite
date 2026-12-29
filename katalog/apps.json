@@ -446,7 +446,7 @@
   },
   {
    "id": "holdirnews",
-   "name": "HolDirNews",
+   "name": "OneBerlinNews",
    "kurz": "Online-Zeitung aus Berlin",
    "kategorie": "Nachrichten",
    "suche": "zeitung news nachrichten berlin magazin ratgeber artikel meldungen lesen",
@@ -484,7 +484,7 @@
    "abschnitte": [
     {
      "titel": "Über diese App",
-     "text": "HolDirNews ist die Online-Zeitung von OneBerlinMedia. Auf der Titelseite stehen die neuesten Artikel, Kurzmeldungen und das Wetter für Berlin. Rubriken wie Berlin, Leben, Horoskop und Ratgeber öffnest du mit einem Tippen.\n\nDas Widget bringt dein Tageshoroskop und die neuesten Schlagzeilen auf den Startbildschirm. Du legst es in der App unter „Mehr“ an und wählst dein Sternzeichen, indem du auf das Zeichen tippst.\n\nArtikel teilst du direkt aus der App. Wenn du möchtest, meldet sie dir neue Artikel. Diese Meldungen sind am Anfang ausgeschaltet."
+     "text": "OneBerlinNews ist die Online-Zeitung von OneBerlinMedia. Auf der Titelseite stehen die neuesten Artikel, Kurzmeldungen und das Wetter für Berlin. Rubriken wie Berlin, Leben, Horoskop und Ratgeber öffnest du mit einem Tippen.\n\nDas Widget bringt dein Tageshoroskop und die neuesten Schlagzeilen auf den Startbildschirm. Du legst es in der App unter „Mehr“ an und wählst dein Sternzeichen, indem du auf das Zeichen tippst.\n\nArtikel teilst du direkt aus der App. Wenn du möchtest, meldet sie dir neue Artikel. Diese Meldungen sind am Anfang ausgeschaltet."
     },
     {
      "titel": "Datenschutz",

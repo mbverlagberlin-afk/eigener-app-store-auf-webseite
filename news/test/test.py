@@ -65,7 +65,7 @@ start(); pruefe('Startseite', warte('HOROSKOP', 90)); time.sleep(6); bild('start
 pruefe('Kopf der Webseite ist ausgeblendet', not any('OneNews' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
-for name, seite in (('Berlin', 'HolDirNews'), ('Ratgeber', 'Klarstein')):
+for name, seite in (('Berlin', 'OneBerlinNews'), ('Ratgeber', 'Klarstein')):
     tippe(name); pruefe(name, warte(seite)); time.sleep(4); bild(name.lower())
 
 # Meldung über einen neuen Artikel: einschalten, Dienst anstoßen, antippen

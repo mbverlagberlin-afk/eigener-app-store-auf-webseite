@@ -57,7 +57,7 @@ Neue Version der Store-App: `versionCode` und `versionName` in `android/app/buil
 - `update/`: aktuelle Version. Neue Version wie bei HolDirGebraucht, nur mit `python3 immo/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
 
-## HolDirNews (Zeitung)
+## OneBerlinNews (Zeitung)
 
 `news/` gehört zu https://oneberlinmedia.de/news/ und fasst Blog, OneNews und OneMagazin zusammen:
 
