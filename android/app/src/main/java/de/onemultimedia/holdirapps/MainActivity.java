@@ -706,6 +706,9 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             if (kunde.getText().toString().trim().isEmpty()) { falsch = kunde; f = "Bitte trag deinen Namen ein."; }
             else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(an).matches()) { falsch = email; f = "Bitte prüfe deine E-Mail-Adresse."; }
             else if (idee.getText().toString().trim().isEmpty()) { falsch = idee; f = "Bitte schreib kurz, was die App können soll."; }
+            // Der Hinweis steht immer dort, wo man gerade hinschaut: unter dem Feld oder über dem Knopf
+            s.removeView(m);
+            s.addView(m, s.indexOfChild(f == null ? b : falsch) + (f == null ? 0 : 1), ui.voll(8));
             if (f != null) { m.setText(f); m.setVisibility(View.VISIBLE); falsch.requestFocus(); return; }
             JSONObject o = new JSONObject();
             try {

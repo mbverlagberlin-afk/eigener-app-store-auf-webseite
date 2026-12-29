@@ -38,7 +38,11 @@ def pruefe(name, ok):
     if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:30])
 def rolle(n=1):
     for _ in range(n): sh('input swipe 540 1700 540 700 500'); time.sleep(1.2)
+def zurueck_in_die_app():
+    if 'Chrome' in texte() and 'Photos' in texte():  # Startbildschirm des Testgeräts statt unserer App
+        print('     App war nicht mehr vorn:', [z for z in adb('logcat', '-d', '-b', 'events').splitlines() if P in z][-12:], flush=True); start(); time.sleep(3)
 def rolle_zu(t, mal=14):
+    zurueck_in_die_app()
     for _ in range(mal):
         p = finde(t)
         if p and p[1] < 1900: return True
@@ -69,7 +73,6 @@ vor = texte(); sh('input swipe 950 700 150 700 300'); time.sleep(2); pruefe('Gro
 pruefe('Für dich empfohlen', rolle_zu('Für dich empfohlen')); bild('2-mitte')
 pruefe('Werbung oder Reihe Geld', rolle_zu('Geld und Haushalt')); time.sleep(4); bild('3-geld')
 pruefe('Reihe Hören', rolle_zu('Hören, lesen, schauen')); time.sleep(3); bild('4-hoeren')
-start() if 'Für dich' not in texte() else None
 pruefe('Bestellen auf der Startseite', rolle_zu('App bestellen')); bild('5-bestellen')
 tippe('App bestellen'); pruefe('Seite zum Bestellen', warte('So läuft es')); bild('6-bestellseite')
 pruefe('Kosten sichtbar', any('preis' in x or '€' in x for x in texte()))
@@ -86,11 +89,11 @@ rolle_zu('Anfrage senden'); tippe('Anfrage senden'); pruefe('Leere Anfrage geht 
 sh('input keyevent 111'); time.sleep(1); start('--es ziel bestellen') if not finde('Anfrage senden') else None
 for _ in range(3): sh('input swipe 540 700 540 1500 300')
 time.sleep(1)
-pruefe('Felder ausfüllen', all([fuelle('Dein Name', 'Eva%sTest'), fuelle('Deine E-Mail-Adresse', 'eva@example.org'), fuelle('Was soll die App können?', 'Ein%sTest')])); bild('7b-ausgefuellt')
+pruefe('Felder ausfüllen', all([fuelle('Dein Name', 'Eva%sTest'), fuelle('Deine E-Mail-Adresse', 'eva@example.org'), fuelle('Was soll die App können?', '12345')])); bild('7b-ausgefuellt')
 pruefe('Paket wählen', rolle_zu('Standard') and tippe('Standard', 5)); rolle_zu('Anfrage senden'); bild('7c-paket'); tippe('Anfrage senden')
 pruefe('Fehler wird gezeigt', warte('direkt schreiben', 15)); bild('7d-fehler'); rolle_zu('Anfrage senden'); tippe('Anfrage senden')
 pruefe('Bestätigung', warte('Danke, deine Anfrage ist angekommen', 15)); bild('7e-danke'); tippe('Fertig'); a = anfragen[-1] if anfragen else {}; print(a)
-pruefe('Anfrage vollständig', len(anfragen) == 2 and (a['art'], a['kunde'], a['email'], a['idee'], a['paket'], a['wartung']) == ('app', 'Eva Test', 'eva@example.org', 'Ein Test', 'Standard', False))
+pruefe('Anfrage vollständig', len(anfragen) == 2 and (a['art'], a['kunde'], a['email'], a['idee'], a['paket'], a['wartung']) == ('app', 'Eva Test', 'eva@example.org', '12345', 'Standard', False))
 zurueck(); zurueck() if finde('Anfrage senden') else None
 start(); tippe('Apps', letzte=True); time.sleep(1)
 tippe('Bestenliste'); pruefe('Bestenliste führt Klangblick', warte('Klangblick', 10)); time.sleep(2); bild('8-bestenliste')
