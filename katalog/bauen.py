@@ -36,6 +36,10 @@ APPS = {
                           json=RAW + 'eigener-app-store-auf-webseite/main/partner/update/version.json'),
 }
 
+# Preise auf der Seite „App bestellen“. Hier ändern, Skript starten, apps.json hochladen: gilt sofort in jeder installierten App.
+BESTELLPREIS = '499 € pauschal für die ganze App'
+WARTUNGSPREIS = '19 € im Monat. Laufzeit 12 Monate, danach monatlich kündbar.'
+
 def lies(n): return open(os.path.join(W, 'wordpress', n), encoding='utf-8').read()
 def text(s): return html.unescape(re.sub(r'<[^>]+>', '', re.sub(r'<br\s*/?>', '\n', s))).strip()
 def bild(u):
@@ -72,5 +76,17 @@ for i, k in kacheln.items():
                      abschnitte=abschnitte,
                      quelle=dict(github=q['repo'], datei=q['datei']) if 'repo' in q else dict(json=q['json'])))
 assert len(apps) == len(APPS), 'Kachel auf der Webseite fehlt'
-json.dump(dict(format=1, apps=apps, partner=partner), open(os.path.join(W, 'katalog', 'apps.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+# Nur für den früheren Store HolDirApps: Er bietet hierüber seinen Nachfolger an. OneBerlinApps selbst blendet den Eintrag aus.
+# Er steht hinten, weil HolDirApps die letzte App ganz oben groß zeigt.
+stand = json.load(open(os.path.join(W, 'oneberlinapps', 'version.json'), encoding='utf-8'))
+apps.append(dict(id='oneberlinapps', name='OneBerlinApps', kurz='Der neue App Store. Ersetzt HolDirApps.', kategorie='Werkzeuge',
+                 suche='app store apps holdirapps neu nachfolger', symbol='img/oneberlinapps-symbol.webp', paket='de.onemultimedia.oneberlinapps',
+                 signatur=['5892cdbdfcc0db877f83dcce59f32b1fe2151b86f7d1fd1b2320790bc82c7ade'], minSdk=26, version=stand['version'],
+                 groesse=('%.1f MB' % (stand['size'] / 1e6)).replace('.', ','), bewertung='holdirapps',
+                 bilder=[dict(datei='img/oneberlinapps-%d.webp' % (i + 1), text=t) for i, t in enumerate(['Startseite', 'Bestenliste', 'Kategorien', 'Eigene App bestellen'])],
+                 abschnitte=[dict(titel='Über diese App', text='OneBerlinApps ist der neue App Store von OneBerlinMedia und ersetzt HolDirApps. Du findest darin alle unsere Apps und kannst auch eine eigene App bestellen.\n\nHol dir OneBerlinApps und öffne es. Danach kannst du HolDirApps entfernen. Deine Apps bleiben auf dem Handy.'),
+                             dict(titel='Datenschutz', text='Es gibt kein Konto, und die App erstellt keine Statistik über dich. Mehr steht in der App unter Info und in der Datenschutzerklärung.', link=SEITE + '/datenschutzerklaerung/')],
+                 quelle=dict(json=RAW + 'eigener-app-store-auf-webseite/main/oneberlinapps/version.json')))
+#, 'Kachel auf der Webseite fehlt'
+json.dump(dict(format=1, bestellpreis=BESTELLPREIS, wartungspreis=WARTUNGSPREIS, apps=apps, partner=partner), open(os.path.join(W, 'katalog', 'apps.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(len(apps), 'Apps,', len(partner), 'Partner')

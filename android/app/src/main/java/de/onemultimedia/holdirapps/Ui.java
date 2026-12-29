@@ -68,12 +68,12 @@ final class Ui {
         return v;
     }
 
-    ImageView bild(String datei, float radius) {
+    ImageView bild(String datei, float radius, int breite) {
         ImageView v = new ImageView(c);
         v.setScaleType(ImageView.ScaleType.CENTER_CROP);
         v.setBackgroundColor(farbe(R.color.flaeche));
         runde(v, radius);
-        if (datei != null) Bilder.zeige(v, datei);
+        if (datei != null) Bilder.zeige(v, datei, breite);
         return v;
     }
 

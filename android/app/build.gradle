@@ -3,16 +3,21 @@ plugins { id 'com.android.application' }
 // Der Signaturschlüssel liegt nie im Repo. Pfad und Passwort kommen aus der Umgebung:
 // HDA_KEYSTORE=/pfad/holdirapps.p12 HDA_PASSWORT=... gradle assembleRelease
 def schluessel = System.getenv('HDA_KEYSTORE')
+// Nur für Tests: -Pbasis=http://10.0.2.2:8000/ -Pfassung=1.9.9
+def testBasis = findProperty('basis')
 
 android {
     namespace 'de.onemultimedia.holdirapps'
     compileSdk 36
     defaultConfig {
-        applicationId 'de.onemultimedia.holdirapps'
+        applicationId 'de.onemultimedia.oneberlinapps' // eigene App neben dem früheren Store de.onemultimedia.holdirapps
         minSdk 26
         targetSdk 36
-        versionCode 10300
-        versionName '1.3.0'
+        versionCode((findProperty('nummer') ?: 20000) as int)
+        versionName((findProperty('fassung') ?: '2.0.0') as String)
+        buildConfigField 'String', 'BASIS', "\"${testBasis ?: 'https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/'}\""
+        buildConfigField 'boolean', 'TEST', "${testBasis != null}"
+        manifestPlaceholders = [klartext: testBasis != null]
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
