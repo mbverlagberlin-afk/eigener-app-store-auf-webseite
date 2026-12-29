@@ -40,6 +40,8 @@ def lies(n): return open(os.path.join(W, 'wordpress', n), encoding='utf-8').read
 def text(s): return html.unescape(re.sub(r'<[^>]+>', '', re.sub(r'<br\s*/?>', '\n', s))).strip()
 def bild(u):
     n = 'img/' + os.path.basename(u).rsplit('.', 1)[0] + '.webp'
+    # Die Store-App merkt sich Bilder unter ihrem Namen für immer. Ein neues Bild braucht deshalb einen neuen Dateinamen.
+    n = n.replace('img/holdirnews-', 'img/oneberlinnews-')
     assert os.path.exists(os.path.join(W, n)), n + ' fehlt'
     return n
 

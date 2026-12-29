@@ -354,7 +354,7 @@
    "kurz": "Online-Zeitung aus Berlin",
    "kategorie": "Nachrichten",
    "suche": "zeitung news nachrichten berlin magazin ratgeber artikel meldungen lesen",
-   "symbol": "img/holdirnews-symbol.webp",
+   "symbol": "img/oneberlinnews-symbol.webp",
    "paket": "de.onemultimedia.holdirnews",
    "signatur": [
     "f5dd22d989276302067ac35795b68214a5892a411b0d21fb6b7c8b0566de8c7c"
@@ -365,23 +365,23 @@
    "bewertung": "holdirnews",
    "bilder": [
     {
-     "datei": "img/holdirnews-1.webp",
+     "datei": "img/oneberlinnews-1.webp",
      "text": "Titelseite mit dem Aufmacher"
     },
     {
-     "datei": "img/holdirnews-5.webp",
+     "datei": "img/oneberlinnews-5.webp",
      "text": "Widget mit Horoskop und Schlagzeilen"
     },
     {
-     "datei": "img/holdirnews-2.webp",
+     "datei": "img/oneberlinnews-2.webp",
      "text": "Die neuesten Artikel"
     },
     {
-     "datei": "img/holdirnews-3.webp",
+     "datei": "img/oneberlinnews-3.webp",
      "text": "Rubrik Ratgeber"
     },
     {
-     "datei": "img/holdirnews-4.webp",
+     "datei": "img/oneberlinnews-4.webp",
      "text": "Artikel lesen und teilen"
     }
    ],
