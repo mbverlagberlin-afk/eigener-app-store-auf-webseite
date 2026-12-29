@@ -38,7 +38,12 @@ def pruefe(name, ok):
     if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:30])
 def rolle(n=1):
     for _ in range(n): sh('input swipe 540 1700 540 700 500'); time.sleep(1.2)
+def zurueck_in_die_app():
+    """Startet Android die Google-Dienste neu, beendet es auch Apps, die sie gerade benutzen. Dann geht es nach dem Protokoll weiter."""
+    if sh('pidof ' + P).strip(): return
+    print('     App wurde beendet:', [z for z in adb('logcat', '-d', '-b', 'events').splitlines() if P in z and ('am_kill' in z or 'am_proc_died' in z or 'am_crash' in z or 'am_anr' in z)], flush=True); start(); time.sleep(5)
 def rolle_zu(t, mal=14):
+    zurueck_in_die_app()
     for _ in range(mal):
         p = finde(t)
         if p and p[1] < 1900: return True
@@ -72,7 +77,7 @@ pruefe('Neuer Store ist installiert', bestaetige(lambda: da(P), 'Install', 'INST
 time.sleep(8)  # der Dialog von Android holt den alten Store sonst noch einmal nach vorn
 if API >= 33: sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
 start(); pruefe('Hinweis auf den alten Store', warte('Entfernen', 60)); time.sleep(6); bild('u3-neu')
-pruefe('Preise auf der Seite', rolle_zu('App bestellen')); tippe('App bestellen'); pruefe('Preise', warte('1.490 €', 15)); bild('u4-preise')
+pruefe('Preise auf der Seite', rolle_zu('App bestellen') or (not sh('pidof ' + P).strip() and rolle_zu('App bestellen'))); tippe('App bestellen'); pruefe('Preise', warte('1.490 €', 15)); bild('u4-preise')
 pruefe('Wartung', rolle_zu('Wartungsservice')); pruefe('79 Euro', warte('79 € im Monat', 10)); zurueck(); start()
 for _ in range(9): sh('input swipe 540 700 540 1700 300')
 tippe('Entfernen'); pruefe('Alter Store ist weg', bestaetige(lambda: not da(ALT), 'OK', 'Uninstall', 'UNINSTALL'))

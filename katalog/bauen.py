@@ -54,7 +54,7 @@ def text(s): return html.unescape(re.sub(r'<[^>]+>', '', re.sub(r'<br\s*/?>', '\
 def bild(u):
     n = 'img/' + os.path.basename(u).rsplit('.', 1)[0] + '.webp'
     # Die Store-App merkt sich Bilder unter ihrem Namen für immer. Ein neues Bild braucht deshalb einen neuen Dateinamen.
-    n = n.replace('img/holdirnews-', 'img/oneberlinnews-')
+    n = n.replace('img/holdirnews-', 'img/oneberlinnews-').replace('img/klangblick-', 'img/oneberlinmusic-')
     assert os.path.exists(os.path.join(W, n)), n + ' fehlt'
     return n
 
