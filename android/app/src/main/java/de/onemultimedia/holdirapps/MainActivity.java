@@ -643,7 +643,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         s.addView(p, ui.voll(18));
 
         s.addView(ui.titel("So läuft es"), ui.voll(28));
-        String[][] schritte = {{"Du schickst deine Idee", "Schreib in deinen Worten, was die App können soll."}, {"Wir bauen die App", "Du bezahlst die Arbeit daran."}, {"Die App geht online", "Wir stellen sie für dich ins Netz."}};
+        String[][] schritte = {{"Du schickst deine Idee", "Schreib in deinen Worten, was die App können soll."}, {"Wir bauen die App", "Du zahlst einen festen Pauschalpreis für die ganze App."}, {"Die App geht online", "Wir stellen sie für dich ins Netz."}};
         for (int i = 0; i < schritte.length; i++) {
             LinearLayout z = ui.zeile(), x = ui.spalte();
             TextView n = ui.text(String.valueOf(i + 1), 17, 800, R.color.grund);

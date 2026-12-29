@@ -66,7 +66,7 @@ pruefe('Werbung oder Reihe Geld', rolle_zu('Geld und Haushalt')); time.sleep(4);
 pruefe('Reihe Hören', rolle_zu('Hören, lesen, schauen')); time.sleep(3); bild('4-hoeren')
 pruefe('Bestellen auf der Startseite', rolle_zu('App bestellen')); bild('5-bestellen')
 tippe('App bestellen'); pruefe('Seite zum Bestellen', warte('So läuft es')); bild('6-bestellseite')
-pruefe('Kosten sichtbar', any('Preis' in x or '€' in x for x in texte()))
+pruefe('Kosten sichtbar', any('preis' in x or '€' in x for x in texte()))
 rolle_zu('Anfrage senden'); tippe('Anfrage senden'); pruefe('Leere Anfrage geht nicht raus', warte('Bitte schreib zuerst', 10)); bild('7-formular')
 zurueck(); zurueck() if finde('Anfrage senden') else None
 start(); tippe('Apps', letzte=True); time.sleep(1)

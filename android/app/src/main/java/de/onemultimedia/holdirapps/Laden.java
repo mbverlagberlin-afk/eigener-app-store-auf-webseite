@@ -49,7 +49,7 @@ final class Laden {
     static volatile List<App> apps = new ArrayList<>();
     static volatile List<Partner> partner = new ArrayList<>();
     /** Preiszeile für Apps auf Bestellung, änderbar im Katalog ohne neue App-Version. */
-    static volatile String bestellpreis = "Bezahlter Service zum festen Preis";
+    static volatile String bestellpreis = "Bezahlter Service: fester Pauschalpreis für die ganze App";
     /** Der Store selbst, damit er sich genauso aktualisiert wie alle anderen Apps. */
     static App selbst;
     static volatile boolean prueft, offline;
