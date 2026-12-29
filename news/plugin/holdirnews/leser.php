@@ -6,7 +6,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDN_REAKTIONEN = array( 'gut' => '👍 Gut', 'wow' => '😮 Wow', 'traurig' => '😢 Traurig', 'wut' => '😠 Ärgerlich' );
+const HDN_REAKTIONEN = array( 'traurig' => 'Traurig', 'herz' => 'Gefällt mir' );
 
 add_action( 'init', function () {
 	register_post_type( 'hdn_leserpost', array(
@@ -210,9 +210,7 @@ function hdn_mitreden( $p ) {
 	if ( ! hdn_ist_artikel( $p ) ) { return ''; }
 	$ziel = hdn_ziel( $p->ID );
 	if ( ! $ziel ) { return ''; }
-	$knoepfe = '';
-	foreach ( HDN_REAKTIONEN as $k => $n ) { $knoepfe .= '<button type="button" data-art="' . $k . '">' . $n . ' <b>0</b></button>'; }
-	return '<div class="hdn hdn-mitreden"><div class="hdn-w"><section data-leser="' . $ziel . '"><div class="hdn-h"><h2>Deine Meinung</h2></div><div class="hdn-reaktionen">' . $knoepfe . '</div>'
+	return '<div class="hdn hdn-mitreden"><div class="hdn-w"><section data-leser="' . $ziel . '"><div class="hdn-h"><h2>Deine Meinung</h2></div>'
 		. hdn_formular( $ziel ) . '<ul class="hdn-stimmen" data-art="kommentar" data-leer="Noch keine Kommentare. Schreib den ersten."></ul></section></div></div>';
 }
 /** Kasten auf der Titelseite. */
@@ -226,25 +224,25 @@ function hdn_leser_seite() {
 
 add_action( 'wp_footer', function () {
 	if ( ! hdn_ist_zeitung() ) { return; }
-	$emoji = array();
-	foreach ( HDN_REAKTIONEN as $k => $n ) { $teile = explode( ' ', $n, 2 ); $emoji[] = array( $k, $teile[0], $teile[1] ); }
 	?>
-<script>(function(){var api=<?php echo wp_json_encode( esc_url_raw( rest_url( 'holdirnews/v1/' ) ) ); ?>,EMOJI=<?php echo wp_json_encode( $emoji ); ?>;
+<script>(function(){var api=<?php echo wp_json_encode( esc_url_raw( rest_url( 'holdirnews/v1/' ) ) ); ?>;var ART=<?php echo wp_json_encode( HDN_REAKTIONEN ); ?>,BILD={traurig:'<circle cx="12" cy="12" r="10"/><path d="M8 17c1-2 2.500-3 4-3s3 1 4 3M8.500 9.500h.01M15.500 9.500h.01"/>',herz:'<path d="M12 20.500 4.300 13a5 5 0 0 1 7.700-6.300A5 5 0 0 1 19.700 13z"/>'};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function url(p,q){return api+p+(api.indexOf('?')>-1?'&':'?')+q}
 function sende(p,d){return fetch(api+p,{method:'POST',body:d,credentials:'omit'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||'Das hat nicht geklappt.');return j})})}
+function zahlen(q,z){q.querySelectorAll('button').forEach(function(b){b.querySelector('b').textContent=z[b.getAttribute('data-art')]||0})}
+function leiste(id,z){var q=el('div','hdn-bz');Object.keys(ART).forEach(function(k){var b=el('button');b.type='button';b.setAttribute('data-art',k);b.setAttribute('aria-label',ART[k]);b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+BILD[k]+'</svg>';b.appendChild(el('b'));
+b.onclick=function(){var d=new FormData();d.append('post',id);d.append('art',k);sende('reaktion',d).then(function(){var n=b.querySelector('b');n.textContent=1+Number(n.textContent);b.classList.add('meins')}).catch(function(x){b.title=x.message})};q.appendChild(b)});zahlen(q,z);return q}
 function lade(s){var post=s.getAttribute('data-leser'),zahl=s.getAttribute('data-ticker');
 fetch(url('leser',(post?'post='+post:'zahl='+zahl)+'&t='+Date.now()),{cache:'no-store',credentials:'omit'}).then(function(r){return r.json()}).then(function(j){
 var l=s.querySelector('.hdn-stimmen'),art=l.getAttribute('data-art');l.textContent='';
 if(!(j.eintraege||[]).length)l.appendChild(el('li','leer',l.getAttribute('data-leer')));
 (j.eintraege||[]).forEach(function(x){var li=el('li');li.appendChild(el('strong','',x.name));li.appendChild(el('p','',x.text));
 if(x.bild){var i=el('img');i.src=x.bild;i.alt='Leserfoto';i.loading='lazy';li.appendChild(i)}
-if(x.reaktionen){var z=el('div','hdn-reaktionen klein');EMOJI.forEach(function(k){var b=el('button','',k[1]+' '+(x.reaktionen[k[0]]||''));b.type='button';b.setAttribute('aria-label',k[2]);b.onclick=function(){var d=new FormData();d.append('post',x.id);d.append('art',k[0]);b.disabled=true;sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})};z.appendChild(b)});li.appendChild(z)}
+if(x.reaktionen)li.appendChild(leiste(x.id,x.reaktionen));
 var m=el('button','hdn-melden','Melden');m.type='button';m.onclick=function(){var d=new FormData();d.append('id',x.id);d.append('art',art);m.disabled=true;sende('melden',d).then(function(){m.textContent='Gemeldet';setTimeout(function(){lade(s)},800)}).catch(function(){m.disabled=false})};
 li.appendChild(m);l.appendChild(li)});
-if(j.reaktionen)s.querySelectorAll('.hdn-reaktionen:not(.klein) button').forEach(function(b){b.querySelector('b').textContent=j.reaktionen[b.getAttribute('data-art')]||0})}).catch(function(){})}
+if(post&&j.reaktionen){var q=document.querySelector('.hdn-bz.artikel');if(q)zahlen(q,j.reaktionen);else{q=leiste(post,j.reaktionen);q.classList.add('artikel');var fig=document.querySelector('.wp-block-post-featured-image');if(fig)fig.after(q);else s.prepend(q)}}}).catch(function(){})}
 document.querySelectorAll('[data-leser],[data-ticker]').forEach(function(s){lade(s);setInterval(function(){if(!document.hidden)lade(s)},60000);
-s.querySelectorAll('.hdn-reaktionen:not(.klein) button').forEach(function(b){b.onclick=function(){var d=new FormData();d.append('post',s.getAttribute('data-leser'));d.append('art',b.getAttribute('data-art'));sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})}});
 var f=s.querySelector('form');if(f)f.querySelectorAll('[data-emoji]').forEach(function(b){b.onclick=function(){f.elements.text.value+=b.getAttribute('data-emoji')}});if(f)f.onsubmit=function(e){e.preventDefault();var d=new FormData(f),k=f.querySelector('[type=submit]'),st=f.querySelector('.hdn-status');
 if(f.getAttribute('data-post')!=='0')d.append('post',f.getAttribute('data-post'));k.disabled=true;st.textContent='Wird gesendet …';
 sende('leser',d).then(function(){f.reset();st.textContent='Danke, dein Beitrag ist online.';lade(s)}).catch(function(x){st.textContent=x.message}).then(function(){k.disabled=false})}})})();</script>
