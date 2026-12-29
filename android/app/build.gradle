@@ -13,8 +13,8 @@ android {
         applicationId 'de.onemultimedia.oneberlinapps' // eigene App neben dem früheren Store de.onemultimedia.holdirapps
         minSdk 26
         targetSdk 36
-        versionCode((findProperty('nummer') ?: 20000) as int)
-        versionName((findProperty('fassung') ?: '2.0.0') as String)
+        versionCode((findProperty('nummer') ?: 20001) as int)
+        versionName((findProperty('fassung') ?: '2.0.1') as String)
         buildConfigField 'String', 'BASIS', "\"${testBasis ?: 'https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/'}\""
         buildConfigField 'boolean', 'TEST', "${testBasis != null}"
         manifestPlaceholders = [klartext: testBasis != null]

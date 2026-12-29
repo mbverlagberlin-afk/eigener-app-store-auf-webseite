@@ -1,11 +1,10 @@
 {
-  "version": "2.0.0",
-  "build": 20000,
-  "apk": "OneBerlinApps.apk?v=2.0.0",
-  "size": 539291,
-  "sha256": "beff2c44d234e5b765106c4062f492dbdcfe896ec6e6f3ebb80c9e9841c72313",
+  "version": "2.0.1",
+  "build": 20001,
+  "apk": "OneBerlinApps.apk?v=2.0.1",
+  "size": 539643,
+  "sha256": "43392556e1e747b88dbae59eff82f6e9f3cd0f90f3f5471cf4b4016647533f47",
   "neu": [
-    "Neuer App Store mit neuem Namen, neuem Logo und neuem Aufbau",
-    "Eigene App bestellen, auf Wunsch mit Wartungsservice"
+    "Der Hinweis auf den alten App Store verschwindet, sobald er entfernt ist"
   ]
 }

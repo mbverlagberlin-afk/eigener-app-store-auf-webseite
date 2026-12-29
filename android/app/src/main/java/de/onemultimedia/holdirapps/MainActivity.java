@@ -174,7 +174,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     /** Alles, wovon das Aussehen der Seite abhängt, außer dem Fortschritt in den Knöpfen. */
     private String zustand() {
-        StringBuilder s = new StringBuilder().append(Laden.fassung).append(Laden.prueft).append(Laden.offline);
+        StringBuilder s = new StringBuilder().append(Laden.fassung).append(Laden.prueft).append(Laden.offline).append(Laden.alterStoreDa());
         for (App a : Laden.alle()) s.append(a.id).append(a.aktuelle()).append(a.installiert).append(a.fehler).append(a.laeuft()).append(a.zahlen());
         return s.toString();
     }
