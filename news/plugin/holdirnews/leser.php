@@ -158,21 +158,7 @@ function hdn_reaktion( WP_REST_Request $r ) {
 	if ( ! $ziel || ! isset( HDN_REAKTIONEN[ $art ] ) ) { return hdn_fehler( 'Das geht hier nicht.' ); }
 	if ( ! hdn_bremse( 'r' . $ziel, 1, DAY_IN_SECONDS ) ) { return hdn_fehler( 'Du hast schon abgestimmt.' ); }
 	update_post_meta( $ziel, '_hdn_r_' . $art, 1 + (int) get_post_meta( $ziel, '_hdn_r_' . $art, true ) );
-	$zahlen = array();
-	foreach ( HDN_REAKTIONEN as $k => $n ) { $zahlen[ $k ] = (int) get_post_meta( $ziel, '_hdn_r_' . $k, true ); }
-	return array( 'ok' => true, 'reaktionen' => $zahlen );
-}
-/** Emojis, die direkt auf dem Bild liegen: antippen genügt, ohne Kommentar. */
-function hdn_emoji_bild( $id ) {
-	$ziel = hdn_ziel( $id );
-	if ( ! $ziel ) { return ''; }
-	$html = '';
-	foreach ( HDN_REAKTIONEN as $k => $n ) {
-		$teile = explode( ' ', $n, 2 );
-		$zahl  = (int) get_post_meta( $ziel, '_hdn_r_' . $k, true );
-		$html .= '<button type="button" data-art="' . $k . '" aria-label="' . esc_attr( $teile[1] ) . '">' . $teile[0] . ' <b>' . ( $zahl ? $zahl : '' ) . '</b></button>';
-	}
-	return '<div class="hdn-emo" data-post="' . $ziel . '">' . $html . '</div>';
+	return array( 'ok' => true );
 }
 
 /* Melden: Beiträge mit Foto verschwinden nach einer Meldung, Texte nach zwei. Was du wieder freigibst, bleibt. */
@@ -247,23 +233,18 @@ add_action( 'wp_footer', function () {
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function url(p,q){return api+p+(api.indexOf('?')>-1?'&':'?')+q}
 function sende(p,d){return fetch(api+p,{method:'POST',body:d,credentials:'omit'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||'Das hat nicht geklappt.');return j})})}
-function stimme(q){q.querySelectorAll('button').forEach(function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();var d=new FormData();d.append('post',q.getAttribute('data-post'));d.append('art',b.getAttribute('data-art'));sende('reaktion',d).then(function(j){zahlen(q,j.reaktionen)}).catch(function(x){b.title=x.message;b.classList.add('schon')})}})}
-function zahlen(q,z){q.querySelectorAll('button').forEach(function(b){b.querySelector('b').textContent=z[b.getAttribute('data-art')]||''})}
-function leiste(id,z){var q=el('div','hdn-emo');q.setAttribute('data-post',id);EMOJI.forEach(function(k){var b=el('button','',k[1]+' ');b.type='button';b.setAttribute('data-art',k[0]);b.setAttribute('aria-label',k[2]);b.appendChild(el('b'));q.appendChild(b)});zahlen(q,z);stimme(q);return q}
 function lade(s){var post=s.getAttribute('data-leser'),zahl=s.getAttribute('data-ticker');
 fetch(url('leser',(post?'post='+post:'zahl='+zahl)+'&t='+Date.now()),{cache:'no-store',credentials:'omit'}).then(function(r){return r.json()}).then(function(j){
 var l=s.querySelector('.hdn-stimmen'),art=l.getAttribute('data-art');l.textContent='';
 if(!(j.eintraege||[]).length)l.appendChild(el('li','leer',l.getAttribute('data-leer')));
 (j.eintraege||[]).forEach(function(x){var li=el('li');li.appendChild(el('strong','',x.name));li.appendChild(el('p','',x.text));
-var q=x.reaktionen?leiste(x.id,x.reaktionen):null;
-if(x.bild){var h=el('div','hdn-emo-halter'),i=el('img');i.src=x.bild;i.alt='Leserfoto';i.loading='lazy';h.appendChild(i);if(q)h.appendChild(q);li.appendChild(h)}else if(q){q.classList.add('frei');li.appendChild(q)}
+if(x.bild){var i=el('img');i.src=x.bild;i.alt='Leserfoto';i.loading='lazy';li.appendChild(i)}
+if(x.reaktionen){var z=el('div','hdn-reaktionen klein');EMOJI.forEach(function(k){var b=el('button','',k[1]+' '+(x.reaktionen[k[0]]||''));b.type='button';b.setAttribute('aria-label',k[2]);b.onclick=function(){var d=new FormData();d.append('post',x.id);d.append('art',k[0]);b.disabled=true;sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})};z.appendChild(b)});li.appendChild(z)}
 var m=el('button','hdn-melden','Melden');m.type='button';m.onclick=function(){var d=new FormData();d.append('id',x.id);d.append('art',art);m.disabled=true;sende('melden',d).then(function(){m.textContent='Gemeldet';setTimeout(function(){lade(s)},800)}).catch(function(){m.disabled=false})};
 li.appendChild(m);l.appendChild(li)});
-var fig=post&&document.querySelector('.wp-block-post-featured-image');if(fig&&j.reaktionen){var alt=fig.querySelector('.hdn-emo');if(alt)zahlen(alt,j.reaktionen);else{fig.classList.add('hdn-emo-halter');fig.appendChild(leiste(post,j.reaktionen))}}
-if(j.reaktionen)s.querySelectorAll('.hdn-reaktionen button').forEach(function(b){b.querySelector('b').textContent=j.reaktionen[b.getAttribute('data-art')]||0})}).catch(function(){})}
-document.querySelectorAll('.hdn-bild .hdn-emo').forEach(stimme);
+if(j.reaktionen)s.querySelectorAll('.hdn-reaktionen:not(.klein) button').forEach(function(b){b.querySelector('b').textContent=j.reaktionen[b.getAttribute('data-art')]||0})}).catch(function(){})}
 document.querySelectorAll('[data-leser],[data-ticker]').forEach(function(s){lade(s);setInterval(function(){if(!document.hidden)lade(s)},60000);
-s.querySelectorAll('.hdn-reaktionen button').forEach(function(b){b.onclick=function(){var d=new FormData();d.append('post',s.getAttribute('data-leser'));d.append('art',b.getAttribute('data-art'));sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})}});
+s.querySelectorAll('.hdn-reaktionen:not(.klein) button').forEach(function(b){b.onclick=function(){var d=new FormData();d.append('post',s.getAttribute('data-leser'));d.append('art',b.getAttribute('data-art'));sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})}});
 var f=s.querySelector('form');if(f)f.querySelectorAll('[data-emoji]').forEach(function(b){b.onclick=function(){f.elements.text.value+=b.getAttribute('data-emoji')}});if(f)f.onsubmit=function(e){e.preventDefault();var d=new FormData(f),k=f.querySelector('[type=submit]'),st=f.querySelector('.hdn-status');
 if(f.getAttribute('data-post')!=='0')d.append('post',f.getAttribute('data-post'));k.disabled=true;st.textContent='Wird gesendet …';
 sende('leser',d).then(function(){f.reset();st.textContent='Danke, dein Beitrag ist online.';lade(s)}).catch(function(x){st.textContent=x.message}).then(function(){k.disabled=false})}})})();</script>
