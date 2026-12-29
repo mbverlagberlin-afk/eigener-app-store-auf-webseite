@@ -659,6 +659,10 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             s.addView(z, ui.voll(16));
         }
 
+        s.addView(ui.titel("Wartungsservice"), ui.voll(28));
+        s.addView(ui.text("Auf Wunsch kümmern wir uns auch danach um deine App und halten sie aktuell.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.text(Laden.wartungspreis, 15, 700, R.color.text), ui.voll(8));
+
         s.addView(ui.titel("Deine Idee"), ui.voll(28));
         EditText name = eingabe("Name der App, falls du schon einen hast", 80, false), idee = eingabe("Was soll die App können?", 3000, true);
         name.setText(entwurf[0]);
@@ -670,13 +674,14 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         idee.setGravity(Gravity.TOP);
         s.addView(name, ui.voll(8));
         s.addView(idee, ui.voll(8));
+        s.addView(schalter("Wartungsservice dazu", "Ich möchte auch dafür ein Angebot.", !entwurf[2].isEmpty(), an -> entwurf[2] = an ? "ja" : ""), ui.voll(8));
         TextView m = ui.text("Es öffnet sich deine E-Mail-App mit dem fertigen Text. Die Anfrage kostet nichts und ist noch keine Bestellung.", 14, 400, R.color.leise);
         s.addView(m, ui.voll(8));
         TextView b = knopf("Anfrage senden");
         b.setOnClickListener(v -> {
             String text = idee.getText().toString().trim(), n = name.getText().toString().trim();
             if (text.isEmpty()) { m.setText("Bitte schreib zuerst kurz, was die App können soll."); m.setTextColor(ui.farbe(R.color.rot_text)); idee.requestFocus(); return; }
-            Uri mail = Uri.parse("mailto:kontakt@oneberlinmedia.de?subject=" + Uri.encode("App bestellen" + (n.isEmpty() ? "" : ": " + n)) + "&body=" + Uri.encode("Meine Idee:\n" + text + "\n"));
+            Uri mail = Uri.parse("mailto:kontakt@oneberlinmedia.de?subject=" + Uri.encode("App bestellen" + (n.isEmpty() ? "" : ": " + n)) + "&body=" + Uri.encode("Meine Idee:\n" + text + "\n\nWartungsservice: " + (entwurf[2].isEmpty() ? "nein" : "ja") + "\n"));
             try { startActivity(new Intent(Intent.ACTION_SENDTO, mail)); }
             catch (ActivityNotFoundException | SecurityException e) {
                 m.setText("Auf diesem Handy ist keine E-Mail-App eingerichtet. Schreib uns an kontakt@oneberlinmedia.de.");
@@ -688,7 +693,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     }
 
     /** Was schon getippt ist, bleibt beim Drehen und Zurückgehen stehen. */
-    private String[] entwurf = {"", ""};
+    private String[] entwurf = {"", "", ""};
 
     private void merke(EditText e, int nr) {
         e.addTextChangedListener(new TextWatcher() {

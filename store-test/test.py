@@ -67,6 +67,7 @@ pruefe('Reihe Hören', rolle_zu('Hören, lesen, schauen')); time.sleep(3); bild(
 pruefe('Bestellen auf der Startseite', rolle_zu('App bestellen')); bild('5-bestellen')
 tippe('App bestellen'); pruefe('Seite zum Bestellen', warte('So läuft es')); bild('6-bestellseite')
 pruefe('Kosten sichtbar', any('preis' in x or '€' in x for x in texte()))
+pruefe('Wartungsservice', rolle_zu('Wartungsservice'))
 rolle_zu('Anfrage senden'); tippe('Anfrage senden'); pruefe('Leere Anfrage geht nicht raus', warte('Bitte schreib zuerst', 10)); bild('7-formular')
 zurueck(); zurueck() if finde('Anfrage senden') else None
 start(); tippe('Apps', letzte=True); time.sleep(1)

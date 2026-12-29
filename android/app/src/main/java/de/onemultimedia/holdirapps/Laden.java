@@ -50,6 +50,7 @@ final class Laden {
     static volatile List<Partner> partner = new ArrayList<>();
     /** Preiszeile für Apps auf Bestellung, änderbar im Katalog ohne neue App-Version. */
     static volatile String bestellpreis = "Bezahlter Service: fester Pauschalpreis für die ganze App";
+    static volatile String wartungspreis = "Kostet extra, mit fester Laufzeit.";
     /** Der Store selbst, damit er sich genauso aktualisiert wie alle anderen Apps. */
     static App selbst;
     static volatile boolean prueft, offline;
@@ -148,6 +149,7 @@ final class Laden {
         apps = neu;
         partner = pl;
         if (!o.optString("bestellpreis").isEmpty()) bestellpreis = o.optString("bestellpreis");
+        if (!o.optString("wartungspreis").isEmpty()) wartungspreis = o.optString("wartungspreis");
         gesetzt = s;
         fassung++;
     }
