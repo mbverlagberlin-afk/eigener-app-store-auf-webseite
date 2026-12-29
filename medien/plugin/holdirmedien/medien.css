@@ -13,9 +13,9 @@ header.wp-block-template-part,.ogs-header{margin-bottom:0!important}
 .hdm-bar .hdm-w{display:flex;align-items:center;flex-wrap:wrap;gap:4px 24px;padding-top:12px;padding-bottom:0}.hdm-bar .hdm-logo img{width:224px}.hdm-bar{border-bottom:1px solid #e6dbd8}
 .hdm-bar nav{margin-left:auto;display:flex}.hdm .hdm-bar nav a{color:#1c1413;text-decoration:none;padding:14px 14px 11px;font-weight:600;border-bottom:3px solid transparent}.hdm .hdm-bar nav a:hover{color:#d3091c}.hdm .hdm-bar nav a[aria-current]{color:#d3091c;border-color:#d3091c}
 
-.hdm-hero{background:#111418;color:#fff;overflow:hidden}.hdm-hero .hdm-w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;height:420px}
-.hdm h1{font-size:36px;font-size:clamp(34px,4.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.035em}.hdm-hero p{color:#c9ced6;margin-top:16px;font-size:18px;max-width:38ch}
-.hdm-stapel{display:flex;align-self:start;align-items:flex-start;justify-content:center}.hdm-stapel a+a{margin-left:22px}.hdm-stapel a{flex:0 1 210px;margin-top:84px;box-shadow:0 14px 30px rgba(0,0,0,.45)}.hdm-stapel a.quadrat{flex-basis:230px;margin-top:150px}.hdm-stapel a:last-child:not(.quadrat){margin-top:40px}.hdm-stapel img{width:100%}
+.hdm-hero{background:#d3091c;color:#fff;overflow:hidden}.hdm-hero .hdm-w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;height:460px}
+.hdm h1{font-size:36px;font-size:clamp(34px,4.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.035em}.hdm-hero p{margin-top:16px;font-size:18px;max-width:38ch}
+.hdm-stapel{display:flex;align-self:start;align-items:flex-start;justify-content:center}.hdm-stapel a+a{margin-left:22px}.hdm-stapel a{flex:0 1 210px;margin-top:84px;box-shadow:0 14px 30px rgba(60,0,6,.35)}.hdm-stapel a.quadrat{flex-basis:230px;margin-top:150px}.hdm-stapel a:last-child:not(.quadrat){margin-top:40px}.hdm-stapel img{width:100%}
 .hdm .hdm-gross{padding:32px 0 0}
 
 .hdm-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:52px 0 22px;scroll-margin-top:24px}.hdm-h a{font-weight:600;padding:8px 0;white-space:nowrap}.hdm-gross+.hdm-h{margin-top:28px}

@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirMedien
  * Description: Bücher, Musik und Film auf einer gemeinsamen Seite (/medien/). Führt OneBerlin Verlag, OneBerlin Records und OneBerlin Pictures zusammen. Neue Filme mit Starttermin werden im Menü „Filme“ eingetragen. Shortcode: [holdirmedien] oder [holdirmedien bereich="buecher|musik|film"].
- * Version: 1.0.5
+ * Version: 1.0.4
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDM_VERSION = '1.0.5';
+const HDM_VERSION = '1.0.4';
 
 function hdm_bereiche() { return array( 'buecher' => 'Bücher', 'musik' => 'Musik', 'film' => 'Film' ); }
 function hdm_pfad() {
@@ -211,13 +211,11 @@ function hdm_seite_start() {
 	if ( isset( $b[0] ) ) { $cover[] = array( $b[0]['bild'], 'buecher', 'Zu den Büchern', 'hoch' ); }
 	if ( isset( $alben[0] ) ) { $cover[] = array( $alben[0]['bild'], 'musik', 'Zur Musik', 'quadrat' ); }
 	if ( count( $b ) > 1 ) { $cover[] = array( end( $b )['bild'], 'buecher', 'Zu den Büchern', 'hoch' ); }
-	$html = '<div class="hdm-hero"><div class="hdm-w"><div><h1>Bücher, Musik und Film aus Berlin</h1><p>Alles aus unserem Verlag, unserem Musiklabel und unserer Filmabteilung an einem Ort.</p></div><div class="hdm-stapel">';
+	$html = '<div class="hdm-hero"><div class="hdm-w"><div><h1>Bücher, Musik und Film aus Berlin</h1><p>Alles aus unserem Verlag, unserem Musiklabel und unserer Filmabteilung an einem Ort.</p><p class="hdm-k"><a class="hdm-btn hell" href="' . esc_url( hdm_adresse( 'buecher' ) ) . '">Bücher ansehen</a><a class="hdm-btn rand" href="' . esc_url( hdm_adresse( 'musik' ) ) . '">Musik anhören</a></p></div><div class="hdm-stapel">';
 	foreach ( $cover as $c ) { $html .= '<a class="' . $c[3] . '" href="' . esc_url( hdm_adresse( $c[1] ) ) . '" aria-label="' . esc_attr( $c[2] ) . '">' . hdm_bild( $c[0], '', true ) . '</a>'; }
 	$html .= '</div></div></div><div class="hdm-w">' . hdm_h( 'Bücher', 'buecher', 'Alle Bücher' ) . hdm_buchkarten( array_slice( $b, 0, 4 ) );
 	if ( $alben ) { $html .= hdm_h( 'Musik', 'musik', 'Alle Musik' ) . hdm_albenkarten( array_slice( $alben, 0, 5 ) ); }
-	$filme = array_slice( hdm_filme(), 0, 3 );
-	if ( $filme ) { $html .= hdm_h( 'Film', 'film', 'Mehr zum Film' ) . hdm_filmkarten( $filme ); }
-	return $html . '</div>' . hdm_app();
+	return $html . hdm_h( 'Film', 'film', 'Mehr zum Film' ) . hdm_filmkarten( array_slice( hdm_filme(), 0, 3 ) ) . '</div>' . hdm_app();
 }
 function hdm_seite_buecher() {
 	$alle = hdm_buecher();
