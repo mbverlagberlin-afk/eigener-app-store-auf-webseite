@@ -72,8 +72,8 @@ pruefe('Neuer Store ist installiert', bestaetige(lambda: da(P), 'Install', 'INST
 time.sleep(8)  # der Dialog von Android holt den alten Store sonst noch einmal nach vorn
 if API >= 33: sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
 start(); pruefe('Hinweis auf den alten Store', warte('Entfernen', 60)); time.sleep(6); bild('u3-neu')
-pruefe('Preise auf der Seite', rolle_zu('App bestellen')); tippe('App bestellen'); pruefe('499 Euro', warte('499 €', 15)); bild('u4-preise')
-pruefe('Wartung', rolle_zu('Wartungsservice')); pruefe('19 Euro', warte('19 € im Monat', 10)); zurueck(); start()
+pruefe('Preise auf der Seite', rolle_zu('App bestellen')); tippe('App bestellen'); pruefe('Preise', warte('1.490 €', 15)); bild('u4-preise')
+pruefe('Wartung', rolle_zu('Wartungsservice')); pruefe('79 Euro', warte('79 € im Monat', 10)); zurueck(); start()
 for _ in range(9): sh('input swipe 540 700 540 1700 300')
 tippe('Entfernen'); pruefe('Alter Store ist weg', bestaetige(lambda: not da(ALT), 'OK', 'Uninstall', 'UNINSTALL'))
 start(); time.sleep(3); pruefe('Hinweis verschwindet', 'Entfernen' not in texte() and warte('Für dich', 10)); bild('u5-fertig')

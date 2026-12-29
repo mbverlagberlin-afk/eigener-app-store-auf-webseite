@@ -1,7 +1,7 @@
 {
  "format": 1,
- "bestellpreis": "499 € pauschal für die ganze App",
- "wartungspreis": "19 € im Monat. Laufzeit 12 Monate, danach monatlich kündbar.",
+ "bestellpreis": "Klein: 1.490 €\nEine Aufgabe, zum Beispiel ein Rechner oder eine Liste, ohne Anmeldung\n\nStandard: 3.900 €\nBis zu 5 Funktionen, mit Anmeldung und gespeicherten Daten\n\nGroß: ab 9.900 €\nMit Bezahlung, für mehrere Geräte oder mit Anbindung an andere Dienste. Deinen festen Preis nennen wir dir vor dem Auftrag.\n\nDie Hälfte zahlst du zum Start, den Rest, wenn die App fertig ist. Zwei Änderungsrunden sind enthalten, jeder weitere Wunsch kostet 90 € pro Stunde.",
+ "wartungspreis": "79 € im Monat für Aktualisierungen, Sicherung und kleine Korrekturen. Laufzeit 12 Monate, danach monatlich kündbar.",
  "apps": [
   {
    "id": "klangblick",

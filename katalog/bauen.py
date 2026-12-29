@@ -37,8 +37,17 @@ APPS = {
 }
 
 # Preise auf der Seite „App bestellen“. Hier ändern, Skript starten, apps.json hochladen: gilt sofort in jeder installierten App.
-BESTELLPREIS = '499 € pauschal für die ganze App'
-WARTUNGSPREIS = '19 € im Monat. Laufzeit 12 Monate, danach monatlich kündbar.'
+BESTELLPREIS = """Klein: 1.490 €
+Eine Aufgabe, zum Beispiel ein Rechner oder eine Liste, ohne Anmeldung
+
+Standard: 3.900 €
+Bis zu 5 Funktionen, mit Anmeldung und gespeicherten Daten
+
+Groß: ab 9.900 €
+Mit Bezahlung, für mehrere Geräte oder mit Anbindung an andere Dienste. Deinen festen Preis nennen wir dir vor dem Auftrag.
+
+Die Hälfte zahlst du zum Start, den Rest, wenn die App fertig ist. Zwei Änderungsrunden sind enthalten, jeder weitere Wunsch kostet 90 € pro Stunde."""
+WARTUNGSPREIS = '79 € im Monat für Aktualisierungen, Sicherung und kleine Korrekturen. Laufzeit 12 Monate, danach monatlich kündbar.'
 
 def lies(n): return open(os.path.join(W, 'wordpress', n), encoding='utf-8').read()
 def text(s): return html.unescape(re.sub(r'<[^>]+>', '', re.sub(r'<br\s*/?>', '\n', s))).strip()
