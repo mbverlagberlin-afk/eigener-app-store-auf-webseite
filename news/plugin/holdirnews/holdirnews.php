@@ -2,22 +2,23 @@
 /**
  * Plugin Name: HolDirNews
  * Description: Die Online-Zeitung HolDirNews (/news/): führt Blogbeiträge, OneNews-Meldungen und Magazinseiten auf einer Titelseite mit Rubriken, Tageshoroskop, Suche und Live-Bereich zusammen. Shortcodes: [holdirnews], [holdirnews_kopf], [holdirnews_rubrik], [holdirnews_vorspann], [holdirnews_mehr].
- * Version: 2.0.0
+ * Version: 2.1.0
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDN_VERSION  = '2.0.0';
+const HDN_VERSION  = '2.1.0';
 const HDN_MAGAZIN  = 'testmagazin'; // Seiten darunter sind Magazinbeiträge
 const HDN_JE_SEITE = 20;
 
 require_once __DIR__ . '/horoskop.php';
+require_once __DIR__ . '/leser.php';
 
 /** Rubriken in der Reihenfolge des Menüs. */
 function hdn_rubriken() {
-	return array( 'politik' => 'Politik', 'deutschland' => 'Deutschland', 'welt' => 'Welt', 'berlin' => 'Berlin', 'blaulicht' => 'Blaulicht', 'wirtschaft' => 'Wirtschaft',
+	return array( 'leser' => 'Leser-Ticker', 'politik' => 'Politik', 'deutschland' => 'Deutschland', 'welt' => 'Welt', 'berlin' => 'Berlin', 'blaulicht' => 'Blaulicht', 'wirtschaft' => 'Wirtschaft',
 		'verbraucher' => 'Verbraucher', 'sport' => 'Sport', 'leute' => 'Leute', 'kultur' => 'Kultur', 'panorama' => 'Panorama', 'auto' => 'Auto & Verkehr', 'gesundheit' => 'Gesundheit',
 		'reise' => 'Reise', 'wissen' => 'Wissen', 'technik' => 'Technik', 'horoskop' => 'Horoskop', 'ratgeber' => 'Ratgeber', 'oneberlin' => 'In eigener Sache' );
 }
@@ -225,14 +226,14 @@ function hdn_titelseite() {
 	// Jede Rubrik zeigt ihre neuesten Meldungen der letzten vier Tage.
 	$grenze = wp_date( 'Y-m-d 00:00:00', time() - 4 * DAY_IN_SECONDS );
 	foreach ( array_keys( hdn_rubriken() ) as $k ) {
-		if ( 'horoskop' === $k || 'ratgeber' === $k ) { continue; }
+		if ( 'horoskop' === $k || 'ratgeber' === $k || 'leser' === $k ) { continue; }
 		$teil = array();
 		foreach ( hdn_artikel() as $p ) {
 			if ( count( $teil ) < 3 && ! isset( $gezeigt[ $p->ID ] ) && $p->post_date >= $grenze && hdn_rubrik( $p ) === $k ) { $gezeigt[ $p->ID ] = 1; $teil[] = $p; }
 		}
 		if ( $teil ) { $html .= hdn_ueberschrift( $k ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $teil ) ) . '</div>'; }
 	}
-	$html .= hdn_horoskop_vorschau() . '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside>';
+	$html .= hdn_leser_kasten() . hdn_horoskop_vorschau() . '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside>';
 	$ratgeber = $nimm( 3, function ( $p ) { return 'ratgeber' === hdn_rubrik( $p ); } );
 	if ( $ratgeber ) { $html .= hdn_ueberschrift( 'ratgeber' ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $ratgeber ) ) . '</div>'; }
 	return $html . '</div>' . hdn_app() . '</div>';
@@ -246,6 +247,7 @@ add_shortcode( 'holdirnews', function () {
 	$thema = hdn_thema();
 	if ( '' === $suche && 'nachrichten' !== $thema && ! isset( hdn_rubriken()[ $thema ] ) ) { return hdn_titelseite(); }
 	if ( '' === $suche && 'horoskop' === $thema ) { return hdn_horoskop_seite(); }
+	if ( '' === $suche && 'leser' === $thema ) { return hdn_leser_seite(); }
 	$treffer = array_values( array_filter( hdn_artikel(), function ( $p ) use ( $suche, $thema ) {
 		if ( '' !== $suche ) { return false !== mb_stripos( $p->post_title . ' ' . $p->post_excerpt . ' ' . wp_strip_all_tags( preg_replace( '#<(style|script)\b.*?</\1>#is', '', $p->post_content ) ), $suche ); }
 		return 'nachrichten' === $thema ? 'ratgeber' !== hdn_rubrik( $p ) : hdn_rubrik( $p ) === $thema;
@@ -281,7 +283,7 @@ add_shortcode( 'holdirnews_vorspann', function () {
 		. ( hdn_ki( $p ) ? '<p class="hdn-kihinweis">Bild: Symbolbild, mit KI erzeugt.</p>' : '' )
 		. ( $name ? '<p class="hdn-angabe">Von ' . esc_html( $name ) . '</p>' : '' );
 } );
-add_shortcode( 'holdirnews_mehr', 'hdn_mehr' );
+add_shortcode( 'holdirnews_mehr', function () { return hdn_mitreden( get_queried_object() ) . hdn_mehr(); } );
 /** Weitere Artikel unter einem Beitrag: zuerst aus derselben Rubrik. */
 function hdn_mehr() {
 	$p = get_queried_object();

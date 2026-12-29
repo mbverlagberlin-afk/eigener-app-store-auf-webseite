@@ -76,3 +76,21 @@ header.wp-block-template-part,.ogs-header{margin-bottom:0!important}
 /* Viele Rubriken: am Rechner umbrechen, am Handy wischen */
 @media(min-width:901px){.hdn-kopf nav .hdn-w{flex-wrap:wrap;justify-content:center;overflow:visible}.hdn-kopf nav a:first-child,.hdn-kopf nav a:last-child{margin:0}.hdn .hdn-kopf nav a,.hdn-kopf nav a{font-size:14px;padding:11px 11px}}
 .hdn-live time,.hdn-artikel .wp-block-post-date{display:none!important}
+
+/* Leserbeteiligung */
+.hdn-mitreden section,.hdn-leserseite{max-width:760px}
+.hdn-leserkasten{grid-column:1/-1}
+.hdn-reaktionen{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.hdn-reaktionen button{border:2px solid #111;background:#fff;color:#111;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}
+.hdn-reaktionen button.schon{opacity:.5}
+.hdn-form{display:flex;flex-direction:column;gap:10px;background:#f4f4f4;border-top:4px solid #d0021b;padding:14px;margin:12px 0}
+.hdn-form input:not([type=checkbox]),.hdn-form textarea{width:100%;box-sizing:border-box;border:1px solid #bbb;padding:10px;font:inherit;font-size:16px;background:#fff;color:#111}
+.hdn-form .hdn-regeln{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.hdn-form .hdn-foto-wahl{font-size:14px;font-weight:700}
+.hdn-form .hdn-falle{position:absolute;left:-9999px;width:1px!important}
+.hdn-form button{align-self:flex-start;cursor:pointer;border:0}
+.hdn-stimmen{list-style:none;margin:0;padding:0}
+.hdn-stimmen li{border-left:4px solid #d0021b;padding:4px 0 4px 12px;margin:14px 0}
+.hdn-stimmen li p{margin:4px 0;white-space:pre-line;overflow-wrap:anywhere}
+.hdn-stimmen img{display:block;max-width:100%;height:auto;margin:6px 0}
+.hdn-stimmen .hdn-melden{background:none;border:0;padding:0;color:#777;font-size:12px;text-decoration:underline;cursor:pointer}
