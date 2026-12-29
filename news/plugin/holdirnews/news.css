@@ -100,3 +100,4 @@ header.wp-block-template-part,.ogs-header{margin-bottom:0!important}
 .hdn-bz button,.hdn .hdn-bz button{display:flex;align-items:center;gap:7px;background:none;border:0;border-radius:0;padding:4px;margin:0;color:#555;font:18px/1 system-ui,sans-serif;cursor:pointer}
 .hdn-bz button b{font-weight:400}
 .hdn-bz button.meins,.hdn .hdn-bz button.meins{color:#d3091c}
+.hdn .hdn-einreichen{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:10px 0}

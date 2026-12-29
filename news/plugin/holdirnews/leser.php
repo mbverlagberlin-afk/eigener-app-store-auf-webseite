@@ -216,7 +216,7 @@ function hdn_mitreden( $p ) {
 }
 /** Kasten auf der Titelseite. */
 function hdn_leser_kasten() {
-	return '<section class="hdn-leserkasten" data-ticker="4"><div class="hdn-h"><h2>Leser-Ticker</h2><a href="' . hdn_adresse( array( 'thema' => 'leser' ) ) . '">Selbst posten</a></div><ul class="hdn-stimmen" data-art="beitrag" data-leer="Hier erscheint, was Leser posten. Mach den Anfang."></ul></section>';
+	return '<section class="hdn-leserkasten" data-ticker="4"><div class="hdn-h"><h2>Leser-Ticker</h2></div><p class="hdn-einreichen"><a class="hdn-btn" href="' . hdn_adresse( array( 'thema' => 'leser' ) ) . '">Etwas einreichen</a> <span>Text oder Foto schicken</span></p><ul class="hdn-stimmen" data-art="beitrag" data-leer="Hier erscheint, was Leser posten. Mach den Anfang."></ul></section>';
 }
 function hdn_leser_seite() {
 	return hdn_kopf( 'leser' ) . '<div class="hdn"><div class="hdn-w"><section class="hdn-leserseite" data-ticker="50"><h1 class="hdn-gross">Leser-Ticker</h1><p>Du hast etwas gesehen? Schreib es hier, gern mit Foto. Dein Beitrag erscheint sofort. Im Notfall immer zuerst 110 oder 112 anrufen.</p>'
@@ -241,7 +241,6 @@ var l=s.querySelector('.hdn-stimmen'),art=l.getAttribute('data-art');l.textConte
 if(!(j.eintraege||[]).length)l.appendChild(el('li','leer',l.getAttribute('data-leer')));
 (j.eintraege||[]).forEach(function(x){var li=el('li');li.appendChild(el('strong','',x.name));li.appendChild(el('p','',x.text));
 if(x.bild){var i=el('img');i.src=x.bild;i.alt='Leserfoto';i.loading='lazy';li.appendChild(i)}
-if(x.reaktionen)li.appendChild(leiste(x.id,x.reaktionen));
 var m=el('button','hdn-melden','Melden');m.type='button';m.onclick=function(){var d=new FormData();d.append('id',x.id);d.append('art',art);m.disabled=true;sende('melden',d).then(function(){m.textContent='Gemeldet';setTimeout(function(){lade(s)},800)}).catch(function(){m.disabled=false})};
 li.appendChild(m);l.appendChild(li)});
 }).catch(function(){})}
