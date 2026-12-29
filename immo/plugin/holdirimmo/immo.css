@@ -1,4 +1,4 @@
-/* HolDirImmo: gleiche Gestaltung wie HolDirApps */
+/* Immobilien: gleiche Gestaltung wie HolDirApps */
 .hdi{position:relative;margin-top:0!important;width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);background:#fff;color:#1c1413;font:16px/1.55 Inter,system-ui,sans-serif}
 .hdi *{box-sizing:border-box;min-width:0}.hdi img{max-width:100%;height:auto;display:block}
 .hdi h1,.hdi h2,.hdi h3,.hdi p{margin:0;padding:0;border:0;background:none;color:inherit;font-family:inherit;text-transform:none;text-align:left}.hdi a{color:#b80617}

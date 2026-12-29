@@ -87,7 +87,7 @@ if laeuft_werbung():
         vorn = sh('dumpsys window | grep mCurrentFocus'); print(vorn.strip()); offen = [x['url'] for x in json.load(urllib.request.urlopen('http://localhost:9222/json'))]; print(offen)
         pruefe('Antippen öffnet das Angebot', P not in vorn or any('/zaehlerheld' in u and 'zhk_live' not in u for u in offen))
         sh(f'am force-stop {P}'); start(); warte('Suchen', 60)
-for name, seite in (('Abos', 'HolDirImmo'), ('Warenkorb', 'Warenkorb')):
+for name, seite in (('Abos', 'Immobilien'), ('Warenkorb', 'Warenkorb')):
     tippe(name); pruefe(name, warte(seite)); time.sleep(3); bild(name.lower())
 tippe('Mehr'); pruefe('Mehr', warte('AGB und Widerruf')); bild('mehr')
 
