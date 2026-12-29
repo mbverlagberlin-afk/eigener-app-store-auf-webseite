@@ -138,7 +138,9 @@ function hdn_lesen( WP_REST_Request $r ) {
 	} else {
 		$liste = array();
 		foreach ( get_posts( array( 'post_type' => 'hdn_leserpost', 'post_status' => 'publish', 'numberposts' => min( 50, max( 1, (int) $r->get_param( 'zahl' ) ) ) ) ) as $p ) {
-			$liste[] = array( 'id' => $p->ID, 'name' => html_entity_decode( $p->post_title, ENT_QUOTES, 'UTF-8' ), 'text' => wp_strip_all_tags( $p->post_content ),
+			$zahlen = array();
+			foreach ( HDN_REAKTIONEN as $k => $n ) { $zahlen[ $k ] = (int) get_post_meta( $p->ID, '_hdn_r_' . $k, true ); }
+			$liste[] = array( 'id' => $p->ID, 'reaktionen' => $zahlen, 'name' => html_entity_decode( $p->post_title, ENT_QUOTES, 'UTF-8' ), 'text' => wp_strip_all_tags( $p->post_content ),
 				'bild' => (string) get_the_post_thumbnail_url( $p, 'large' ) );
 		}
 		$antwort = array( 'eintraege' => $liste );
@@ -149,8 +151,10 @@ function hdn_lesen( WP_REST_Request $r ) {
 }
 
 function hdn_reaktion( WP_REST_Request $r ) {
-	$ziel = hdn_ziel( (int) $r->get_param( 'post' ) );
+	$id   = (int) $r->get_param( 'post' );
 	$art  = (string) $r->get_param( 'art' );
+	// Reagieren geht bei Meldungen und bei Beiträgen im Leser-Ticker.
+	$ziel = 'hdn_leserpost' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ? $id : hdn_ziel( $id );
 	if ( ! $ziel || ! isset( HDN_REAKTIONEN[ $art ] ) ) { return hdn_fehler( 'Das geht hier nicht.' ); }
 	if ( ! hdn_bremse( 'r' . $ziel, 1, DAY_IN_SECONDS ) ) { return hdn_fehler( 'Du hast schon abgestimmt.' ); }
 	update_post_meta( $ziel, '_hdn_r_' . $art, 1 + (int) get_post_meta( $ziel, '_hdn_r_' . $art, true ) );
@@ -222,8 +226,10 @@ function hdn_leser_seite() {
 
 add_action( 'wp_footer', function () {
 	if ( ! hdn_ist_zeitung() ) { return; }
+	$emoji = array();
+	foreach ( HDN_REAKTIONEN as $k => $n ) { $teile = explode( ' ', $n, 2 ); $emoji[] = array( $k, $teile[0], $teile[1] ); }
 	?>
-<script>(function(){var api=<?php echo wp_json_encode( esc_url_raw( rest_url( 'holdirnews/v1/' ) ) ); ?>;
+<script>(function(){var api=<?php echo wp_json_encode( esc_url_raw( rest_url( 'holdirnews/v1/' ) ) ); ?>,EMOJI=<?php echo wp_json_encode( $emoji ); ?>;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function url(p,q){return api+p+(api.indexOf('?')>-1?'&':'?')+q}
 function sende(p,d){return fetch(api+p,{method:'POST',body:d,credentials:'omit'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||'Das hat nicht geklappt.');return j})})}
@@ -233,11 +239,12 @@ var l=s.querySelector('.hdn-stimmen'),art=l.getAttribute('data-art');l.textConte
 if(!(j.eintraege||[]).length)l.appendChild(el('li','leer',l.getAttribute('data-leer')));
 (j.eintraege||[]).forEach(function(x){var li=el('li');li.appendChild(el('strong','',x.name));li.appendChild(el('p','',x.text));
 if(x.bild){var i=el('img');i.src=x.bild;i.alt='Leserfoto';i.loading='lazy';li.appendChild(i)}
+if(x.reaktionen){var z=el('div','hdn-reaktionen klein');EMOJI.forEach(function(k){var b=el('button','',k[1]+' '+(x.reaktionen[k[0]]||''));b.type='button';b.setAttribute('aria-label',k[2]);b.onclick=function(){var d=new FormData();d.append('post',x.id);d.append('art',k[0]);b.disabled=true;sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})};z.appendChild(b)});li.appendChild(z)}
 var m=el('button','hdn-melden','Melden');m.type='button';m.onclick=function(){var d=new FormData();d.append('id',x.id);d.append('art',art);m.disabled=true;sende('melden',d).then(function(){m.textContent='Gemeldet';setTimeout(function(){lade(s)},800)}).catch(function(){m.disabled=false})};
 li.appendChild(m);l.appendChild(li)});
-if(j.reaktionen)s.querySelectorAll('.hdn-reaktionen button').forEach(function(b){b.querySelector('b').textContent=j.reaktionen[b.getAttribute('data-art')]||0})}).catch(function(){})}
+if(j.reaktionen)s.querySelectorAll('.hdn-reaktionen:not(.klein) button').forEach(function(b){b.querySelector('b').textContent=j.reaktionen[b.getAttribute('data-art')]||0})}).catch(function(){})}
 document.querySelectorAll('[data-leser],[data-ticker]').forEach(function(s){lade(s);setInterval(function(){if(!document.hidden)lade(s)},60000);
-s.querySelectorAll('.hdn-reaktionen button').forEach(function(b){b.onclick=function(){var d=new FormData();d.append('post',s.getAttribute('data-leser'));d.append('art',b.getAttribute('data-art'));sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})}});
+s.querySelectorAll('.hdn-reaktionen:not(.klein) button').forEach(function(b){b.onclick=function(){var d=new FormData();d.append('post',s.getAttribute('data-leser'));d.append('art',b.getAttribute('data-art'));sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})}});
 var f=s.querySelector('form');if(f)f.querySelectorAll('[data-emoji]').forEach(function(b){b.onclick=function(){f.elements.text.value+=b.getAttribute('data-emoji')}});if(f)f.onsubmit=function(e){e.preventDefault();var d=new FormData(f),k=f.querySelector('[type=submit]'),st=f.querySelector('.hdn-status');
 if(f.getAttribute('data-post')!=='0')d.append('post',f.getAttribute('data-post'));k.disabled=true;st.textContent='Wird gesendet …';
 sende('leser',d).then(function(){f.reset();st.textContent='Danke, dein Beitrag ist online.';lade(s)}).catch(function(x){st.textContent=x.message}).then(function(){k.disabled=false})}})})();</script>
