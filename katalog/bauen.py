@@ -36,6 +36,10 @@ APPS = {
                           json=RAW + 'eigener-app-store-auf-webseite/main/partner/update/version.json'),
 }
 
+# Preise auf der Seite „App bestellen“. Hier ändern, Skript starten, apps.json hochladen: gilt sofort in jeder installierten App.
+BESTELLPREIS = '499 € pauschal für die ganze App'
+WARTUNGSPREIS = '19 € im Monat. Laufzeit 12 Monate, danach monatlich kündbar.'
+
 def lies(n): return open(os.path.join(W, 'wordpress', n), encoding='utf-8').read()
 def text(s): return html.unescape(re.sub(r'<[^>]+>', '', re.sub(r'<br\s*/?>', '\n', s))).strip()
 def bild(u):
@@ -72,5 +76,5 @@ for i, k in kacheln.items():
                      abschnitte=abschnitte,
                      quelle=dict(github=q['repo'], datei=q['datei']) if 'repo' in q else dict(json=q['json'])))
 assert len(apps) == len(APPS), 'Kachel auf der Webseite fehlt'
-json.dump(dict(format=1, apps=apps, partner=partner), open(os.path.join(W, 'katalog', 'apps.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(dict(format=1, bestellpreis=BESTELLPREIS, wartungspreis=WARTUNGSPREIS, apps=apps, partner=partner), open(os.path.join(W, 'katalog', 'apps.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(len(apps), 'Apps,', len(partner), 'Partner')

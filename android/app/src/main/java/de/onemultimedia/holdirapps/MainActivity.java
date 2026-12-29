@@ -663,6 +663,8 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         s.addView(ui.text("Auf Wunsch kümmern wir uns auch danach um deine App und halten sie aktuell.", 16, 400, R.color.text), ui.voll(8));
         s.addView(ui.text(Laden.wartungspreis, 15, 700, R.color.text), ui.voll(8));
 
+        s.addView(ui.text("Alle Preise sind Endpreise.", 14, 400, R.color.leise), ui.voll(8));
+
         s.addView(ui.titel("Deine Idee"), ui.voll(28));
         EditText name = eingabe("Name der App, falls du schon einen hast", 80, false), idee = eingabe("Was soll die App können?", 3000, true);
         name.setText(entwurf[0]);

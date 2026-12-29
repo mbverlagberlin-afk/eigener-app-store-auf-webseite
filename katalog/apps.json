@@ -1,5 +1,7 @@
 {
  "format": 1,
+ "bestellpreis": "499 € pauschal für die ganze App",
+ "wartungspreis": "19 € im Monat. Laufzeit 12 Monate, danach monatlich kündbar.",
  "apps": [
   {
    "id": "klangblick",
