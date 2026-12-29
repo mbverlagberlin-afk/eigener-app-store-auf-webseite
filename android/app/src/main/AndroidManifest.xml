@@ -25,7 +25,8 @@
         android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Thema">
+        android:theme="@style/Thema"
+        android:usesCleartextTraffic="${klartext}">
 
         <activity
             android:name=".MainActivity"

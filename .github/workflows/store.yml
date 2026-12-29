@@ -1,0 +1,49 @@
+name: OneBerlinApps
+on:
+  push:
+    paths: ['android/**', 'store-test/**', '.github/workflows/store.yml']
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  testen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { api: [29, 34, 36] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14' }
+      - name: Zwei Testversionen bauen
+        working-directory: android
+        run: |
+          mkdir -p ../store-test/apk
+          for n in 1 2; do
+            gradle -q assembleDebug -Pbasis=http://10.0.2.2:8000/ -Pnummer=$n -Pfassung=1.0.$n
+            cp app/build/outputs/apk/debug/app-debug.apk ../store-test/apk/$n.apk
+          done
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 store-test/test.py ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'bilder-${{ matrix.api }}', path: store-test/bilder }
+      - name: Bilder zum Ansehen ablegen
+        if: always()
+        run: |
+          ls store-test/bilder/* >/dev/null 2>&1 || exit 0  # ohne Bilder nichts hochladen, sonst träfe es main
+          mkdir /tmp/b
+          cp store-test/bilder/* /tmp/b/
+          cd /tmp/b
+          git init -q -b "storebilder-${{ matrix.api }}"
+          git add . && git -c user.name=test -c user.email=test@example.invalid commit -qm "Testbilder"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

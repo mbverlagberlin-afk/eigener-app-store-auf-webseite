@@ -31,8 +31,9 @@ import java.util.concurrent.Executors;
 final class Laden {
     static final String SEITE = "https://oneberlinmedia.de";
     static final String BEWERTUNG = SEITE + "/wp-json/oneberlin-apps/v1/", ZAHLEN = SEITE + "/wp-json/holdirapps/v1/";
-    static final String REPO = "eigener-app-store-auf-webseite";
-    static final String BASIS = "https://raw.githubusercontent.com/mbverlagberlin-afk/" + REPO + "/main/";
+    static final String BASIS = BuildConfig.BASIS;
+    /** Der frühere Store. Ist er noch da, bietet die Startseite an, ihn zu entfernen. */
+    static final String ALTER_STORE = "de.onemultimedia.holdirapps";
     private static final String KATALOG = "katalog/apps.json";
 
     static final class Partner { String id, name, von, symbol, url; }
@@ -47,6 +48,8 @@ final class Laden {
 
     static volatile List<App> apps = new ArrayList<>();
     static volatile List<Partner> partner = new ArrayList<>();
+    /** Preiszeile für Apps auf Bestellung, änderbar im Katalog ohne neue App-Version. */
+    static volatile String bestellpreis = "Bezahlter Service zum festen Preis";
     /** Der Store selbst, damit er sich genauso aktualisiert wie alle anderen Apps. */
     static App selbst;
     static volatile boolean prueft, offline;
@@ -59,8 +62,8 @@ final class Laden {
     static void start(Context c) {
         ctx = c.getApplicationContext();
         selbst = new App();
-        selbst.id = "holdirapps";
-        selbst.name = "HolDirApps";
+        selbst.id = "oneberlinapps";
+        selbst.name = "OneBerlinApps";
         selbst.kurz = "Dieser App Store";
         selbst.kategorie = "";
         selbst.suche = "";
@@ -68,7 +71,7 @@ final class Laden {
         selbst.paket = ctx.getPackageName();
         selbst.version = BuildConfig.VERSION_NAME;
         selbst.minSdk = 26;
-        selbst.json = BASIS + "update/version.json";
+        selbst.json = BASIS + "oneberlinapps/version.json";
         selbst.signatur.addAll(Pruefer.eigene(ctx));
         String s = null;
         try (InputStream in = new FileInputStream(merker())) { s = liesAlles(in); setze(s); }
@@ -121,6 +124,7 @@ final class Laden {
         JSONArray l = o.getJSONArray("apps");
         for (int i = 0; i < l.length(); i++) {
             App a = App.lies(l.getJSONObject(i));
+            if (a.paket.equals(ctx.getPackageName())) continue; // der Katalog bietet diesen Store im früheren Store an
             App alt = finde(a.id);
             if (alt != null) {
                 if (alt.laeuft()) a = alt; // laufende Downloads nicht unterbrechen
@@ -143,6 +147,7 @@ final class Laden {
         }
         apps = neu;
         partner = pl;
+        if (!o.optString("bestellpreis").isEmpty()) bestellpreis = o.optString("bestellpreis");
         gesetzt = s;
         fassung++;
     }
@@ -166,6 +171,10 @@ final class Laden {
         List<App> l = new ArrayList<>(apps);
         l.add(selbst);
         return l;
+    }
+
+    static boolean alterStoreDa() {
+        try { ctx.getPackageManager().getPackageInfo(ALTER_STORE, 0); return true; } catch (PackageManager.NameNotFoundException e) { return false; }
     }
 
     static List<App> updates() {

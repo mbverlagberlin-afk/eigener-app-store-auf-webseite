@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="rot_text">#FF8A8F</color>
-    <color name="grund">#171110</color>
-    <color name="flaeche">#261D1C</color>
-    <color name="text">#F7F0EF</color>
-    <color name="leise">#B9ABA8</color>
-    <color name="linie">#3B2F2D</color>
+    <color name="grund">#121212</color>
+    <color name="flaeche">#242424</color>
+    <color name="text">#F2F2F2</color>
+    <color name="leise">#B0B0B0</color>
+    <color name="linie">#383838</color>
     <bool name="hell">false</bool>
     <style name="Thema" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/grund</item>

@@ -29,6 +29,7 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,15 +37,18 @@ import java.util.Set;
 
 public final class MainActivity extends Activity implements Laden.Horcher {
     private static MainActivity sichtbar;
-    private static final int APPS = 0, UPDATES = 1, INFO = 2;
+    private static final int APPS = 0, MEINE = 1, UPDATES = 2, INFO = 3;
     private static final int BREIT = ViewGroup.LayoutParams.MATCH_PARENT, HOCH = ViewGroup.LayoutParams.WRAP_CONTENT;
 
     private Ui ui;
     private FrameLayout inhalt;
-    private LinearLayout leiste, liste;
+    private LinearLayout leiste, liste, reiterzeile;
     private TextView zaehler;
     private int seite = APPS;
+    /** Steht statt einer App in detail: die Seite „App bestellen“. */
+    private static final String BESTELLEN = "bestellen";
     private String detail, kategorie, wort = "";
+    private int reiter;
     private int listeBei;
     private App nachErlaubnis;
     private List<App> alleNachErlaubnis;
@@ -54,16 +58,19 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         super.onCreate(b);
         ui = new Ui(this);
         LinearLayout wurzel = ui.spalte();
+        wurzel.setBackgroundColor(ui.farbe(R.color.schwarz));
         inhalt = new FrameLayout(this);
+        inhalt.setBackgroundColor(ui.farbe(R.color.grund));
         wurzel.addView(inhalt, new LinearLayout.LayoutParams(BREIT, 0, 1));
         View strich = new View(this);
         strich.setBackgroundColor(ui.farbe(R.color.linie));
         wurzel.addView(strich, ui.lp(BREIT, 1));
         leiste = ui.zeile();
+        leiste.setBackgroundColor(ui.farbe(R.color.grund));
         wurzel.addView(leiste, ui.lp(BREIT, HOCH));
         randlos(wurzel);
         setContentView(wurzel);
-        if (b != null) { seite = b.getInt("seite"); detail = b.getString("detail"); kategorie = b.getString("kategorie"); wort = b.getString("wort", ""); }
+        if (b != null) { seite = b.getInt("seite"); detail = b.getString("detail"); kategorie = b.getString("kategorie"); reiter = b.getInt("reiter"); if (b.getStringArray("entwurf") != null) entwurf = b.getStringArray("entwurf"); wort = b.getString("wort", ""); }
         else ziel(getIntent());
         baueLeiste();
         zeige();
@@ -78,13 +85,24 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     @SuppressWarnings("deprecation")
     private void randlos(View wurzel) {
         int s = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-        if (getResources().getBoolean(R.bool.hell)) s |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if (getResources().getBoolean(R.bool.hell)) s |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; // oben weiße Zeichen auf dem schwarzen Kopf
         wurzel.setSystemUiVisibility(s);
         wurzel.setOnApplyWindowInsetsListener((v, i) -> {
+            int unten, tastatur = 0;
             if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets x = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(x.left, x.top, x.right, x.bottom);
-            } else v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(), i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom());
+                android.graphics.Insets x = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                unten = x.bottom;
+                tastatur = i.getInsets(WindowInsets.Type.ime()).bottom;
+                v.setPadding(x.left, x.top, x.right, 0);
+            } else {
+                unten = i.getSystemWindowInsetBottom();
+                if (unten > ui.dp(120)) { tastatur = unten; unten = 0; } // so hoch ist nur die Tastatur
+                v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(), i.getSystemWindowInsetRight(), 0);
+            }
+            boolean tippt = tastatur > unten;
+            leiste.setVisibility(tippt ? View.GONE : View.VISIBLE);
+            leiste.setPadding(0, 0, 0, unten);
+            if (tippt) v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), tastatur);
             return i;
         });
     }
@@ -95,6 +113,8 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         b.putString("detail", detail);
         b.putString("kategorie", kategorie);
         b.putString("wort", wort);
+        b.putInt("reiter", reiter);
+        b.putStringArray("entwurf", entwurf);
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (ziel(i)) { baueLeiste(); zeige(); } }
@@ -161,6 +181,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     private void aktualisiere() {
         if (detail == null && seite == APPS) { fuelleListe(); return; }
+        if (BESTELLEN.equals(detail)) return; // nicht beim Tippen neu aufbauen
         int y = rolle != null ? rolle.getScrollY() : 0;
         zeige();
         if (rolle != null) { ScrollView r = rolle; r.post(() -> r.scrollTo(0, y)); }
@@ -170,9 +191,9 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     private void baueLeiste() {
         leiste.removeAllViews();
-        String[] namen = {"Apps", "Updates", "Info"};
-        int[] bilder = {R.drawable.i_apps, R.drawable.i_updates, R.drawable.i_info};
-        for (int i = 0; i < 3; i++) {
+        String[] namen = {"Apps", "Meine Apps", "Updates", "Info"};
+        int[] bilder = {R.drawable.i_apps, R.drawable.i_meine, R.drawable.i_updates, R.drawable.i_info};
+        for (int i = 0; i < 4; i++) {
             int nr = i, farbe = i == seite ? R.color.rot_text : R.color.leise;
             LinearLayout z = ui.spalte();
             z.setGravity(Gravity.CENTER);
@@ -187,12 +208,13 @@ public final class MainActivity extends Activity implements Laden.Horcher {
                 zaehler.setBackground(ui.flaeche(ui.farbe(R.color.rot), 9));
                 f.addView(zaehler, new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18), Gravity.END | Gravity.TOP));
             }
-            z.addView(f, ui.lp(ui.dp(52), ui.dp(30)));
+            if (i == seite) f.setBackground(ui.flaeche(0x22CC0204, 16));
+            z.addView(f, ui.lp(ui.dp(56), ui.dp(30)));
             z.addView(ui.text(namen[i], 12, i == seite ? 700 : 500, farbe), ui.eng());
             z.setBackground(ui.tippbar(null, 16));
             z.setSelected(i == seite);
             z.setContentDescription(namen[i]);
-            z.setOnClickListener(v -> { if (seite == nr && detail == null) { if (rolle != null) rolle.smoothScrollTo(0, 0); return; } seite = nr; detail = null; listeBei = 0; baueLeiste(); zeige(); });
+            z.setOnClickListener(v -> { if (seite == nr && detail == null) { if (rolle != null) rolle.smoothScrollTo(0, 0); return; } seite = nr; detail = null; listeBei = 0; if (nr == APPS) { reiter = 0; kategorie = null; wort = ""; } baueLeiste(); zeige(); });
             leiste.addView(z, new LinearLayout.LayoutParams(0, HOCH, 1));
         }
         zaehle();
@@ -206,33 +228,62 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     }
 
     private ScrollView rolle;
+    private LinearLayout kopf;
 
     private LinearLayout neueSeite() {
         inhalt.removeAllViews();
         liste = null;
+        reiterzeile = null;
+        LinearLayout ganz = ui.spalte();
+        kopf = ui.zeile();
+        kopf.setBackgroundColor(ui.farbe(R.color.schwarz));
+        kopf.setPadding(seitenrand(), ui.dp(8), seitenrand(), ui.dp(10));
+        kopf.setMinimumHeight(ui.dp(66));
+        ganz.addView(kopf, ui.lp(BREIT, HOCH));
         rolle = new ScrollView(this);
         rolle.setClipToPadding(false);
         LinearLayout s = ui.spalte();
         // Auf Tablets bleibt der Inhalt in einer lesbaren Breite
-        int rand = Math.max(ui.dp(20), (getResources().getDisplayMetrics().widthPixels - ui.dp(680)) / 2);
+        int rand = seitenrand();
         s.setPadding(rand, ui.dp(16), rand, ui.dp(32));
         rolle.addView(s, new FrameLayout.LayoutParams(BREIT, HOCH));
-        inhalt.addView(rolle, new FrameLayout.LayoutParams(BREIT, BREIT));
+        ganz.addView(rolle, new LinearLayout.LayoutParams(BREIT, 0, 1));
+        inhalt.addView(ganz, new FrameLayout.LayoutParams(BREIT, BREIT));
         return s;
+    }
+
+    private int seitenrand() { return Math.max(ui.dp(16), (getResources().getDisplayMetrics().widthPixels - ui.dp(680)) / 2); }
+
+    private ImageView symbol(int dp) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(R.drawable.symbol);
+        return v;
+    }
+
+    /** Logo und Name im schwarzen Kopf. */
+    private void markenkopf() {
+        kopf.addView(symbol(44), ui.lp(ui.dp(44), ui.dp(44)));
+        TextView n = ui.text("OneBerlinApps", 21, 800, R.color.grund);
+        n.setTextColor(0xFFFFFFFF);
+        n.setLetterSpacing(-.02f);
+        LinearLayout.LayoutParams p = ui.eng();
+        p.leftMargin = ui.dp(12);
+        kopf.addView(n, p);
     }
 
     private void zeige() {
         stand = zustand();
         App a = detail != null ? Laden.finde(detail) : null;
         if (a != null) zeigeApp(a);
+        else if (BESTELLEN.equals(detail)) zeigeBestellen();
         else if (seite == UPDATES) zeigeUpdates();
+        else if (seite == MEINE) zeigeMeine();
         else if (seite == INFO) zeigeInfo();
         else zeigeApps();
     }
 
     private void oeffne(App a) {
-        InputMethodManager t = getSystemService(InputMethodManager.class);
-        t.hideSoftInputFromWindow(inhalt.getWindowToken(), 0);
+        tastaturZu();
         if (detail == null && rolle != null) listeBei = rolle.getScrollY();
         detail = a.id;
         zeige();
@@ -246,100 +297,173 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             int y = listeBei;
             r.post(() -> r.scrollTo(0, y));
         } else if (seite != APPS) { seite = APPS; baueLeiste(); zeige(); }
-        else if (!wort.isEmpty() || kategorie != null) { wort = ""; kategorie = null; zeige(); }
+        else if (!wort.isEmpty() || kategorie != null || reiter != 0) { if (wort.isEmpty() && kategorie == null) reiter = 0; wort = ""; kategorie = null; zeige(); }
         else super.onBackPressed();
     }
 
     // ---------- Seite Apps ----------
 
+    private static final String[] REITER = {"Für dich", "Bestenliste", "Kategorien", "Neu"};
+    /** Reihen der Startseite: Titel und die Kategorien aus dem Katalog. Neue Kategorien landen unter „Noch mehr Apps“. */
+    private static final String[][] REIHEN = {{"Geld und Haushalt", "Finanzen", "Werkzeuge"}, {"Hören, lesen, schauen", "Musik & Audio", "Nachrichten", "Bücher & Medien"}, {"Einkaufen und sparen", "Einkaufen"}};
+    private static final String REST = "Noch mehr Apps";
+
+    /** kat ist eine Kategorie aus dem Katalog oder der Titel einer Reihe. */
+    private static List<App> aus(String kat) {
+        List<App> l = new ArrayList<>();
+        for (App a : Laden.apps) {
+            String reihe = REST;
+            for (String[] r : REIHEN) for (int i = 1; i < r.length; i++) if (r[i].equals(a.kategorie)) reihe = r[0];
+            if (kat.equals(a.kategorie) || kat.equals(reihe)) l.add(a);
+        }
+        return l;
+    }
+
+    private static List<App> bestenliste() {
+        List<App> l = new ArrayList<>(Laden.apps);
+        l.sort((a, b) -> b.downloads - a.downloads); // bei gleicher Zahl bleibt die Reihenfolge des Katalogs
+        return l;
+    }
+
+    private static String klein(App a) {
+        String s = a.downloads > 0 ? String.format(java.util.Locale.GERMAN, "%,d", a.downloads) + (a.downloads == 1 ? " Download" : " Downloads") : "Neu";
+        if (a.bewertungen > 0) s = a.sterneText() + " ★ · " + s;
+        return a.groesse.isEmpty() ? s : s + " · " + a.groesse;
+    }
+
     private void zeigeApps() {
         LinearLayout s = neueSeite();
-        LinearLayout kopf = ui.zeile();
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.symbol);
-        kopf.addView(logo, ui.lp(ui.dp(36), ui.dp(36)));
-        TextView n = ui.text("HolDirApps", 24, 800, R.color.text);
-        n.setLetterSpacing(-.03f);
-        LinearLayout.LayoutParams p = ui.eng();
-        p.leftMargin = ui.dp(10);
-        kopf.addView(n, p);
-        s.addView(kopf, ui.voll(0));
-
+        kopf.addView(symbol(44), ui.lp(ui.dp(44), ui.dp(44)));
         LinearLayout feld = ui.zeile();
-        feld.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 26));
-        feld.setPadding(ui.dp(16), 0, ui.dp(8), 0);
-        feld.addView(ui.symbol(R.drawable.i_suche, R.color.leise), ui.lp(ui.dp(22), ui.dp(22)));
+        feld.setBackground(ui.flaeche(0xFFFFFFFF, 24));
+        feld.setPadding(ui.dp(14), 0, ui.dp(8), 0);
+        ImageView lupe = ui.symbol(R.drawable.i_suche, R.color.rot);
+        feld.addView(lupe, ui.lp(ui.dp(22), ui.dp(22)));
         EditText e = new EditText(this);
         e.setBackground(null);
-        e.setHint("App suchen, z. B. Radio");
-        e.setHintTextColor(ui.farbe(R.color.leise));
-        e.setTextColor(ui.farbe(R.color.text));
+        e.setHint("Apps suchen");
+        e.setHintTextColor(0xFF5A5A5A);
+        e.setTextColor(0xFF1A1A1A);
         e.setTextSize(16);
         e.setTypeface(Ui.schrift(this, 400));
         e.setSingleLine(true);
         e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-        e.setMinHeight(ui.dp(52));
+        e.setMinHeight(ui.dp(48));
         e.setText(wort);
         e.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
             @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
-            @Override public void afterTextChanged(Editable t) { if (!wort.contentEquals(t)) { wort = t.toString(); fuelleListe(); } }
+            @Override public void afterTextChanged(Editable t) { if (!wort.contentEquals(t)) { wort = t.toString(); fuelleListe(); rolle.scrollTo(0, 0); } }
         });
         feld.addView(e, ui.rest());
-        s.addView(feld, ui.voll(16));
+        LinearLayout.LayoutParams p = ui.rest();
+        p.leftMargin = ui.dp(12);
+        kopf.addView(feld, p);
         // Fokus nicht sofort ins Suchfeld, sonst springt die Tastatur auf
-        s.setFocusableInTouchMode(true);
+        kopf.setFocusableInTouchMode(true);
 
+        HorizontalScrollView h = new HorizontalScrollView(this);
+        h.setHorizontalScrollBarEnabled(false);
+        h.setFillViewport(true);
+        h.setBackgroundColor(ui.farbe(R.color.rot));
+        reiterzeile = ui.zeile();
+        h.addView(reiterzeile);
+        ((LinearLayout) kopf.getParent()).addView(h, 1, ui.lp(BREIT, HOCH));
+
+        s.setPadding(s.getPaddingLeft(), 0, s.getPaddingRight(), s.getPaddingBottom());
+        s.setClipToPadding(false);
+        s.setClipChildren(false);
         liste = ui.spalte();
+        liste.setClipChildren(false);
         s.addView(liste, ui.voll(0));
         fuelleListe();
     }
 
+    private void baueReiter() {
+        reiterzeile.removeAllViews();
+        for (int i = 0; i < REITER.length; i++) {
+            int nr = i;
+            boolean an = i == reiter && wort.trim().isEmpty();
+            TextView t = ui.text(REITER[i], 15, 700, R.color.grund);
+            t.setTextColor(an ? 0xFFCC0204 : 0xFFFFFFFF);
+            t.setBackground(an ? ui.flaeche(0xFFFFFFFF, 0) : ui.tippbar(null, 0));
+            t.setGravity(Gravity.CENTER);
+            t.setMinHeight(ui.dp(48));
+            t.setPadding(ui.dp(15), 0, ui.dp(15), 0);
+            t.setSelected(an);
+            t.setOnClickListener(v -> { reiter = nr; kategorie = null; wort = ""; tastaturZu(); zeige(); });
+            reiterzeile.addView(t, new LinearLayout.LayoutParams(HOCH, HOCH, 1));
+        }
+    }
+
+    private void tastaturZu() { getSystemService(InputMethodManager.class).hideSoftInputFromWindow(inhalt.getWindowToken(), 0); }
+
     private void fuelleListe() {
         if (liste == null) return;
+        // Beim Auffrischen bleiben die seitlich gewischten Reihen, wo sie sind
+        java.util.Map<Object, Integer> stellen = new java.util.HashMap<>();
+        for (int i = 0; i < liste.getChildCount(); i++) { View v = liste.getChildAt(i); if (v instanceof HorizontalScrollView) stellen.put(v.getTag(), v.getScrollX()); }
         liste.removeAllViews();
-        boolean sucht = !wort.trim().isEmpty();
-        List<App> apps = Laden.apps;
+        baueReiter();
         if (Laden.selbst.hatUpdate()) liste.addView(selbstUpdate(), ui.voll(16));
-        if (!sucht && kategorie == null) {
-            liste.addView(buehne(apps.get(apps.size() - 1)), ui.voll(16));
-            LinearLayout platz = ui.spalte();
-            liste.addView(platz, ui.voll(0));
-            Werbung.hole(w -> {
-                if (platz.getParent() == null || isDestroyed()) return;
-                Werbung.fenster(this, this::netz);
-                if (w != null) banner(platz, w);
-            });
-        }
         if (Laden.offline) liste.addView(hinweis("Keine Verbindung. Du siehst den zuletzt geladenen Stand."), ui.voll(16));
+        if (!wort.trim().isEmpty()) {
+            int n = 0;
+            for (App a : Laden.apps) if (a.passt(null, wort)) liste.addView(zeile(a), ui.voll(n++ == 0 ? 10 : 0));
+            if (n == 0) liste.addView(ui.text("Dazu gibt es noch keine App. Versuch es mit einem anderen Wort.", 16, 400, R.color.leise), ui.voll(28));
+        } else if (kategorie != null) {
+            liste.addView(titelzeile(kategorie, null), ui.voll(14));
+            for (App a : aus(kategorie)) liste.addView(zeile(a), ui.voll(0));
+        } else if (reiter == 1) {
+            int nr = 1;
+            for (App a : bestenliste()) liste.addView(mitNummer(zeile(a), nr++), ui.voll(nr == 2 ? 10 : 0));
+        } else if (reiter == 2) kategorien();
+        else if (reiter == 3) {
+            List<App> l = new ArrayList<>(Laden.apps);
+            Collections.reverse(l); // neue Apps stehen im Katalog hinten
+            for (App a : l) liste.addView(zeile(a), ui.voll(a == l.get(0) ? 10 : 0));
+        } else fuerDich();
+        liste.post(() -> {
+            for (int i = 0; liste != null && i < liste.getChildCount(); i++) { View v = liste.getChildAt(i); Integer x = stellen.get(v.getTag()); if (v instanceof HorizontalScrollView && x != null) v.scrollTo(x, 0); }
+        });
+    }
 
-        if (!sucht) {
-            Set<String> kat = new LinkedHashSet<>();
-            for (App a : apps) kat.add(a.kategorie);
-            HorizontalScrollView h = new HorizontalScrollView(this);
-            h.setHorizontalScrollBarEnabled(false);
-            LinearLayout z = ui.zeile();
-            z.addView(marke("Alle", null));
-            for (String k : kat) z.addView(marke(k, k));
-            h.addView(z);
-            LinearLayout.LayoutParams p = ui.voll(20);
-            int rand = ((View) liste.getParent()).getPaddingLeft();
-            p.leftMargin = p.rightMargin = -rand;
-            h.setPadding(rand, 0, rand - ui.dp(8), 0);
-            h.setClipToPadding(false);
-            ((LinearLayout) liste.getParent()).setClipToPadding(false);
-            ((LinearLayout) liste.getParent()).setClipChildren(false);
-            liste.setClipChildren(false);
-            liste.addView(h, p);
+    private void fuerDich() {
+        if (Laden.alterStoreDa()) liste.addView(alterStore(), ui.voll(16));
+        List<View> gross = new ArrayList<>();
+        for (App a : Laden.apps) if (a.bilder.size() > 1 && gross.size() < 6) gross.add(grosseKarte(a));
+        reihe("gross", gross, 16);
+
+        List<App> neu = new ArrayList<>(), rest = new ArrayList<>();
+        for (App a : Laden.apps) (a.installiert == null ? neu : rest).add(a);
+        neu.addAll(rest);
+        liste.addView(titelzeile("Für dich empfohlen", () -> { reiter = 3; }), ui.voll(18));
+        reihe("empfohlen", spalten(neu.subList(0, Math.min(9, neu.size()))), 0);
+
+        LinearLayout platz = ui.spalte();
+        for (int i = 0; i <= REIHEN.length; i++) {
+            String name = i < REIHEN.length ? REIHEN[i][0] : REST;
+            List<App> l = aus(name);
+            if (l.isEmpty()) continue;
+            liste.addView(titelzeile(name, () -> kategorie = name), ui.voll(18));
+            List<View> k = new ArrayList<>();
+            for (App a : l) k.add(i == 1 ? bilderkarte(a) : karte(a));
+            reihe(name, k, 0);
+            if (i == 0) liste.addView(platz, ui.voll(0));
+            if (i == 1) {
+                List<App> b = bestenliste();
+                liste.addView(titelzeile("Bestenliste", () -> reiter = 1), ui.voll(18));
+                reihe("beste", spalten(b.subList(0, Math.min(9, b.size()))), 0);
+                liste.addView(bestellkarte(), ui.voll(24));
+            }
         }
-
-        int n = 0;
-        for (App a : apps) if (a.passt(kategorie, wort)) { liste.addView(zeile(a), ui.voll(n++ == 0 ? 12 : 0)); }
-        if (n == 0) liste.addView(ui.text("Dazu gibt es noch keine App. Versuch es mit einem anderen Wort.", 16, 400, R.color.leise), ui.voll(28));
-
-        if (!sucht && kategorie == null && !Laden.partner.isEmpty()) {
-            TextView t = ui.text("Anzeige", 12, 600, R.color.leise);
-            liste.addView(t, ui.voll(32));
+        Werbung.hole(w -> {
+            if (platz.getParent() == null || isDestroyed()) return;
+            Werbung.fenster(this, this::netz);
+            if (w != null) banner(platz, w);
+        });
+        if (!Laden.partner.isEmpty()) {
+            liste.addView(ui.text("Anzeige", 12, 600, R.color.leise), ui.voll(28));
             liste.addView(ui.titel("Empfohlene Apps von Partnern"), ui.voll(6));
             for (Laden.Partner p : Laden.partner) {
                 LinearLayout z = zeile(p.symbol, p.name, p.von, null);
@@ -349,13 +473,300 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         }
     }
 
+    /** Eine Reihe zum seitlichen Wischen, bis an den Bildschirmrand. */
+    private void reihe(String name, List<View> karten, float oben) { reihe(liste, name, karten, oben); }
+
+    private void reihe(LinearLayout wohin, String name, List<View> karten, float oben) {
+        HorizontalScrollView h = new HorizontalScrollView(this);
+        h.setTag(name);
+        h.setHorizontalScrollBarEnabled(false);
+        LinearLayout z = new LinearLayout(this);
+        for (View v : karten) { ((LinearLayout.LayoutParams) v.getLayoutParams()).rightMargin = ui.dp(14); z.addView(v); }
+        h.addView(z);
+        LinearLayout.LayoutParams p = ui.voll(oben);
+        int rand = seitenrand();
+        p.leftMargin = p.rightMargin = -rand;
+        h.setPadding(rand, 0, rand - ui.dp(14), 0);
+        h.setClipToPadding(false);
+        wohin.addView(h, p);
+    }
+
+    private int breite(float anteil, int hoechstens) { return Math.min(Math.round(getResources().getDisplayMetrics().widthPixels * anteil), ui.dp(hoechstens)); }
+
+    /** Je drei Apps untereinander. */
+    private List<View> spalten(List<App> l) {
+        List<View> r = new ArrayList<>();
+        for (int i = 0; i < l.size(); i += 3) {
+            LinearLayout s = ui.spalte();
+            for (App a : l.subList(i, Math.min(i + 3, l.size()))) s.addView(zeile(a), ui.voll(0));
+            s.setLayoutParams(ui.lp(breite(.87f, 380), HOCH));
+            r.add(s);
+        }
+        return r;
+    }
+
+    private View titelzeile(String s, Runnable ziel) {
+        LinearLayout z = ui.zeile();
+        z.setMinimumHeight(ui.dp(48));
+        z.addView(ui.titel(s), ui.rest());
+        if (ziel != null) {
+            z.addView(ui.symbol(R.drawable.i_weiter, R.color.leise), ui.lp(ui.dp(24), ui.dp(24)));
+            z.setBackground(ui.tippbar(null, 12));
+            z.setOnClickListener(v -> { listeBei = 0; ziel.run(); zeige(); });
+        }
+        return z;
+    }
+
+    private ImageView appbild(App a, int dp, float ecke) {
+        ImageView b = new ImageView(this);
+        ui.runde(b, ecke);
+        Bilder.zeige(b, a.symbol, ui.dp(dp));
+        return b;
+    }
+
+    private View grosseKarte(App a) {
+        int w = breite(.84f, 350);
+        LinearLayout k = ui.spalte();
+        FrameLayout f = new FrameLayout(this);
+        f.setBackgroundColor(ui.farbe(R.color.schwarz));
+        for (int i = 0; i < 2; i++) {
+            int b = Math.round(w * .42f);
+            ImageView v = ui.bild(a.bilder.get(i).datei, 12, b);
+            FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(b, b * 20 / 9, Gravity.TOP | Gravity.START);
+            p.topMargin = ui.dp(i == 0 ? 18 : 44);
+            p.leftMargin = Math.round(w * (i == 0 ? .06f : .52f));
+            p.bottomMargin = -b * 2; // läuft unten aus dem Feld
+            f.addView(v, p);
+        }
+        k.addView(f, ui.lp(w, ui.dp(196)));
+        LinearLayout u = ui.zeile();
+        u.setPadding(ui.dp(14), ui.dp(10), ui.dp(12), ui.dp(10));
+        u.addView(appbild(a, 48, 11), ui.lp(ui.dp(48), ui.dp(48)));
+        LinearLayout t = ui.spalte();
+        t.addView(eine(a.name, 16, 700, R.color.text), ui.voll(0));
+        t.addView(eine(a.kategorie, 13, 400, R.color.leise), ui.voll(3));
+        LinearLayout.LayoutParams p = ui.rest();
+        p.leftMargin = ui.dp(12);
+        p.rightMargin = ui.dp(8);
+        u.addView(t, p);
+        u.addView(new AppKnopf(this, a, false, this::tippe), ui.eng());
+        k.addView(u, ui.voll(0));
+        k.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 18));
+        ui.runde(k, 18);
+        k.setLayoutParams(ui.lp(w, HOCH));
+        k.setContentDescription(a.name + ". " + a.kurz);
+        k.setOnClickListener(v -> oeffne(a));
+        return k;
+    }
+
+    private TextView eine(String s, float sp, int staerke, int farbe) {
+        TextView t = ui.text(s, sp, staerke, farbe);
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    private View karte(App a) {
+        LinearLayout k = ui.spalte();
+        k.addView(appbild(a, 112, 25), ui.lp(ui.dp(112), ui.dp(112)));
+        k.addView(eine(a.name, 14, 600, R.color.text), ui.voll(9));
+        k.addView(eine(a.downloads > 0 ? klein(a) : a.kategorie, 13, 400, R.color.leise), ui.voll(3));
+        k.setLayoutParams(ui.lp(ui.dp(112), HOCH));
+        k.setOnClickListener(v -> oeffne(a));
+        return k;
+    }
+
+    private View bilderkarte(App a) {
+        LinearLayout k = ui.spalte(), z = ui.zeile();
+        int b = ui.dp(80);
+        for (int i = 0; i < Math.min(3, a.bilder.size()); i++) {
+            LinearLayout.LayoutParams p = ui.lp(b, ui.dp(168));
+            p.rightMargin = ui.dp(6);
+            z.addView(ui.bild(a.bilder.get(i).datei, 10, b), p);
+        }
+        k.addView(z, ui.eng());
+        LinearLayout u = ui.zeile();
+        u.addView(appbild(a, 46, 10), ui.lp(ui.dp(46), ui.dp(46)));
+        LinearLayout t = ui.spalte();
+        t.addView(eine(a.name, 15, 600, R.color.text), ui.voll(0));
+        t.addView(eine(a.kategorie, 13, 400, R.color.leise), ui.voll(3));
+        LinearLayout.LayoutParams p = ui.rest();
+        p.leftMargin = ui.dp(10);
+        u.addView(t, p);
+        k.addView(u, ui.voll(10));
+        k.setLayoutParams(ui.lp(ui.dp(252), HOCH));
+        k.setOnClickListener(v -> oeffne(a));
+        return k;
+    }
+
+    // ---------- Apps auf Bestellung ----------
+
+    /** Bezahlter Service, deshalb sichtbar getrennt von den kostenlosen Apps. */
+    private View bestellkarte() {
+        LinearLayout k = ui.spalte();
+        k.setBackground(ui.flaeche(ui.farbe(R.color.schwarz), 18));
+        k.setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(20));
+        ui.runde(k, 18);
+        TextView t = ui.text("Deine eigene App", 24, 800, R.color.grund);
+        t.setTextColor(0xFFFFFFFF);
+        k.addView(t, ui.voll(0));
+        t = ui.text("Du hast die Idee, wir bauen die App und stellen sie online.", 16, 400, R.color.grund);
+        t.setTextColor(0xFFFFFFFF);
+        k.addView(t, ui.voll(6));
+        t = ui.text(Laden.bestellpreis, 14, 600, R.color.grund);
+        t.setTextColor(0xFFD0D0D0);
+        k.addView(t, ui.voll(8));
+        t = knopf("App bestellen");
+        t.setOnClickListener(v -> bestellseite());
+        k.addView(t, ui.voll(16));
+        k.setOnClickListener(v -> bestellseite());
+        return k;
+    }
+
+    private void bestellseite() {
+        if (rolle != null && detail == null) listeBei = rolle.getScrollY();
+        tastaturZu();
+        detail = BESTELLEN;
+        zeige();
+    }
+
+    private void zeigeBestellen() {
+        LinearLayout s = neueSeite();
+        zurueckkopf("App bestellen");
+        TextView t = ui.text("Deine eigene App", 28, 800, R.color.text);
+        t.setLetterSpacing(-.02f);
+        s.addView(t, ui.voll(4));
+        s.addView(ui.text("Du hast eine Idee für eine App? OneBerlinMedia baut sie für dich und stellt sie online.", 16, 400, R.color.text), ui.voll(10));
+        TextView p = ui.text(Laden.bestellpreis, 16, 700, R.color.text);
+        p.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 16));
+        p.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
+        s.addView(p, ui.voll(18));
+
+        s.addView(ui.titel("So läuft es"), ui.voll(28));
+        String[][] schritte = {{"Du schickst deine Idee", "Schreib in deinen Worten, was die App können soll."}, {"Wir bauen die App", "Du bezahlst die Arbeit daran."}, {"Die App geht online", "Wir stellen sie für dich ins Netz."}};
+        for (int i = 0; i < schritte.length; i++) {
+            LinearLayout z = ui.zeile(), x = ui.spalte();
+            TextView n = ui.text(String.valueOf(i + 1), 17, 800, R.color.grund);
+            n.setTextColor(0xFFFFFFFF);
+            n.setGravity(Gravity.CENTER);
+            n.setBackground(ui.flaeche(ui.farbe(R.color.rot), 20));
+            z.addView(n, ui.lp(ui.dp(40), ui.dp(40)));
+            x.addView(ui.text(schritte[i][0], 16, 700, R.color.text), ui.voll(0));
+            x.addView(ui.text(schritte[i][1], 15, 400, R.color.leise), ui.voll(3));
+            LinearLayout.LayoutParams q = ui.rest();
+            q.leftMargin = ui.dp(14);
+            z.addView(x, q);
+            s.addView(z, ui.voll(16));
+        }
+
+        s.addView(ui.titel("Deine Idee"), ui.voll(28));
+        EditText name = eingabe("Name der App, falls du schon einen hast", 80, false), idee = eingabe("Was soll die App können?", 3000, true);
+        name.setText(entwurf[0]);
+        idee.setText(entwurf[1]);
+        merke(name, 0);
+        merke(idee, 1);
+        idee.setMinLines(4);
+        idee.setMaxLines(12);
+        idee.setGravity(Gravity.TOP);
+        s.addView(name, ui.voll(8));
+        s.addView(idee, ui.voll(8));
+        TextView m = ui.text("Es öffnet sich deine E-Mail-App mit dem fertigen Text. Die Anfrage kostet nichts und ist noch keine Bestellung.", 14, 400, R.color.leise);
+        s.addView(m, ui.voll(8));
+        TextView b = knopf("Anfrage senden");
+        b.setOnClickListener(v -> {
+            String text = idee.getText().toString().trim(), n = name.getText().toString().trim();
+            if (text.isEmpty()) { m.setText("Bitte schreib zuerst kurz, was die App können soll."); m.setTextColor(ui.farbe(R.color.rot_text)); idee.requestFocus(); return; }
+            Uri mail = Uri.parse("mailto:kontakt@oneberlinmedia.de?subject=" + Uri.encode("App bestellen" + (n.isEmpty() ? "" : ": " + n)) + "&body=" + Uri.encode("Meine Idee:\n" + text + "\n"));
+            try { startActivity(new Intent(Intent.ACTION_SENDTO, mail)); }
+            catch (ActivityNotFoundException | SecurityException e) {
+                m.setText("Auf diesem Handy ist keine E-Mail-App eingerichtet. Schreib uns an kontakt@oneberlinmedia.de.");
+                m.setTextColor(ui.farbe(R.color.rot_text));
+                m.setTextIsSelectable(true);
+            }
+        });
+        s.addView(b, ui.voll(16));
+    }
+
+    /** Was schon getippt ist, bleibt beim Drehen und Zurückgehen stehen. */
+    private String[] entwurf = {"", ""};
+
+    private void merke(EditText e, int nr) {
+        e.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
+            @Override public void afterTextChanged(Editable t) { entwurf[nr] = t.toString(); }
+        });
+    }
+
+    private void kategorien() {
+        Set<String> kat = new LinkedHashSet<>();
+        for (App a : Laden.apps) kat.add(a.kategorie);
+        LinearLayout paar = null;
+        int i = 0;
+        for (String k : kat) {
+            if (i % 2 == 0) liste.addView(paar = new LinearLayout(this), ui.voll(i == 0 ? 18 : 12));
+            LinearLayout z = ui.zeile();
+            z.setBackground(ui.tippbar(ui.flaeche(ui.farbe(R.color.flaeche), 16), 16));
+            z.setPadding(ui.dp(12), ui.dp(12), ui.dp(10), ui.dp(12));
+            z.addView(appbild(aus(k).get(0), 46, 10), ui.lp(ui.dp(46), ui.dp(46)));
+            LinearLayout.LayoutParams p = ui.rest();
+            p.leftMargin = ui.dp(10);
+            z.addView(ui.text(k, 14, 600, R.color.text), p);
+            z.setMinimumHeight(ui.dp(76));
+            z.setOnClickListener(v -> { kategorie = k; zeige(); });
+            p = new LinearLayout.LayoutParams(0, BREIT, 1);
+            if (i++ % 2 == 1) p.leftMargin = ui.dp(12);
+            paar.addView(z, p);
+        }
+        if (i % 2 == 1) { LinearLayout.LayoutParams p = ui.rest(); p.leftMargin = ui.dp(12); paar.addView(new View(this), p); }
+    }
+
+    private View mitNummer(View zeile, int nr) {
+        LinearLayout z = ui.zeile();
+        TextView t = ui.text(String.valueOf(nr), 16, 700, R.color.text);
+        t.setGravity(Gravity.CENTER);
+        z.addView(t, ui.lp(ui.dp(30), HOCH));
+        z.addView(zeile, ui.rest());
+        return z;
+    }
+
+    /** Der frühere Store HolDirApps kann weg, sobald dieser hier läuft. */
+    private View alterStore() {
+        LinearLayout k = ui.zeile();
+        k.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 16));
+        k.setPadding(ui.dp(16), ui.dp(10), ui.dp(8), ui.dp(10));
+        k.addView(ui.text("Den alten App Store HolDirApps brauchst du nicht mehr. Deine Apps bleiben.", 14, 500, R.color.text), ui.rest());
+        TextView t = ui.text("Entfernen", 15, 700, R.color.rot_text);
+        t.setGravity(Gravity.CENTER);
+        t.setMinHeight(ui.dp(48));
+        t.setPadding(ui.dp(12), 0, ui.dp(8), 0);
+        t.setBackground(ui.tippbar(null, 12));
+        t.setOnClickListener(v -> starte(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + Laden.ALTER_STORE))));
+        k.addView(t, ui.eng());
+        return k;
+    }
+
+    // ---------- Seite Meine Apps ----------
+
+    private void zeigeMeine() {
+        LinearLayout s = neueSeite();
+        markenkopf();
+        TextView t = ui.text("Meine Apps", 28, 800, R.color.text);
+        t.setLetterSpacing(-.02f);
+        s.addView(t, ui.voll(4));
+        int n = 0;
+        for (App a : Laden.apps) if (a.installiert != null) { s.addView(zeile(a), ui.voll(n++ == 0 ? 12 : 0)); }
+        if (n > 0) return;
+        s.addView(hinweis("Du hast noch keine App von uns auf dem Handy."), ui.voll(20));
+    }
+
     /** Auffälliger Hinweis ganz oben, wenn es eine neue Fassung des Stores gibt. */
     private View selbstUpdate() {
         App a = Laden.selbst;
         LinearLayout k = ui.spalte();
         k.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 20));
         k.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
-        k.addView(ui.text("Neue Version von HolDirApps", 18, 700, R.color.text), ui.voll(0));
+        k.addView(ui.text("Neue Version von OneBerlinApps", 18, 700, R.color.text), ui.voll(0));
         k.addView(ui.text("Du hast " + a.installiert + ", neu ist " + a.aktuelle() + ".", 14, 400, R.color.leise), ui.voll(4));
         if (a.fehler != null) k.addView(ui.text(a.fehler, 14, 500, R.color.rot_text), ui.voll(6));
         k.addView(new AppKnopf(this, a, true, this::tippe), ui.voll(14));
@@ -382,64 +793,8 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         platz.addView(f, ui.voll(6));
     }
 
-    /** Großes Feld für die neueste App. */
-    private View buehne(App a) {
-        FrameLayout f = new FrameLayout(this);
-        f.setBackground(ui.flaeche(ui.farbe(R.color.rot), 28));
-        ui.runde(f, 28);
-        if (!a.bilder.isEmpty()) {
-            ImageView b = ui.bild(a.bilder.get(0).datei, 18);
-            b.setScaleType(ImageView.ScaleType.FIT_XY);
-            FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ui.dp(124), ui.dp(268), Gravity.END | Gravity.TOP);
-            p.topMargin = ui.dp(22);
-            p.bottomMargin = -ui.dp(76); // das Bild läuft unten aus dem Feld
-            p.rightMargin = ui.dp(18);
-            f.addView(b, p);
-        }
-        LinearLayout t = ui.spalte();
-        t.setPadding(ui.dp(22), ui.dp(24), ui.dp(156), ui.dp(22));
-        TextView neu = ui.text("Neu im Store", 14, 600, R.color.gelb);
-        t.addView(neu, ui.voll(0));
-        TextView n = ui.text(a.name, 26, 800, R.color.grund);
-        n.setTextColor(0xFFFFFFFF);
-        n.setLetterSpacing(-.02f);
-        n.setMaxLines(1);
-        n.setAutoSizeTextTypeUniformWithConfiguration(16, 26, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        t.addView(n, ui.lp(BREIT, ui.dp(40)));
-        TextView k = ui.text(a.kurz, 16, 400, R.color.grund);
-        k.setTextColor(0xFFFFFFFF);
-        t.addView(k, ui.voll(4));
-        TextView w = ui.text("Ansehen", 15, 700, R.color.text);
-        w.setTextColor(0xFF1C1413);
-        w.setGravity(Gravity.CENTER);
-        w.setBackground(ui.flaeche(0xFFFFFFFF, 22));
-        w.setPadding(ui.dp(20), 0, ui.dp(20), 0);
-        LinearLayout.LayoutParams p = ui.lp(HOCH, ui.dp(44));
-        p.topMargin = ui.dp(20);
-        t.addView(w, p);
-        f.addView(t, new FrameLayout.LayoutParams(BREIT, HOCH));
-        f.setMinimumHeight(ui.dp(212));
-        f.setContentDescription("Neu im Store: " + a.name + ". " + a.kurz);
-        f.setOnClickListener(v -> oeffne(a));
-        return f;
-    }
-
-    private View marke(String name, String kat) {
-        boolean an = kat == null ? kategorie == null : kat.equals(kategorie);
-        TextView t = ui.text(name, 14, 600, an ? R.color.grund : R.color.text);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(ui.dp(16), 0, ui.dp(16), 0);
-        t.setBackground(ui.tippbar(ui.flaeche(ui.farbe(an ? R.color.text : R.color.flaeche), 22), 22));
-        t.setSelected(an);
-        t.setOnClickListener(v -> { kategorie = kat; fuelleListe(); });
-        LinearLayout.LayoutParams p = ui.lp(HOCH, ui.dp(44));
-        p.rightMargin = ui.dp(8);
-        t.setLayoutParams(p);
-        return t;
-    }
-
     private LinearLayout zeile(App a) {
-        LinearLayout z = zeile(a.symbol, a.name, a.kurz, a.zahlen() == null ? a.kategorie : a.kategorie + "\n" + a.zahlen());
+        LinearLayout z = zeile(a.symbol, a.name, a.kurz, klein(a));
         z.setOnClickListener(v -> oeffne(a));
         LinearLayout.LayoutParams p = ui.eng();
         p.leftMargin = ui.dp(12);
@@ -462,7 +817,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         z.setBackground(ui.tippbar(null, 16));
         ImageView b = new ImageView(this);
         ui.runde(b, 14);
-        if (symbol != null) Bilder.zeige(b, symbol); else b.setImageResource(R.drawable.symbol);
+        if (symbol != null) Bilder.zeige(b, symbol, ui.dp(60)); else b.setImageResource(R.drawable.symbol);
         z.addView(b, ui.lp(ui.dp(60), ui.dp(60)));
         LinearLayout t = ui.spalte();
         t.addView(ui.text(name, 17, 700, R.color.text), ui.voll(0));
@@ -483,23 +838,30 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     // ---------- Seite einer App ----------
 
-    private void zeigeApp(App a) {
-        LinearLayout s = neueSeite();
-        s.setPadding(s.getPaddingLeft(), ui.dp(4), s.getPaddingRight(), s.getPaddingBottom());
+    /** Schwarzer Kopf mit Zurück-Pfeil. */
+    private void zurueckkopf(String titel) {
         ImageView z = ui.symbol(R.drawable.i_zurueck, R.color.text);
+        z.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
         z.setScaleType(ImageView.ScaleType.CENTER);
         z.setBackground(ui.tippbar(null, 24));
         z.setContentDescription("Zurück");
         z.setOnClickListener(v -> onBackPressed());
         LinearLayout.LayoutParams p = ui.lp(ui.dp(48), ui.dp(48));
         p.leftMargin = -ui.dp(12);
-        s.addView(z, p);
+        kopf.addView(z, p);
+        TextView oben = eine(titel, 19, 700, R.color.grund);
+        oben.setTextColor(0xFFFFFFFF);
+        p = ui.rest();
+        p.leftMargin = ui.dp(4);
+        kopf.addView(oben, p);
+    }
 
-        LinearLayout kopf = ui.zeile();
-        ImageView b = new ImageView(this);
-        ui.runde(b, 20);
-        Bilder.zeige(b, a.symbol);
-        kopf.addView(b, ui.lp(ui.dp(88), ui.dp(88)));
+    private void zeigeApp(App a) {
+        LinearLayout s = neueSeite();
+        zurueckkopf(a.name);
+        LinearLayout wer = ui.zeile();
+        wer.addView(appbild(a, 88, 20), ui.lp(ui.dp(88), ui.dp(88)));
+        LinearLayout.LayoutParams p;
         LinearLayout t = ui.spalte();
         TextView n = ui.text(a.name, 26, 800, R.color.text);
         n.setLetterSpacing(-.02f);
@@ -508,46 +870,47 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         t.addView(ui.text(a.kategorie + " · Kostenlos", 14, 400, R.color.leise), ui.voll(4));
         p = ui.rest();
         p.leftMargin = ui.dp(16);
-        kopf.addView(t, p);
-        s.addView(kopf, ui.voll(4));
-
-        s.addView(new AppKnopf(this, a, true, this::tippe), ui.voll(20));
-        if (a.fehler != null) s.addView(ui.text(a.fehler, 15, 500, R.color.rot_text), ui.voll(10));
+        wer.addView(t, p);
+        s.addView(wer, ui.voll(4));
 
         LinearLayout f = ui.zeile();
-        fakt(f, a.aktuelle(), "Version");
+        if (a.bewertungen > 0) fakt(f, a.sterneText() + " ★", a.bewertungen == 1 ? "1 Bewertung" : a.bewertungen + " Bewertungen");
+        fakt(f, a.downloads > 0 ? String.format(java.util.Locale.GERMAN, "%,d", a.downloads) : "Neu", a.downloads > 0 ? (a.downloads == 1 ? "Download" : "Downloads") : "im Store");
         if (!a.groesse.isEmpty()) fakt(f, a.groesse, "Größe");
-        fakt(f, "Android " + android(a.minSdk) + "+", "Erfordert");
-        if (a.installiert != null) fakt(f, a.installiert, "Installiert");
+        fakt(f, a.aktuelle(), "Version");
         s.addView(f, ui.voll(20));
-        if (a.downloads >= 0) s.addView(zahlen(a), ui.voll(14));
 
-        HorizontalScrollView h = new HorizontalScrollView(this);
-        h.setHorizontalScrollBarEnabled(false);
-        LinearLayout r = ui.zeile();
+        s.addView(new AppKnopf(this, a, true, this::tippe), ui.voll(18));
+        if (a.fehler != null) s.addView(ui.text(a.fehler, 15, 500, R.color.rot_text), ui.voll(10));
+
+        List<View> bilder = new ArrayList<>();
         for (App.Bild x : a.bilder) {
-            ImageView v = ui.bild(x.datei, 16);
+            ImageView v = ui.bild(x.datei, 14, ui.dp(166));
             v.setContentDescription(x.text);
-            p = ui.lp(ui.dp(166), ui.dp(360));
-            p.rightMargin = ui.dp(12);
-            r.addView(v, p);
+            v.setLayoutParams(ui.lp(ui.dp(166), ui.dp(360)));
+            bilder.add(v);
         }
-        h.addView(r);
-        int rand = s.getPaddingLeft();
-        p = ui.voll(24);
-        p.leftMargin = p.rightMargin = -rand;
-        h.setPadding(rand, 0, rand - ui.dp(12), 0);
-        h.setClipToPadding(false);
+        reihe(s, "bilder", bilder, 22);
         s.setClipToPadding(false);
-        s.addView(h, p);
+        s.setClipChildren(false);
 
         for (App.Abschnitt x : a.abschnitte) {
             s.addView(ui.titel(x.titel), ui.voll(28));
-            if (x.link == null) s.addView(ui.text(x.text, 16, 400, R.color.text), ui.voll(8));
-            else s.addView(verweis(x.text, x.link), ui.voll(0));
+            if (x.text != null && !x.text.isEmpty() && (x.link == null || x.text.length() > 60)) ausklappbar(s, x.text);
+            if (x.link != null) s.addView(verweis(x.text.length() > 60 ? "Datenschutzerklärung" : x.text, x.link), ui.voll(0));
         }
+        LinearLayout g = ui.zeile();
+        fakt(g, "Android " + android(a.minSdk) + "+", "Erfordert");
+        fakt(g, a.kategorie, "Kategorie");
+        if (a.installiert != null) fakt(g, a.installiert, "Installiert");
+        s.addView(g, ui.voll(20));
 
         bewertungsteil(s, a);
+
+        List<View> aehnlich = new ArrayList<>();
+        for (int runde = 0; runde < 2; runde++) for (App x : Laden.apps) if (x != a && aehnlich.size() < 8 && x.kategorie.equals(a.kategorie) == (runde == 0)) aehnlich.add(karte(x));
+        s.addView(ui.titel("Ähnliche Apps"), ui.voll(28));
+        reihe(s, "aehnlich", aehnlich, 14);
 
         if (a.installiert != null) {
             TextView d = ui.text("Deinstallieren", 16, 600, R.color.rot_text);
@@ -557,6 +920,21 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             d.setOnClickListener(v -> starte(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.paket))));
             s.addView(d, ui.voll(16));
         }
+    }
+
+    /** Lange Texte zeigen erst vier Zeilen. */
+    private void ausklappbar(LinearLayout s, String text) {
+        TextView t = ui.text(text, 16, 400, R.color.text);
+        s.addView(t, ui.voll(8));
+        if (text.length() < 200) return;
+        t.setMaxLines(4);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        TextView m = ui.text("Mehr anzeigen", 16, 600, R.color.rot_text);
+        m.setMinHeight(ui.dp(48));
+        m.setGravity(Gravity.CENTER_VERTICAL);
+        m.setBackground(ui.tippbar(null, 12));
+        m.setOnClickListener(v -> { t.setMaxLines(Integer.MAX_VALUE); m.setVisibility(View.GONE); });
+        s.addView(m, ui.voll(0));
     }
 
     private View zahlen(App a) {
@@ -629,8 +1007,11 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     private void fakt(LinearLayout f, String wert, String name) {
         LinearLayout x = ui.spalte();
-        x.addView(ui.text(wert, 16, 700, R.color.text), ui.voll(0));
-        x.addView(ui.text(name, 13, 400, R.color.leise), ui.voll(3));
+        TextView w = eine(wert, 16, 700, R.color.text), n = eine(name, 13, 400, R.color.leise);
+        w.setGravity(Gravity.CENTER);
+        n.setGravity(Gravity.CENTER);
+        x.addView(w, ui.voll(0));
+        x.addView(n, ui.voll(3));
         f.addView(x, ui.rest());
     }
 
@@ -698,6 +1079,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     private void zeigeUpdates() {
         LinearLayout s = neueSeite();
+        markenkopf();
         TextView t = ui.text("Updates", 28, 800, R.color.text);
         t.setLetterSpacing(-.02f);
         s.addView(t, ui.voll(4));
@@ -738,23 +1120,12 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         sch.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 20));
         sch.setPadding(ui.dp(16), ui.dp(6), ui.dp(12), ui.dp(6));
         sch.addView(schalter("Automatisch aktualisieren", Build.VERSION.SDK_INT >= 31
-                        ? "HolDirApps und alle Apps, die du hier geholt hast. Große Downloads nur im WLAN."
+                        ? "OneBerlinApps und alle Apps, die du hier geholt hast. Große Downloads nur im WLAN."
                         : "Sucht von selbst nach Updates. Dein Android fragt vor jeder Installation nach.",
                 Auto.an(), an -> { Laden.werte().edit().putBoolean("auto", an).apply(); PruefDienst.plane(this); if (an) Auto.starte(false); }));
         sch.addView(schalter("Bescheid geben", "Bei neuen Apps und Updates, die du bestätigen musst.",
                 Laden.werte().getBoolean("melden", true) && darfMelden(), this::melden));
         s.addView(sch, ui.voll(16));
-
-        boolean kopf = false;
-        for (App a : Laden.apps) if (a.installiert != null && !a.hatUpdate()) {
-            if (!kopf) { s.addView(ui.titel("Installiert"), ui.voll(32)); kopf = true; }
-            LinearLayout z = zeile(a.symbol, a.name, "Version " + a.installiert, null);
-            z.setOnClickListener(v -> oeffne(a));
-            LinearLayout.LayoutParams p = ui.eng();
-            p.leftMargin = ui.dp(12);
-            z.addView(new AppKnopf(this, a, false, this::tippe), p);
-            s.addView(z, ui.voll(4));
-        }
     }
 
     private View schalter(String titel, String text, boolean an, java.util.function.Consumer<Boolean> tun) {
@@ -794,7 +1165,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     @Override public void onRequestPermissionsResult(int nr, String[] p, int[] r) {
         if (nr == 2) return;
         if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) melden(true);
-        else new AlertDialog.Builder(this).setTitle("Benachrichtigungen sind aus").setMessage("Erlaube sie in den Einstellungen, dann meldet dir HolDirApps neue Apps und Updates.")
+        else new AlertDialog.Builder(this).setTitle("Benachrichtigungen sind aus").setMessage("Erlaube sie in den Einstellungen, dann meldet dir OneBerlinApps neue Apps und Updates.")
                 .setPositiveButton("Einstellungen", (d, w) -> starte(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())))
                 .setNegativeButton("Nicht jetzt", null).show();
         if (seite == UPDATES && detail == null) zeige();
@@ -804,21 +1175,22 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     private void zeigeInfo() {
         LinearLayout s = neueSeite();
+        markenkopf();
         TextView t = ui.text("Info", 28, 800, R.color.text);
         t.setLetterSpacing(-.02f);
         s.addView(t, ui.voll(4));
-        s.addView(ui.titel("Über HolDirApps"), ui.voll(24));
-        s.addView(ui.text("HolDirApps ist der App Store von OneBerlinMedia aus Berlin. Hier findest du unsere eigenen Android-Apps. Sie sind kostenlos.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.titel("Über OneBerlinApps"), ui.voll(24));
+        s.addView(ui.text("OneBerlinApps ist der App Store von OneBerlinMedia aus Berlin. Hier findest du unsere eigenen Android-Apps. Sie sind kostenlos. Eine eigene App auf Bestellung kostet Geld.", 16, 400, R.color.text), ui.voll(8));
         if (Laden.selbst.downloads >= 0) s.addView(zahlen(Laden.selbst), ui.voll(16));
         bewertungsteil(s, Laden.selbst);
         s.addView(ui.titel("Sicherheit"), ui.voll(28));
-        s.addView(ui.text("Vor jeder Installation prüft HolDirApps, ob die Datei wirklich von OneBerlinMedia stammt und unverändert ist. Stimmt etwas nicht, wird sie nicht installiert.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.text("Vor jeder Installation prüft OneBerlinApps, ob die Datei wirklich von OneBerlinMedia stammt und unverändert ist. Stimmt etwas nicht, wird sie nicht installiert.", 16, 400, R.color.text), ui.voll(8));
         s.addView(ui.titel("Datenschutz"), ui.voll(28));
-        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy. Holst du eine App, zählt oneberlinmedia.de einen Download dazu, ohne deinen Namen und ohne deine IP-Adresse zu speichern. Schreibst du eine Bewertung, sind Sterne, Name und Text für alle sichtbar.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy. Holst du eine App, zählt oneberlinmedia.de einen Download dazu, ohne deinen Namen und ohne deine IP-Adresse zu speichern. Schreibst du eine Bewertung, sind Sterne, Name und Text für alle sichtbar.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser. Willst du eine eigene App bestellen, öffnet sich deine E-Mail-App. Gesendet wird erst, wenn du dort auf Senden tippst.", 16, 400, R.color.text), ui.voll(8));
         s.addView(verweis("Datenschutzerklärung", Laden.SEITE + "/datenschutzerklaerung/"), ui.voll(16));
         s.addView(verweis("Impressum", Laden.SEITE + "/impressum/"), ui.voll(0));
         s.addView(verweis("Kontakt", Laden.SEITE + "/kontakt/"), ui.voll(0));
-        s.addView(verweis("HolDirApps im Web", Laden.SEITE + "/app-store/"), ui.voll(0));
+        s.addView(verweis("App Store im Web", Laden.SEITE + "/app-store/"), ui.voll(0));
         s.addView(ui.text("Version " + BuildConfig.VERSION_NAME + "\nSchrift: Onest, SIL Open Font License 1.1", 14, 400, R.color.leise), ui.voll(20));
     }
 
@@ -838,7 +1210,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     private void erlaubt(App a, List<App> l) {
         if (getPackageManager().canRequestPackageInstalls()) { Installierer.hole(a != null ? Collections.singletonList(a) : l); return; }
         new AlertDialog.Builder(this).setTitle("Einmal erlauben")
-                .setMessage("Damit HolDirApps Apps installieren kann, schaltest du auf der nächsten Seite den Schalter ein und gehst dann zurück. Das ist nur einmal nötig.")
+                .setMessage("Damit OneBerlinApps Apps installieren kann, schaltest du auf der nächsten Seite den Schalter ein und gehst dann zurück. Das ist nur einmal nötig.")
                 .setPositiveButton("Weiter", (d, w) -> {
                     nachErlaubnis = a;
                     alleNachErlaubnis = l;

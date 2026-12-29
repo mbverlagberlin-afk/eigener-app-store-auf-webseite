@@ -17,11 +17,11 @@ final class Netz {
     private Netz() {}
 
     static HttpURLConnection auf(String url) throws IOException {
-        if (!url.startsWith("https://")) throw new IOException("Nur https erlaubt");
+        if (!url.startsWith("https://") && !(BuildConfig.TEST && url.startsWith(BuildConfig.BASIS))) throw new IOException("Nur https erlaubt");
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
-        c.setRequestProperty("User-Agent", "HolDirApps/" + BuildConfig.VERSION_NAME);
+        c.setRequestProperty("User-Agent", "OneBerlinApps/" + BuildConfig.VERSION_NAME);
         return c;
     }
 

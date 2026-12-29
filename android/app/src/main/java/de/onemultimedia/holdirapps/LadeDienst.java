@@ -27,7 +27,7 @@ public final class LadeDienst extends Service {
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
-        android.app.Notification n = Melder.baue(this, Melder.LADEN, "HolDirApps", "Apps werden geladen", "", true);
+        android.app.Notification n = Melder.baue(this, Melder.LADEN, "OneBerlinApps", "Apps werden geladen", "", true);
         if (Build.VERSION.SDK_INT >= 29) startForeground(NR, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(NR, n);
         laeuft = this;

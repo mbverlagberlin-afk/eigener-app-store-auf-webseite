@@ -52,7 +52,7 @@ final class Installierer {
                         Netz.lade(a.url, f, p -> { a.fortschritt = p; Laden.melde(true); });
                         break;
                     } catch (IOException e) {
-                        Log.w("HolDirApps", a.id + ", Versuch " + versuch, e);
+                        Log.w("OneBerlinApps", a.id + ", Versuch " + versuch, e);
                         if (versuch == 3) throw e;
                         Thread.sleep(2000L * versuch);
                     }
