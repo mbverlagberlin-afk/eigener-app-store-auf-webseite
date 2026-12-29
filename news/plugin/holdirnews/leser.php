@@ -84,6 +84,7 @@ function hdn_senden( WP_REST_Request $r ) {
 	$name = trim( sanitize_text_field( (string) $r->get_param( 'name' ) ) );
 	$text = trim( sanitize_textarea_field( (string) $r->get_param( 'text' ) ) );
 	$ist_kommentar = (bool) $r->get_param( 'post' );
+	if ( $ist_kommentar ) { return hdn_fehler( 'Unter Meldungen gibt es keine Kommentare.' ); }
 	$dateien  = $r->get_file_params();
 	$mit_foto = ! $ist_kommentar && ! empty( $dateien['foto']['tmp_name'] );
 	// Nur Emojis ohne Foto: kein Name und kein Haken nötig.
@@ -210,8 +211,8 @@ function hdn_mitreden( $p ) {
 	if ( ! hdn_ist_artikel( $p ) ) { return ''; }
 	$ziel = hdn_ziel( $p->ID );
 	if ( ! $ziel ) { return ''; }
-	return '<div class="hdn hdn-mitreden"><div class="hdn-w"><section data-leser="' . $ziel . '"><div class="hdn-h"><h2>Deine Meinung</h2></div>'
-		. hdn_formular( $ziel ) . '<ul class="hdn-stimmen" data-art="kommentar" data-leer="Noch keine Kommentare. Schreib den ersten."></ul></section></div></div>';
+	// Wie bei BZ: unter Meldungen nur die zwei Zeichen, keine Kommentare.
+	return '<div class="hdn hdn-mitreden"><div class="hdn-w"><section data-leser="' . $ziel . '"></section></div></div>';
 }
 /** Kasten auf der Titelseite. */
 function hdn_leser_kasten() {
@@ -234,6 +235,7 @@ function leiste(id,z){var q=el('div','hdn-bz');Object.keys(ART).forEach(function
 b.onclick=function(){var d=new FormData();d.append('post',id);d.append('art',k);sende('reaktion',d).then(function(){var n=b.querySelector('b');n.textContent=1+Number(n.textContent);b.classList.add('meins')}).catch(function(x){b.title=x.message})};q.appendChild(b)});zahlen(q,z);return q}
 function lade(s){var post=s.getAttribute('data-leser'),zahl=s.getAttribute('data-ticker');
 fetch(url('leser',(post?'post='+post:'zahl='+zahl)+'&t='+Date.now()),{cache:'no-store',credentials:'omit'}).then(function(r){return r.json()}).then(function(j){
+if(post){if(!j.reaktionen)return;var q=document.querySelector('.hdn-bz.artikel');if(q)zahlen(q,j.reaktionen);else{q=leiste(post,j.reaktionen);q.classList.add('artikel');var fig=document.querySelector('.wp-block-post-featured-image');if(fig)fig.after(q);else s.prepend(q)}return}
 var l=s.querySelector('.hdn-stimmen'),art=l.getAttribute('data-art');l.textContent='';
 if(!(j.eintraege||[]).length)l.appendChild(el('li','leer',l.getAttribute('data-leer')));
 (j.eintraege||[]).forEach(function(x){var li=el('li');li.appendChild(el('strong','',x.name));li.appendChild(el('p','',x.text));
@@ -241,7 +243,7 @@ if(x.bild){var i=el('img');i.src=x.bild;i.alt='Leserfoto';i.loading='lazy';li.ap
 if(x.reaktionen)li.appendChild(leiste(x.id,x.reaktionen));
 var m=el('button','hdn-melden','Melden');m.type='button';m.onclick=function(){var d=new FormData();d.append('id',x.id);d.append('art',art);m.disabled=true;sende('melden',d).then(function(){m.textContent='Gemeldet';setTimeout(function(){lade(s)},800)}).catch(function(){m.disabled=false})};
 li.appendChild(m);l.appendChild(li)});
-if(post&&j.reaktionen){var q=document.querySelector('.hdn-bz.artikel');if(q)zahlen(q,j.reaktionen);else{q=leiste(post,j.reaktionen);q.classList.add('artikel');var fig=document.querySelector('.wp-block-post-featured-image');if(fig)fig.after(q);else s.prepend(q)}}}).catch(function(){})}
+}).catch(function(){})}
 document.querySelectorAll('[data-leser],[data-ticker]').forEach(function(s){lade(s);setInterval(function(){if(!document.hidden)lade(s)},60000);
 var f=s.querySelector('form');if(f)f.querySelectorAll('[data-emoji]').forEach(function(b){b.onclick=function(){f.elements.text.value+=b.getAttribute('data-emoji')}});if(f)f.onsubmit=function(e){e.preventDefault();var d=new FormData(f),k=f.querySelector('[type=submit]'),st=f.querySelector('.hdn-status');
 if(f.getAttribute('data-post')!=='0')d.append('post',f.getAttribute('data-post'));k.disabled=true;st.textContent='Wird gesendet …';
