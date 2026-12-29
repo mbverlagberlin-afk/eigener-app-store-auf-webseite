@@ -20,7 +20,7 @@ APPS = {
                         json=RAW + 'energieverbrauch-app-fur-smarten-zahler/updates/latest.json'),
     'zechkumpel': dict(paket='de.zechkumpel.app', sig='ecf4a161046c4c5dbe955722a0d884688e1769f5cabee94472339058673256e7', sdk=24,
                        json=RAW + 'zechkumpel/main/update/version.json'),
-    'holdirnews': dict(paket='de.onemultimedia.holdirnews', sig='559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec', sdk=26,
+    'holdirnews': dict(paket='de.onemultimedia.holdirnews', sig='f5dd22d989276302067ac35795b68214a5892a411b0d21fb6b7c8b0566de8c7c', sdk=26,
                        json=RAW + 'eigener-app-store-auf-webseite/main/news/update/version.json'),
     'holdirmedien': dict(paket='de.onemultimedia.holdirmedien', sig='559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec', sdk=26,
                          json=RAW + 'eigener-app-store-auf-webseite/main/medien/update/version.json'),

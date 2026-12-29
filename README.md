@@ -52,7 +52,7 @@ Beide Bereiche gehören zu OneBerlinNews. Eigene Namen und eigene Apps dafür gi
 - `plugin/holdirnews/`: WordPress-Plugin mit Titelseite, Rubriken, Suche, Kopf für alle Artikel und Weiterleitungen von `/blog/` und `/testmagazin/`. Neue Blogbeiträge, OneNews-Meldungen und Unterseiten von „OneMagazin“ erscheinen von selbst in der Zeitung.
   `horoskop.php` ist die Rubrik Horoskop: Sie rechnet den Mondstand aus und stellt aus eigenen Texten jeden Tag alle zwölf Sternzeichen neu zusammen, ohne Zeitplan und ohne fremden Dienst.
 - `vorlagen/artikel.html`: Vorlage für Artikel im Theme (Vorlagen `single`, `single-onenews_story` und `single-onetest_report`)
-- `android/`: die App (Paket `de.onemultimedia.holdirnews`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates und Meldungen über neue Artikel. Dazu ein Widget mit Tageshoroskop und Schlagzeilen (`Widget.java`)
+- `android/`: die App (Paket `de.onemultimedia.holdirnews`, ab 1.2.0 mit eigenem Schlüssel, Zertifikat `f5dd22d9…8c7c`; ältere Fassungen muss man einmal löschen und neu installieren) mit automatischen Updates und Meldungen über neue Artikel. Dazu ein Widget mit Tageshoroskop und Schlagzeilen (`Widget.java`)
 - `update/`: aktuelle Version. Neue Version mit `python3 news/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
 

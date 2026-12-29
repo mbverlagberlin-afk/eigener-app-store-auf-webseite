@@ -1,11 +1,12 @@
 {
-  "version": "1.1.0",
-  "build": 10100,
-  "apk": "HolDirNews.apk?v=1.1.0",
-  "size": 147884,
-  "sha256": "9cb5a1d391841ff60983555d30544ab657819cceae359aa730ba239ed2c9e465",
+  "version": "1.2.0",
+  "build": 10200,
+  "apk": "HolDirNews.apk?v=1.2.0",
+  "size": 319080,
+  "sha256": "d9cb81c388f3bf2ec63049d6e22ed88869548bf43e45272035e259e08bb94687",
   "neu": [
-    "Widget mit Tageshoroskop und Schlagzeilen",
-    "Neue Rubrik Horoskop"
+    "Neues Logo und neues Aussehen in Schwarz, Weiß und Rot",
+    "Neue Rubriken, zum Beispiel Blaulicht Berlin",
+    "Immobilien und Kleinanzeigen in der App"
   ]
 }

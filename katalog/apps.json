@@ -357,11 +357,11 @@
    "symbol": "img/holdirnews-symbol.webp",
    "paket": "de.onemultimedia.holdirnews",
    "signatur": [
-    "559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec"
+    "f5dd22d989276302067ac35795b68214a5892a411b0d21fb6b7c8b0566de8c7c"
    ],
    "minSdk": 26,
-   "version": "1.1.0",
-   "groesse": "0,1 MB",
+   "version": "1.2.0",
+   "groesse": "0,3 MB",
    "bewertung": "holdirnews",
    "bilder": [
     {
@@ -388,7 +388,7 @@
    "abschnitte": [
     {
      "titel": "Über diese App",
-     "text": "OneBerlinNews ist die Online-Zeitung von OneBerlinMedia. Auf der Titelseite stehen die neuesten Artikel, Kurzmeldungen und das Wetter für Berlin. Rubriken wie Berlin, Leben, Horoskop und Ratgeber öffnest du mit einem Tippen.\n\nDas Widget bringt dein Tageshoroskop und die neuesten Schlagzeilen auf den Startbildschirm. Du legst es in der App unter „Mehr“ an und wählst dein Sternzeichen, indem du auf das Zeichen tippst.\n\nArtikel teilst du direkt aus der App. Wenn du möchtest, meldet sie dir neue Artikel. Diese Meldungen sind am Anfang ausgeschaltet."
+     "text": "OneBerlinNews ist die Online-Zeitung von OneBerlinMedia. Auf der Titelseite stehen die neuesten Artikel, Kurzmeldungen und das Wetter für Berlin. Rubriken wie Berlin, Blaulicht Berlin, Sport und Horoskop öffnest du mit einem Tippen.\n\nDas Widget bringt dein Tageshoroskop und die neuesten Schlagzeilen auf den Startbildschirm. Du legst es in der App unter „Mehr“ an und wählst dein Sternzeichen, indem du auf das Zeichen tippst.\n\nArtikel teilst du direkt aus der App. Wenn du möchtest, meldet sie dir neue Artikel. Diese Meldungen sind am Anfang ausgeschaltet."
     },
     {
      "titel": "Datenschutz",
