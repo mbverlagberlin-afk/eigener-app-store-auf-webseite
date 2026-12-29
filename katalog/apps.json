@@ -577,6 +577,54 @@
    "quelle": {
     "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/partner/update/version.json"
    }
+  },
+  {
+   "id": "oneberlinapps",
+   "name": "OneBerlinApps",
+   "kurz": "Der neue App Store. Ersetzt HolDirApps.",
+   "kategorie": "Werkzeuge",
+   "suche": "app store apps holdirapps neu nachfolger",
+   "symbol": "img/oneberlinapps-symbol.webp",
+   "paket": "de.onemultimedia.oneberlinapps",
+   "signatur": [
+    "5892cdbdfcc0db877f83dcce59f32b1fe2151b86f7d1fd1b2320790bc82c7ade"
+   ],
+   "minSdk": 26,
+   "version": "2.0.0",
+   "groesse": "0,5 MB",
+   "bewertung": "holdirapps",
+   "bilder": [
+    {
+     "datei": "img/oneberlinapps-1.webp",
+     "text": "Startseite"
+    },
+    {
+     "datei": "img/oneberlinapps-2.webp",
+     "text": "Bestenliste"
+    },
+    {
+     "datei": "img/oneberlinapps-3.webp",
+     "text": "Kategorien"
+    },
+    {
+     "datei": "img/oneberlinapps-4.webp",
+     "text": "Eigene App bestellen"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "OneBerlinApps ist der neue App Store von OneBerlinMedia und ersetzt HolDirApps. Du findest darin alle unsere Apps und kannst auch eine eigene App bestellen.\n\nHol dir OneBerlinApps und öffne es. Danach kannst du HolDirApps entfernen. Deine Apps bleiben auf dem Handy."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Es gibt kein Konto, und die App erstellt keine Statistik über dich. Mehr steht in der App unter Info und in der Datenschutzerklärung.",
+     "link": "https://oneberlinmedia.de/datenschutzerklaerung/"
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/oneberlinapps/version.json"
+   }
   }
  ],
  "partner": []
