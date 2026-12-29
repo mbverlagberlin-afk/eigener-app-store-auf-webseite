@@ -81,7 +81,7 @@ function hdn_horoskop_seite() {
 		$alle .= '<section class="hdn-zeichen" id="' . $k . '">' . $bild . '<div><h2>' . esc_html( $z['name'] ) . '</h2><p class="hdn-z">' . esc_html( $z['zeit'] ) . '</p><p class="hdn-heute">' . esc_html( $z['tag'] ) . '</p>'
 			. '<p><b>Liebe:</b> ' . esc_html( $z['liebe'] ) . '</p><p><b>Beruf:</b> ' . esc_html( $z['beruf'] ) . '</p><p><b>Wohlbefinden:</b> ' . esc_html( $z['wohl'] ) . '</p></div></section>';
 	}
-	return hdn_kopf( 'horoskop' ) . '<div class="hdn"><div class="hdn-w"><h1 class="hdn-gross">Horoskop für heute</h1><p class="hdn-himmel">' . esc_html( wp_date( 'l, j. F Y' ) . '. ' . $h['himmel'] ) . '</p>'
+	return hdn_kopf( 'horoskop' ) . '<div class="hdn"><div class="hdn-w"><h1 class="hdn-gross">Horoskop für heute</h1><p class="hdn-himmel">' . esc_html( $h['himmel'] ) . '</p>'
 		. '<nav class="hdn-sterne" aria-label="Sternzeichen">' . $wahl . '</nav><div class="hdn-horoskop">' . $alle . '</div>'
 		. '<p class="hdn-klein">Das Horoskop dient der Unterhaltung. Den Mondstand berechnen wir, die Texte stammen aus unserer eigenen Sammlung und werden jeden Tag automatisch neu zusammengestellt.</p></div></div>';
 }

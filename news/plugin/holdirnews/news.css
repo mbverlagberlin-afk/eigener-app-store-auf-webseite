@@ -72,3 +72,7 @@ header.wp-block-template-part,.ogs-header{margin-bottom:0!important}
 .hdn-artikel .wp-block-post-content{font-size:18.5px}.hdn-artikel h1.wp-block-post-title{-webkit-hyphens:auto;hyphens:auto}.hdn-artikel p.hdn-vorspann{font-size:20px}}
 /* Browser ohne clamp(), z. B. Android 10 im Auslieferungszustand */
 @supports not (width:min(1px,2px)){.ar h1{font-size:34px!important;line-height:1.12!important;font-weight:800!important;font-family:HDNSerif,Georgia,serif!important}}
+
+/* Viele Rubriken: am Rechner umbrechen, am Handy wischen */
+@media(min-width:901px){.hdn-kopf nav .hdn-w{flex-wrap:wrap;justify-content:center;overflow:visible}.hdn-kopf nav a:first-child,.hdn-kopf nav a:last-child{margin:0}.hdn .hdn-kopf nav a,.hdn-kopf nav a{font-size:14px;padding:11px 11px}}
+.hdn-live time,.hdn-artikel .wp-block-post-date{display:none!important}

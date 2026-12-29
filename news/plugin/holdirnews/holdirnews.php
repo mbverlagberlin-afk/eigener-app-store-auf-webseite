@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirNews
  * Description: Die Online-Zeitung HolDirNews (/news/): führt Blogbeiträge, OneNews-Meldungen und Magazinseiten auf einer Titelseite mit Rubriken, Tageshoroskop, Suche und Live-Bereich zusammen. Shortcodes: [holdirnews], [holdirnews_kopf], [holdirnews_rubrik], [holdirnews_vorspann], [holdirnews_mehr].
- * Version: 1.2.0
+ * Version: 2.0.0
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDN_VERSION  = '1.2.0';
+const HDN_VERSION  = '2.0.0';
 const HDN_MAGAZIN  = 'testmagazin'; // Seiten darunter sind Magazinbeiträge
 const HDN_JE_SEITE = 20;
 
@@ -17,7 +17,19 @@ require_once __DIR__ . '/horoskop.php';
 
 /** Rubriken in der Reihenfolge des Menüs. */
 function hdn_rubriken() {
-	return array( 'nachrichten' => 'Nachrichten', 'berlin' => 'Berlin', 'leben' => 'Leben', 'horoskop' => 'Horoskop', 'ratgeber' => 'Ratgeber', 'oneberlin' => 'In eigener Sache' );
+	return array( 'politik' => 'Politik', 'deutschland' => 'Deutschland', 'welt' => 'Welt', 'berlin' => 'Berlin', 'blaulicht' => 'Blaulicht', 'wirtschaft' => 'Wirtschaft',
+		'verbraucher' => 'Verbraucher', 'sport' => 'Sport', 'leute' => 'Leute', 'kultur' => 'Kultur', 'panorama' => 'Panorama', 'auto' => 'Auto & Verkehr', 'gesundheit' => 'Gesundheit',
+		'reise' => 'Reise', 'wissen' => 'Wissen', 'technik' => 'Technik', 'horoskop' => 'Horoskop', 'ratgeber' => 'Ratgeber', 'oneberlin' => 'In eigener Sache' );
+}
+/** Rubrik => Kürzel der OneNews-Rubrik, wenn es anders heißt. */
+function hdn_kuerzel( $k ) {
+	$anders = array( 'verbraucher' => 'verbraucher-geld', 'kultur' => 'kultur-musik', 'auto' => 'auto-verkehr' );
+	return isset( $anders[ $k ] ) ? $anders[ $k ] : $k;
+}
+/** Frühere Adressen (auch aus der App) zeigen weiter auf eine Rubrik. */
+function hdn_thema() {
+	$t = hdn_wert( 'thema' );
+	return 'leben' === $t ? 'panorama' : $t;
 }
 
 function hdn_pfad() {
@@ -43,14 +55,19 @@ function hdn_ist_zeitung() {
 /** Rubrik eines Artikels, abgeleitet aus Art und Kategorie. */
 function hdn_rubrik( $p ) {
 	if ( 'page' === $p->post_type || 'onetest_report' === $p->post_type ) { return 'ratgeber'; }
+	$quelle = (int) get_post_meta( $p->ID, '_hdn_titelkopie', true );
+	if ( $quelle && get_post( $quelle ) ) { $p = get_post( $quelle ); }
 	$namen = array();
 	foreach ( (array) get_object_taxonomies( $p->post_type ) as $tax ) {
 		$terme = get_the_terms( $p, $tax );
 		if ( is_array( $terme ) ) { $namen = array_merge( $namen, wp_list_pluck( $terme, 'slug' ) ); }
 	}
-	if ( array_intersect( $namen, array( 'berlin', 'berlin-brandenburg' ) ) ) { return 'berlin'; }
-	if ( 'onenews_story' === $p->post_type ) { return 'nachrichten'; }
-	return in_array( 'nachrichten-aktuelles', $namen, true ) ? 'leben' : 'oneberlin';
+	if ( array_intersect( $namen, array( 'berlin-brandenburg' ) ) ) { return 'berlin'; }
+	foreach ( array_keys( hdn_rubriken() ) as $k ) {
+		if ( in_array( hdn_kuerzel( $k ), $namen, true ) ) { return $k; }
+	}
+	if ( 'onenews_story' === $p->post_type ) { return 'panorama'; }
+	return in_array( 'nachrichten-aktuelles', $namen, true ) ? 'panorama' : 'oneberlin';
 }
 
 function hdn_titel( $p ) {
@@ -116,6 +133,7 @@ function hdn_artikel() {
 	$liste  = get_posts( $fest + array( 'post_type' => $arten, 'numberposts' => 200 ) );
 	$eltern = hdn_magazin_id();
 	if ( $eltern ) { $liste = array_merge( $liste, get_posts( $fest + array( 'post_type' => 'page', 'post_parent' => $eltern, 'numberposts' => 100 ) ) ); }
+	$liste = array_values( array_filter( $liste, function ( $p ) { return ! get_post_meta( $p->ID, '_hdn_titelkopie', true ); } ) );
 	usort( $liste, function ( $a, $b ) { return strcmp( $b->post_date, $a->post_date ); } );
 	return $liste;
 }
@@ -123,10 +141,6 @@ function hdn_artikel() {
 // ---- Darstellung ----
 
 function hdn_adresse( $werte = array() ) { return esc_url( add_query_arg( array_map( 'rawurlencode', $werte ), home_url( '/news/' ) ) ); }
-function hdn_zeit( $p ) {
-	$heute = wp_date( 'Y-m-d' ) === get_the_date( 'Y-m-d', $p );
-	return '<time datetime="' . esc_attr( get_the_date( 'c', $p ) ) . '">' . esc_html( $heute ? 'Heute, ' . get_the_date( 'H:i', $p ) . ' Uhr' : get_the_date( 'j. F Y', $p ) ) . '</time>';
-}
 /** Ist das Beitragsbild als KI-Bild gekennzeichnet? */
 function hdn_ki( $p ) {
 	$id = get_post_thumbnail_id( $p );
@@ -146,7 +160,7 @@ function hdn_karte( $p, $art = 'text', $h = 'h3' ) {
 	$html  .= '<div class="hdn-t"><p class="hdn-r">' . esc_html( $name ) . '</p><' . $h . '><a href="' . esc_url( get_permalink( $p ) ) . '">' . esc_html( html_entity_decode( hdn_titel( $p ), ENT_QUOTES, 'UTF-8' ) ) . '</a></' . $h . '>';
 	$anriss = hdn_anriss( $p );
 	$html  .= $anriss ? '<p class="hdn-x">' . esc_html( $anriss ) . '</p>' : '';
-	return $html . '<p class="hdn-z">' . hdn_zeit( $p ) . '</p></div></article>';
+	return $html . '</div></article>';
 }
 
 /** Zeitungskopf: Datum, Logo, Suche, Rubriken. */
@@ -208,8 +222,14 @@ function hdn_titelseite() {
 	if ( ! $auf ) { return $html . '<p class="hdn-leer">Noch sind keine Artikel erschienen.</p></div></div>'; }
 	$neben = $nimm( 3, $news );
 	$html .= '<div class="hdn-eins"><div class="hdn-auf">' . hdn_karte( $auf[0], 'aufmacher', 'h2' ) . '</div><div class="hdn-links">' . implode( '', array_map( function ( $p ) { return hdn_karte( $p, 'zeile' ); }, $neben ) ) . '</div></div>';
-	foreach ( array( 'nachrichten' => 6, 'berlin' => 3, 'leben' => 3, 'oneberlin' => 3 ) as $k => $zahl ) {
-		$teil = $nimm( $zahl, function ( $p ) use ( $k ) { return hdn_rubrik( $p ) === $k; } );
+	// Jede Rubrik zeigt ihre neuesten Meldungen der letzten vier Tage.
+	$grenze = wp_date( 'Y-m-d 00:00:00', time() - 4 * DAY_IN_SECONDS );
+	foreach ( array_keys( hdn_rubriken() ) as $k ) {
+		if ( 'horoskop' === $k || 'ratgeber' === $k ) { continue; }
+		$teil = array();
+		foreach ( hdn_artikel() as $p ) {
+			if ( count( $teil ) < 3 && ! isset( $gezeigt[ $p->ID ] ) && $p->post_date >= $grenze && hdn_rubrik( $p ) === $k ) { $gezeigt[ $p->ID ] = 1; $teil[] = $p; }
+		}
 		if ( $teil ) { $html .= hdn_ueberschrift( $k ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $teil ) ) . '</div>'; }
 	}
 	$html .= hdn_horoskop_vorschau() . '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside>';
@@ -223,15 +243,15 @@ function hdn_ueberschrift( $k ) {
 
 add_shortcode( 'holdirnews', function () {
 	$suche = hdn_wert( 'suche' );
-	$thema = hdn_wert( 'thema' );
-	if ( '' === $suche && ! isset( hdn_rubriken()[ $thema ] ) ) { return hdn_titelseite(); }
+	$thema = hdn_thema();
+	if ( '' === $suche && 'nachrichten' !== $thema && ! isset( hdn_rubriken()[ $thema ] ) ) { return hdn_titelseite(); }
 	if ( '' === $suche && 'horoskop' === $thema ) { return hdn_horoskop_seite(); }
 	$treffer = array_values( array_filter( hdn_artikel(), function ( $p ) use ( $suche, $thema ) {
 		if ( '' !== $suche ) { return false !== mb_stripos( $p->post_title . ' ' . $p->post_excerpt . ' ' . wp_strip_all_tags( preg_replace( '#<(style|script)\b.*?</\1>#is', '', $p->post_content ) ), $suche ); }
-		return hdn_rubrik( $p ) === $thema;
+		return 'nachrichten' === $thema ? 'ratgeber' !== hdn_rubrik( $p ) : hdn_rubrik( $p ) === $thema;
 	} ) );
 	$seite = max( 1, (int) hdn_wert( 'seite' ) );
-	$html  = hdn_kopf( '' === $suche ? $thema : '' ) . '<div class="hdn"><div class="hdn-w"><h1 class="hdn-gross">' . ( '' !== $suche ? 'Suche: ' . esc_html( $suche ) : esc_html( hdn_rubriken()[ $thema ] ) ) . '</h1>';
+	$html  = hdn_kopf( '' === $suche ? $thema : '' ) . '<div class="hdn"><div class="hdn-w"><h1 class="hdn-gross">' . ( '' !== $suche ? 'Suche: ' . esc_html( $suche ) : esc_html( 'nachrichten' === $thema ? 'Alle Nachrichten' : hdn_rubriken()[ $thema ] ) ) . '</h1>';
 	if ( ! $treffer ) {
 		return $html . '<p class="hdn-leer">' . ( '' !== $suche ? 'Dazu haben wir keinen Artikel. Versuch es mit einem anderen Wort.' : 'In dieser Rubrik ist gerade kein Artikel erschienen.' ) . ' <a href="' . hdn_adresse() . '">Zur Titelseite</a></p></div></div>';
 	}
@@ -259,7 +279,7 @@ add_shortcode( 'holdirnews_vorspann', function () {
 	$name = get_the_author_meta( 'display_name', $p->post_author );
 	return ( '' !== trim( $p->post_excerpt ) && hdn_anriss( $p ) ? '<p class="hdn-vorspann">' . esc_html( hdn_anriss( $p ) ) . '</p>' : '' )
 		. ( hdn_ki( $p ) ? '<p class="hdn-kihinweis">Bild: Symbolbild, mit KI erzeugt.</p>' : '' )
-		. '<p class="hdn-angabe">' . ( $name ? 'Von ' . esc_html( $name ) . ', ' : '' ) . esc_html( get_the_date( 'j. F Y, H:i', $p ) ) . ' Uhr</p>';
+		. ( $name ? '<p class="hdn-angabe">Von ' . esc_html( $name ) . '</p>' : '' );
 } );
 add_shortcode( 'holdirnews_mehr', 'hdn_mehr' );
 /** Weitere Artikel unter einem Beitrag: zuerst aus derselben Rubrik. */
@@ -302,7 +322,7 @@ add_action( 'template_redirect', function () {
 	elseif ( preg_match( '#^/testmagazin/?$#', hdn_pfad() ) ) { $ziel = array( 'thema' => 'ratgeber' ); }
 	elseif ( is_category() && ! is_feed() ) {
 		$s    = (string) get_queried_object()->slug;
-		$ziel = array( 'thema' => 'berlin-brandenburg' === $s ? 'berlin' : ( 'nachrichten-aktuelles' === $s ? 'leben' : 'oneberlin' ) );
+		$ziel = array( 'thema' => 'berlin-brandenburg' === $s ? 'berlin' : ( 'nachrichten-aktuelles' === $s ? 'panorama' : 'oneberlin' ) );
 	}
 	if ( null !== $ziel ) {
 		wp_safe_redirect( add_query_arg( $ziel, home_url( '/news/' ) ), 301, 'HolDirNews' );
@@ -315,7 +335,8 @@ add_filter( 'pre_get_document_title', function ( $t ) {
 	if ( ! preg_match( '#^/news/?$#', hdn_pfad() ) ) { return $t; }
 	$r = hdn_rubriken();
 	if ( '' !== hdn_wert( 'suche' ) ) { return 'Suche – HolDirNews'; }
-	return 'horoskop' === hdn_wert( 'thema' ) ? 'Horoskop für heute: alle Sternzeichen – HolDirNews' : ( isset( $r[ hdn_wert( 'thema' ) ] ) ? $r[ hdn_wert( 'thema' ) ] . ' – HolDirNews' : 'HolDirNews – Nachrichten, Berlin, Leben und Ratgeber' );
+	$th = hdn_thema();
+	return 'horoskop' === $th ? 'Horoskop für heute: alle Sternzeichen – HolDirNews' : ( isset( $r[ $th ] ) ? $r[ $th ] . ' – HolDirNews' : 'HolDirNews – Nachrichten aus Berlin, Deutschland und der Welt' );
 }, 99 );
 add_filter( 'wp_robots', function ( $r ) {
 	if ( preg_match( '#^/news/?$#', hdn_pfad() ) && '' !== hdn_wert( 'suche' ) ) { $r['noindex'] = true; }
@@ -346,8 +367,39 @@ add_action( 'wp_footer', function () {
 	?>
 <script>(function(){var k=document.getElementById('hdn-ticker');if(!k)return;var l=k.querySelector('ol');
 function lade(){fetch('/wp-json/onenews/v1/live',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-var t=(j.ticker||[]).slice(0,6);l.textContent='';t.forEach(function(x){var li=document.createElement('li'),d=new Date(x.t*1000),z=document.createElement('time'),heute=d.toDateString()===new Date().toDateString();
-z.textContent=heute?d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('de-DE',{day:'numeric',month:'short'});li.appendChild(z);li.appendChild(document.createTextNode(String(x.x)));l.appendChild(li)});k.hidden=!t.length}).catch(function(){})}
+var t=(j.ticker||[]).slice(0,6);l.textContent='';t.forEach(function(x){var li=document.createElement('li');li.textContent=String(x.x);l.appendChild(li)});k.hidden=!t.length}).catch(function(){})}
 lade();setInterval(lade,60000)})();</script>
 	<?php
 } );
+
+/* Keine Uhrzeit und kein Datum an Meldungen; das Tagesdatum steht oben im Zeitungskopf. */
+add_filter( 'render_block', function ( $html, $block ) {
+	$name = isset( $block['blockName'] ) ? $block['blockName'] : '';
+	return in_array( $name, array( 'core/post-date', 'core/post-time-to-read' ), true ) && hdn_ist_zeitung() ? '' : $html;
+}, 10, 2 );
+
+/* Die Titelmeldung erscheint automatisch auch im Blog. Kurz warten, bis eine ganze Ausgabe veröffentlicht ist. */
+add_action( 'transition_post_status', function ( $neu, $alt, $p ) {
+	if ( 'publish' === $neu && 'publish' !== $alt && 'onenews_story' === $p->post_type && ! wp_next_scheduled( 'hdn_titel_in_den_blog' ) ) {
+		wp_schedule_single_event( time() + 10 * MINUTE_IN_SECONDS, 'hdn_titel_in_den_blog' );
+	}
+}, 10, 3 );
+add_action( 'hdn_titel_in_den_blog', function () {
+	$neueste = get_posts( array( 'post_type' => 'onenews_story', 'post_status' => 'publish', 'numberposts' => 1, 'orderby' => 'date', 'order' => 'DESC', 'has_password' => false ) );
+	if ( ! $neueste ) { return; }
+	$q = $neueste[0];
+	if ( get_posts( array( 'post_type' => 'post', 'post_status' => 'any', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_hdn_titelkopie', 'meta_value' => $q->ID ) ) ) { return; }
+	$kategorie = get_category_by_slug( 'nachrichten-aktuelles' );
+	$meta = array( '_hdn_titelkopie' => $q->ID, '_jetpack_dont_email_post_to_subs' => 1 );
+	if ( get_post_thumbnail_id( $q ) ) { $meta['_thumbnail_id'] = get_post_thumbnail_id( $q ); }
+	// Ohne angemeldeten Benutzer würde WordPress die Quellen-Links beschneiden.
+	kses_remove_filters();
+	wp_insert_post( wp_slash( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => $q->post_title, 'post_content' => $q->post_content,
+		'post_excerpt' => $q->post_excerpt, 'post_author' => $q->post_author, 'post_category' => $kategorie ? array( $kategorie->term_id ) : array(), 'meta_input' => $meta ) ) );
+	kses_init();
+} );
+/* Für Suchmaschinen zählt die Meldung in der Zeitung, nicht die Kopie im Blog. */
+add_filter( 'get_canonical_url', function ( $url, $p ) {
+	$quelle = (int) get_post_meta( $p->ID, '_hdn_titelkopie', true );
+	return $quelle && 'publish' === get_post_status( $quelle ) ? get_permalink( $quelle ) : $url;
+}, 10, 2 );
