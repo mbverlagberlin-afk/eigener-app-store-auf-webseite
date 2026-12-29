@@ -2,14 +2,14 @@
 /**
  * Plugin Name: HolDirNews
  * Description: Die Online-Zeitung HolDirNews (/news/): führt Blogbeiträge, OneNews-Meldungen und Magazinseiten auf einer Titelseite mit Rubriken, Tageshoroskop, Suche und Live-Bereich zusammen. Shortcodes: [holdirnews], [holdirnews_kopf], [holdirnews_rubrik], [holdirnews_vorspann], [holdirnews_mehr].
- * Version: 2.3.0
+ * Version: 2.4.0
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDN_VERSION  = '2.3.0';
+const HDN_VERSION  = '2.4.0';
 const HDN_MAGAZIN  = 'testmagazin'; // Seiten darunter sind Magazinbeiträge
 const HDN_JE_SEITE = 20;
 
@@ -154,7 +154,7 @@ function hdn_karte( $p, $art = 'text', $h = 'h3' ) {
 	$bild   = 'text' !== $art ? hdn_bild( $p ) : null;
 	$html   = '<article class="hdn-a hdn-' . $art . ( 'text' !== $art ? ' mit-bild' : '' ) . '">';
 	if ( $bild ) {
-		$html .= '<div class="hdn-bild' . ( $bild[2] ? ' hoch' : '' ) . '"><img src="' . esc_url( $bild[0] ) . '" alt="' . esc_attr( $bild[1] ) . '"' . ( 'aufmacher' === $art ? '' : ' loading="lazy"' ) . '>' . ( hdn_ki( $p ) ? '<span class="hdn-ki">Symbolbild · KI</span>' : '' ) . '</div>';
+		$html .= '<div class="hdn-bild' . ( $bild[2] ? ' hoch' : '' ) . '"><img src="' . esc_url( $bild[0] ) . '" alt="' . esc_attr( $bild[1] ) . '"' . ( 'aufmacher' === $art ? '' : ' loading="lazy"' ) . '>' . ( hdn_ki( $p ) ? '<span class="hdn-ki">Symbolbild · KI</span>' : '' ) . ( 'zeile' === $art ? '' : hdn_emoji_bild( $p->ID ) ) . '</div>';
 	} elseif ( 'text' !== $art ) {
 		$html .= '<div class="hdn-bild leer" aria-hidden="true"><span>' . esc_html( $name ) . '</span></div>';
 	}
