@@ -78,16 +78,17 @@ tippe('Für dich'); tippe('Apps suchen'); sh('input text radio'); time.sleep(3);
 zurueck(); tippe('Klangblick'); pruefe('App-Seite', warte('App holen', 20)); time.sleep(4); bild('11-appseite')
 pruefe('Ähnliche Apps', rolle_zu('Ähnliche Apps')); bild('12-aehnlich')
 sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow')
-start('--es ziel zechkumpel'); time.sleep(2); tippe('Zechkumpel: App holen')
+# Zechkumpel & Co. haben nur ARM-Teile und laufen auf dem x86-Testgerät mit Android 10 nicht, OneBerlinNews läuft überall
+start('--es ziel holdirnews'); time.sleep(2); tippe('OneBerlinNews: App holen')
 for _ in range(40):
-    if 'de.zechkumpel.app' in sh('pm list packages'): break
+    if 'de.onemultimedia.holdirnews' in sh('pm list packages'): break
     for k in ('Install', 'INSTALL', 'Installieren'):
         p = finde(k)
         if p: sh('input tap %d %d' % p); break
     time.sleep(2)
-pruefe('App aus dem Store installiert', 'de.zechkumpel.app' in sh('pm list packages'))
+pruefe('App aus dem Store installiert', 'de.onemultimedia.holdirnews' in sh('pm list packages'))
 pruefe('Knopf wechselt auf Öffnen', warte('Öffnen', 20))
-zurueck(); tippe('Meine Apps'); pruefe('Meine Apps zeigt Zechkumpel', warte('Zechkumpel', 10)); bild('13-meine')
+zurueck(); tippe('Meine Apps'); pruefe('Meine Apps zeigt OneBerlinNews', warte('OneBerlinNews', 10)); bild('13-meine')
 tippe('Info', letzte=True); pruefe('Info mit Datenschutz', warte('Über OneBerlinApps', 10)); bild('14-info')
 # eigenes Update
 stand('9.9.9', '2.apk')
