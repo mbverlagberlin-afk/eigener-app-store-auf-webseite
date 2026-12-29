@@ -157,7 +157,7 @@ function hdn_reaktion( WP_REST_Request $r ) {
 	// Reagieren geht bei Meldungen und bei Beiträgen im Leser-Ticker.
 	$ziel = 'hdn_leserpost' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ? $id : hdn_ziel( $id );
 	if ( ! $ziel || ! isset( HDN_REAKTIONEN[ $art ] ) ) { return hdn_fehler( 'Das geht hier nicht.' ); }
-	if ( ! hdn_bremse( 'r' . $ziel, 1, DAY_IN_SECONDS ) ) { return hdn_fehler( 'Du hast schon abgestimmt.' ); }
+	if ( ! hdn_bremse( 'r' . $art . $ziel, 30, DAY_IN_SECONDS ) ) { return hdn_fehler( 'Gerade kommen zu viele Stimmen aus deinem Netz.' ); }
 	update_post_meta( $ziel, '_hdn_r_' . $art, 1 + (int) get_post_meta( $ziel, '_hdn_r_' . $art, true ) );
 	return array( 'ok' => true );
 }
@@ -232,7 +232,8 @@ function url(p,q){return api+p+(api.indexOf('?')>-1?'&':'?')+q}
 function sende(p,d){return fetch(api+p,{method:'POST',body:d,credentials:'omit'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||'Das hat nicht geklappt.');return j})})}
 function zahlen(q,z){q.querySelectorAll('button').forEach(function(b){b.querySelector('b').textContent=z[b.getAttribute('data-art')]||0})}
 function leiste(id,z){var q=el('div','hdn-bz');Object.keys(ART).forEach(function(k){var b=el('button');b.type='button';b.setAttribute('data-art',k);b.setAttribute('aria-label',ART[k]);b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+BILD[k]+'</svg>';b.appendChild(el('b'));
-b.onclick=function(){var d=new FormData();d.append('post',id);d.append('art',k);sende('reaktion',d).then(function(){var n=b.querySelector('b');n.textContent=1+Number(n.textContent);b.classList.add('meins')}).catch(function(x){b.title=x.message})};q.appendChild(b)});zahlen(q,z);return q}
+var merk='hdn_r_'+id+'_'+k;try{if(localStorage.getItem(merk))b.classList.add('meins')}catch(x){}
+b.onclick=function(){if(b.classList.contains('meins'))return;b.classList.add('meins');var n=b.querySelector('b'),alt=Number(n.textContent);n.textContent=alt+1;var d=new FormData();d.append('post',id);d.append('art',k);sende('reaktion',d).then(function(){try{localStorage.setItem(merk,'1')}catch(x){}}).catch(function(x){b.classList.remove('meins');n.textContent=alt;b.title=x.message})};q.appendChild(b)});zahlen(q,z);return q}
 function lade(s){var post=s.getAttribute('data-leser'),zahl=s.getAttribute('data-ticker');
 fetch(url('leser',(post?'post='+post:'zahl='+zahl)+'&t='+Date.now()),{cache:'no-store',credentials:'omit'}).then(function(r){return r.json()}).then(function(j){
 if(post){if(!j.reaktionen)return;var q=document.querySelector('.hdn-bz.artikel');if(q)zahlen(q,j.reaktionen);else{q=leiste(post,j.reaktionen);q.classList.add('artikel');var fig=document.querySelector('.wp-block-post-featured-image');if(fig)fig.after(q);else s.prepend(q)}return}
