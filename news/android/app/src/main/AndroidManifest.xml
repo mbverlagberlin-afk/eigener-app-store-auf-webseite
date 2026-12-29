@@ -6,6 +6,7 @@
     <!-- Nur für die eigenen Updates -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Nur wenn „Neue Artikel melden“ eingeschaltet wird -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

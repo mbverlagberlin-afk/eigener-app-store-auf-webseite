@@ -1,6 +1,10 @@
 package de.onemultimedia.holdirnews;
 
 import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import android.webkit.ValueCallback;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
@@ -41,7 +45,8 @@ import android.widget.TextView;
 /** Die Zeitung mit fester Leiste unten, Teilen, Meldungen über neue Artikel und eigenen Updates. */
 public final class MainActivity extends Activity {
     static final String HAUS = "https://oneberlinmedia.de";
-    private static final String TITEL = HAUS + "/news/", THEMA = TITEL + "?thema=";
+    private static final String TITEL = HAUS + "/news/", THEMA = TITEL + "?thema=", IMMO = HAUS + "/immobilien/", MARKT = HAUS + "/markt/";
+    private static final int FOTOS = 2;
     static volatile boolean sichtbar;
 
     private float dichte;
@@ -53,6 +58,8 @@ public final class MainActivity extends Activity {
     private ImageView teilen;
     private Switch meldungen;
     private Dialog voll;
+    private ValueCallback<Uri[]> wartet;
+    private Uri kamerabild;
     private boolean kaputt, wollteUpdate;
     private long zurueckUm;
 
@@ -114,8 +121,8 @@ public final class MainActivity extends Activity {
         alles.addView(linie, new LinearLayout.LayoutParams(-1, dp(1)));
         LinearLayout leiste = new LinearLayout(this);
         leiste.addView(knopf(0, R.drawable.i_zeitung, "Titelseite", v -> gehe(TITEL)));
-        leiste.addView(knopf(1, R.drawable.i_ort, "Berlin", v -> gehe(THEMA + "berlin")));
-        leiste.addView(knopf(2, R.drawable.i_rat, "Ratgeber", v -> gehe(THEMA + "ratgeber")));
+        leiste.addView(knopf(1, R.drawable.i_haus, "Immobilien", v -> gehe(IMMO)));
+        leiste.addView(knopf(2, R.drawable.i_markt, "Kleinanzeigen", v -> gehe(MARKT)));
         leiste.addView(knopf(3, R.drawable.i_mehr, "Mehr", v -> zeigeMehr(true)));
         alles.addView(leiste);
         setContentView(alles);
@@ -212,15 +219,13 @@ public final class MainActivity extends Activity {
 
     private void markiereNach(String url) {
         if (url == null || mehr.getVisibility() == View.VISIBLE) return;
-        Uri u = Uri.parse(url);
-        String t = u.isHierarchical() ? u.getQueryParameter("thema") : null;
-        markiere("berlin".equals(t) ? 1 : "ratgeber".equals(t) || (u.getPath() != null && u.getPath().startsWith("/testmagazin")) ? 2 : 0);
+        markiere(url.startsWith(IMMO) ? 1 : url.startsWith(MARKT) ? 2 : 0);
     }
 
     /** Teilen geht bei Artikeln, nicht auf Übersichten. */
     private void zeigeTeilen(String url) {
         String p = url == null ? null : Uri.parse(url).getPath();
-        boolean artikel = p != null && p.length() > 1 && !p.matches("/(news|kontakt|impressum|datenschutzerklaerung|app-store)/?");
+        boolean artikel = p != null && p.length() > 1 && !p.matches("/(news|kontakt|impressum|datenschutzerklaerung|app-store|mein-konto.*|immobilien(/(tarife|objekt-einstellen|meine-objekte|objekte))?|markt(/(verkaufen|anzeige-aufgeben|meine-anzeigen|regeln))?)/?");
         teilen.setVisibility(artikel && mehr.getVisibility() != View.VISIBLE ? View.VISIBLE : View.INVISIBLE);
     }
 
@@ -275,9 +280,15 @@ public final class MainActivity extends Activity {
         l.setPadding(dp(20), dp(20), dp(20), dp(28));
         l.addView(text("Mehr", 28, true, R.color.text));
         zeile(l, "Nachrichten", THEMA + "nachrichten");
+        zeile(l, "Berlin", THEMA + "berlin");
+        zeile(l, "Ratgeber", THEMA + "ratgeber");
         zeile(l, "Leben", THEMA + "leben");
         zeile(l, "Horoskop", THEMA + "horoskop");
         zeile(l, "Neues von OneBerlin", THEMA + "oneberlin");
+        zeile(l, "Objekt anbieten", IMMO + "tarife/");
+        zeile(l, "Meine Objekte", IMMO + "meine-objekte/");
+        zeile(l, "Anzeige aufgeben", MARKT + "anzeige-aufgeben/");
+        zeile(l, "Meine Anzeigen", MARKT + "meine-anzeigen/");
         zeile(l, "Kontakt", HAUS + "/kontakt/");
         zeile(l, "Datenschutz", HAUS + "/datenschutzerklaerung/");
         zeile(l, "Impressum", HAUS + "/impressum/");
@@ -464,6 +475,28 @@ public final class MainActivity extends Activity {
             return true;
         }
 
+        /** Fotos für Anzeigen und Objekte: aufnehmen oder auswählen. */
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> ziel, FileChooserParams p) {
+            fertig(null);
+            wartet = ziel;
+            Intent wahl = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            Intent i = Intent.createChooser(wahl, "Foto aufnehmen oder auswählen");
+            kamerabild = null;
+            if (Build.VERSION.SDK_INT >= 29) try {
+                ContentValues w = new ContentValues();
+                w.put(MediaStore.Images.Media.DISPLAY_NAME, "OneBerlinNews-" + System.currentTimeMillis() + ".jpg");
+                w.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                kamerabild = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, w);
+                Intent k = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, kamerabild)
+                        .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                k.setClipData(ClipData.newRawUri("", kamerabild));
+                i.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{k});
+            } catch (RuntimeException e) { kamerabild = null; }
+            try { startActivityForResult(i, FOTOS); } catch (ActivityNotFoundException e) { fertig(null); }
+            return true;
+        }
+
         /** Live-Sendung und Videos im Vollbild. */
         @Override public void onShowCustomView(View v, CustomViewCallback zurueck) {
             if (voll != null) { zurueck.onCustomViewHidden(); return; }
@@ -473,6 +506,27 @@ public final class MainActivity extends Activity {
             voll.show();
         }
         @Override public void onHideCustomView() { if (voll != null) voll.dismiss(); }
+    }
+
+    private void fertig(Uri[] u) {
+        if (wartet != null) wartet.onReceiveValue(u);
+        wartet = null;
+    }
+
+    @Override protected void onActivityResult(int nr, int ergebnis, Intent i) {
+        if (nr != FOTOS) return;
+        Uri[] u = null;
+        if (ergebnis == RESULT_OK) {
+            if (i != null && i.getClipData() != null) {
+                u = new Uri[i.getClipData().getItemCount()];
+                for (int n = 0; n < u.length; n++) u[n] = i.getClipData().getItemAt(n).getUri();
+            } else if (i != null && i.getData() != null) u = new Uri[]{i.getData()};
+            else if (kamerabild != null) { u = new Uri[]{kamerabild}; kamerabild = null; }
+        }
+        // Nicht benutzter Platz für ein Kamerafoto
+        if (kamerabild != null) try { getContentResolver().delete(kamerabild, null, null); } catch (RuntimeException e) { /* schon weg */ }
+        kamerabild = null;
+        fertig(u);
     }
 
     // ---- Ablauf ----
@@ -498,6 +552,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (isFinishing()) Updater.anzeige = null;
         if (voll != null) voll.dismiss();
+        fertig(null);
         super.onDestroy();
     }
 

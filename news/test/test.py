@@ -44,6 +44,10 @@ def zum_widget():
         if any('anderes Sternzeichen' in x for x in texte()): return
         sh('input swipe 900 1200 100 1200 300'); time.sleep(2)
         if any('anderes Sternzeichen' in x for x in texte()): return
+def rolle_zu(t):  # „Mehr“ ist länger als der Bildschirm
+    for _ in range(4):
+        if finde(t): return
+        sh('input swipe 500 1700 500 900 400'); time.sleep(2)
 def nummer(): return re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P))[1]
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 
@@ -65,11 +69,11 @@ start(); pruefe('Startseite', warte('HOROSKOP', 90)); time.sleep(6); bild('start
 pruefe('Kopf der Webseite ist ausgeblendet', not any('OneNews' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
-for name, seite in (('Berlin', 'OneBerlinNews'), ('Ratgeber', 'Klarstein')):
+for name, seite in (('Immobilien', 'Finde dein neues'), ('Kleinanzeigen', 'Kaufen und verkaufen')):
     tippe(name); pruefe(name, warte(seite)); time.sleep(4); bild(name.lower())
 
 # Meldung über einen neuen Artikel: einschalten, Dienst anstoßen, antippen
-tippe('Mehr'); pruefe('Mehr', warte('Neue Artikel melden')); bild('mehr'); tippe('Neue Artikel melden')
+tippe('Mehr'); time.sleep(2); rolle_zu('Neue Artikel melden'); pruefe('Mehr', warte('Neue Artikel melden')); bild('mehr'); tippe('Neue Artikel melden')
 for _ in range(5):
     if API < 33 or any(tippe(t, 2) for t in ('Allow', 'Zulassen', 'ALLOW')): break
 time.sleep(2); pruefe('Meldungen sind an', any(n['text'].startswith('Neue Artikel melden') and n['checked'] == 'true' for n in knoten()))
@@ -140,7 +144,7 @@ start(); pruefe('Echte App startet', warte('HOROSKOP', 60)); time.sleep(8); bild
 sh('input swipe 500 1900 500 700 600'); time.sleep(3); bild('store2')
 sh(f"am start -n {P}/.MainActivity --es ziel 'https://oneberlinmedia.de/news/?thema=ratgeber'"); time.sleep(12); bild('store3')
 sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/testmagazin/klarstein-marcia/'); time.sleep(12); bild('store4')
-tippe('Mehr'); time.sleep(3)
+tippe('Mehr'); time.sleep(3); rolle_zu('Du hast'); rolle_zu('Nach Updates suchen')
 if finde('Nach Updates suchen'): tippe('Nach Updates suchen')
 pruefe('Echte App ist aktuell', warte('neueste Version', 30)); bild('store5')
 sys.exit(1 if fehler else 0)
