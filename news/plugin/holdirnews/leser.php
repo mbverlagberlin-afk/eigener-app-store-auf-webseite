@@ -27,10 +27,17 @@ function hdn_bremse( $art, $hoechstens, $dauer ) {
 	set_transient( $k, $n + 1, $dauer );
 	return true;
 }
+const HDN_EMOJIS = array( '👍', '❤️', '😂', '😮', '😢', '😠', '👏', '🔥' );
+
+/** Besteht der Text nur aus Emojis (und Leerzeichen)? */
+function hdn_nur_emoji( $text ) {
+	$bild = '\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{2B00}-\\x{2BFF}\\x{203C}\\x{2049}';
+	return (bool) preg_match( '/[' . $bild . ']/u', $text ) && (bool) preg_match( '/^[' . $bild . '\\x{FE0F}\\x{200D}\\x{20E3}\\x{E0020}-\\x{E007F}\\s]+$/u', $text );
+}
 /** Gibt den Grund zurück, warum ein Text nicht erscheinen darf, sonst ''. */
 function hdn_pruefe( $name, $text, $laenge ) {
 	if ( mb_strlen( $name ) < 2 || mb_strlen( $name ) > 40 ) { return 'Bitte gib einen Namen mit 2 bis 40 Zeichen an.'; }
-	if ( mb_strlen( $text ) < 3 || mb_strlen( $text ) > $laenge ) { return 'Bitte schreib zwischen 3 und ' . $laenge . ' Zeichen.'; }
+	if ( mb_strlen( $text ) < ( hdn_nur_emoji( $text ) ? 1 : 3 ) || mb_strlen( $text ) > $laenge ) { return 'Bitte schreib zwischen 3 und ' . $laenge . ' Zeichen.'; }
 	$alles = $name . ' ' . $text;
 	if ( preg_match( '#https?://|www\.|\b[\w-]+\.(de|com|net|org|ru|info|biz|io|xyz|shop|online)\b#iu', $alles ) ) { return 'Links sind nicht erlaubt.'; }
 	if ( preg_match( '#\b(arschloch|fotze|hurensohn|wichser|schlampe|missgeburt|nigger|kanake|sieg heil|heil hitler|fick dich|viagra|casino)#iu', $alles ) ) { return 'So kann der Beitrag nicht erscheinen. Bitte bleib sachlich.'; }
@@ -77,9 +84,14 @@ function hdn_senden( WP_REST_Request $r ) {
 	$name = trim( sanitize_text_field( (string) $r->get_param( 'name' ) ) );
 	$text = trim( sanitize_textarea_field( (string) $r->get_param( 'text' ) ) );
 	$ist_kommentar = (bool) $r->get_param( 'post' );
+	$dateien  = $r->get_file_params();
+	$mit_foto = ! $ist_kommentar && ! empty( $dateien['foto']['tmp_name'] );
+	// Nur Emojis ohne Foto: kein Name und kein Haken nötig.
+	$nur_emoji = ! $mit_foto && hdn_nur_emoji( $text );
+	if ( $nur_emoji && '' === $name ) { $name = 'Leser'; }
 	$grund = hdn_pruefe( $name, $text, $ist_kommentar ? 800 : 1500 );
 	if ( $grund ) { return hdn_fehler( $grund ); }
-	if ( '1' !== (string) $r->get_param( 'regeln' ) ) { return hdn_fehler( 'Bitte bestätige die Regeln.' ); }
+	if ( ! $nur_emoji && '1' !== (string) $r->get_param( 'regeln' ) ) { return hdn_fehler( 'Bitte bestätige die Regeln.' ); }
 	if ( ! hdn_bremse( 'kurz', 4, 10 * MINUTE_IN_SECONDS ) || ! hdn_bremse( 'tag', 20, DAY_IN_SECONDS ) ) { return hdn_fehler( 'Du hast gerade viel geschrieben. Bitte warte ein bisschen.' ); }
 
 	if ( $ist_kommentar ) {
@@ -88,14 +100,17 @@ function hdn_senden( WP_REST_Request $r ) {
 		// Ohne Freigabe sichtbar; was der Spamschutz aussortiert, bleibt aussortiert.
 		$frei = function ( $ok ) { return in_array( $ok, array( 'spam', 'trash' ), true ) || is_wp_error( $ok ) ? $ok : 1; };
 		add_filter( 'pre_comment_approved', $frei, 99 );
+		// Die Mengenbremse oben reicht. Gleiche Emojis von verschiedenen Lesern sind keine Doppelten.
+		add_filter( 'wp_is_comment_flood', '__return_false', 99 );
+		if ( $nur_emoji ) { add_filter( 'duplicate_comment_id', '__return_zero', 99 ); }
 		$id = wp_new_comment( wp_slash( array( 'comment_post_ID' => $ziel, 'comment_author' => $name, 'comment_author_email' => '', 'comment_author_url' => '',
 			'comment_content' => $text, 'comment_type' => 'comment', 'comment_parent' => 0, 'user_id' => 0, 'comment_author_IP' => '' ) ), true );
 		remove_filter( 'pre_comment_approved', $frei, 99 );
+		remove_filter( 'wp_is_comment_flood', '__return_false', 99 );
+		remove_filter( 'duplicate_comment_id', '__return_zero', 99 );
 		return is_wp_error( $id ) ? hdn_fehler( 'Das hat nicht geklappt: ' . wp_strip_all_tags( $id->get_error_message() ) ) : array( 'ok' => true );
 	}
 
-	$dateien = $r->get_file_params();
-	$mit_foto = ! empty( $dateien['foto']['tmp_name'] );
 	// Erst als Entwurf anlegen, damit nichts halb Fertiges erscheint.
 	$id = wp_insert_post( wp_slash( array( 'post_type' => 'hdn_leserpost', 'post_status' => 'draft', 'post_title' => $name, 'post_content' => $text ) ), true );
 	if ( is_wp_error( $id ) ) { return hdn_fehler( 'Das hat nicht geklappt. Bitte versuch es noch einmal.' ); }
@@ -174,12 +189,15 @@ add_action( 'rest_api_init', function () {
 
 function hdn_formular( $post_id ) {
 	$datenschutz = get_privacy_policy_url();
+	$emojis      = '';
+	foreach ( HDN_EMOJIS as $e ) { $emojis .= '<button type="button" data-emoji="' . $e . '">' . $e . '</button>'; }
 	return '<form class="hdn-form" data-post="' . (int) $post_id . '">'
-		. '<input name="name" maxlength="40" required placeholder="Dein Name oder Spitzname" aria-label="Dein Name" autocomplete="nickname">'
+		. '<input name="name" maxlength="40" placeholder="Dein Name (bei nur Emojis nicht nötig)" aria-label="Dein Name" autocomplete="nickname">'
 		. '<textarea name="text" rows="3" required maxlength="' . ( $post_id ? 800 : 1500 ) . '" placeholder="' . ( $post_id ? 'Deine Meinung zu dieser Meldung' : 'Was passiert gerade bei dir im Kiez?' ) . '" aria-label="Dein Text"></textarea>'
+		. '<div class="hdn-emojis" role="group" aria-label="Emoji einfügen">' . $emojis . '</div>'
 		. ( $post_id ? '' : '<label class="hdn-foto-wahl">Foto dazu (freiwillig)<input type="file" name="foto" accept="image/jpeg,image/png,image/webp"></label>' )
 		. '<input class="hdn-falle" name="webseite" tabindex="-1" autocomplete="off" aria-hidden="true">'
-		. '<label class="hdn-regeln"><input type="checkbox" name="regeln" value="1" required> <span>Ich bleibe fair, ' . ( $post_id ? '' : 'das Foto ist von mir und abgebildete Personen sind einverstanden, ' ) . 'und mein Beitrag darf sofort mit meinem Namen auf HolDirNews erscheinen.'
+		. '<label class="hdn-regeln"><input type="checkbox" name="regeln" value="1"> <span>Ich bleibe fair, ' . ( $post_id ? '' : 'das Foto ist von mir und abgebildete Personen sind einverstanden, ' ) . 'und mein Beitrag darf sofort mit meinem Namen auf HolDirNews erscheinen.'
 		. ( $datenschutz ? ' <a href="' . esc_url( $datenschutz ) . '">Datenschutz</a>' : '' ) . '</span></label>'
 		. '<button class="hdn-btn" type="submit">' . ( $post_id ? 'Kommentar posten' : 'Jetzt posten' ) . '</button><p class="hdn-status" role="status"></p></form>';
 }
@@ -220,7 +238,7 @@ li.appendChild(m);l.appendChild(li)});
 if(j.reaktionen)s.querySelectorAll('.hdn-reaktionen button').forEach(function(b){b.querySelector('b').textContent=j.reaktionen[b.getAttribute('data-art')]||0})}).catch(function(){})}
 document.querySelectorAll('[data-leser],[data-ticker]').forEach(function(s){lade(s);setInterval(function(){if(!document.hidden)lade(s)},60000);
 s.querySelectorAll('.hdn-reaktionen button').forEach(function(b){b.onclick=function(){var d=new FormData();d.append('post',s.getAttribute('data-leser'));d.append('art',b.getAttribute('data-art'));sende('reaktion',d).then(function(){lade(s)}).catch(function(e){b.title=e.message;b.classList.add('schon')})}});
-var f=s.querySelector('form');if(f)f.onsubmit=function(e){e.preventDefault();var d=new FormData(f),k=f.querySelector('[type=submit]'),st=f.querySelector('.hdn-status');
+var f=s.querySelector('form');if(f)f.querySelectorAll('[data-emoji]').forEach(function(b){b.onclick=function(){f.elements.text.value+=b.getAttribute('data-emoji')}});if(f)f.onsubmit=function(e){e.preventDefault();var d=new FormData(f),k=f.querySelector('[type=submit]'),st=f.querySelector('.hdn-status');
 if(f.getAttribute('data-post')!=='0')d.append('post',f.getAttribute('data-post'));k.disabled=true;st.textContent='Wird gesendet …';
 sende('leser',d).then(function(){f.reset();st.textContent='Danke, dein Beitrag ist online.';lade(s)}).catch(function(x){st.textContent=x.message}).then(function(){k.disabled=false})}})})();</script>
 	<?php
