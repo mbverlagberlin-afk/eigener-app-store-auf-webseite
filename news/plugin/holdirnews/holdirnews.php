@@ -223,6 +223,7 @@ function hdn_titelseite() {
 	if ( ! $auf ) { return $html . '<p class="hdn-leer">Noch sind keine Artikel erschienen.</p></div></div>'; }
 	$neben = $nimm( 3, $news );
 	$html .= '<div class="hdn-eins"><div class="hdn-auf">' . hdn_karte( $auf[0], 'aufmacher', 'h2' ) . '</div><div class="hdn-links">' . implode( '', array_map( function ( $p ) { return hdn_karte( $p, 'zeile' ); }, $neben ) ) . '</div></div>';
+	$html .= hdn_leser_kasten();
 	// Jede Rubrik zeigt ihre neuesten Meldungen der letzten vier Tage.
 	$grenze = wp_date( 'Y-m-d 00:00:00', time() - 4 * DAY_IN_SECONDS );
 	foreach ( array_keys( hdn_rubriken() ) as $k ) {
@@ -233,7 +234,7 @@ function hdn_titelseite() {
 		}
 		if ( $teil ) { $html .= hdn_ueberschrift( $k ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $teil ) ) . '</div>'; }
 	}
-	$html .= hdn_leser_kasten() . hdn_horoskop_vorschau() . '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside>';
+	$html .= hdn_horoskop_vorschau() . '<aside class="hdn-rechts"><section class="hdn-ticker" id="hdn-ticker" hidden><h2>Kurz gemeldet</h2><ol></ol></section>' . hdn_wetter() . '</aside>';
 	$ratgeber = $nimm( 3, function ( $p ) { return 'ratgeber' === hdn_rubrik( $p ); } );
 	if ( $ratgeber ) { $html .= hdn_ueberschrift( 'ratgeber' ) . '<div class="hdn-drei">' . implode( '', array_map( $foto, $ratgeber ) ) . '</div>'; }
 	return $html . '</div>' . hdn_app() . '</div>';
