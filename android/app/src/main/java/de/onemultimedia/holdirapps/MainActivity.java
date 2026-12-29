@@ -22,6 +22,8 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -70,7 +72,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         wurzel.addView(leiste, ui.lp(BREIT, HOCH));
         randlos(wurzel);
         setContentView(wurzel);
-        if (b != null) { seite = b.getInt("seite"); detail = b.getString("detail"); kategorie = b.getString("kategorie"); reiter = b.getInt("reiter"); if (b.getStringArray("entwurf") != null) entwurf = b.getStringArray("entwurf"); wort = b.getString("wort", ""); }
+        if (b != null) { seite = b.getInt("seite"); detail = b.getString("detail"); kategorie = b.getString("kategorie"); reiter = b.getInt("reiter"); if (b.getStringArray("entwurf") != null && b.getStringArray("entwurf").length == entwurf.length) entwurf = b.getStringArray("entwurf"); wort = b.getString("wort", ""); }
         else ziel(getIntent());
         baueLeiste();
         zeige();
@@ -665,37 +667,92 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
         s.addView(ui.text("Alle Preise sind Endpreise.", 14, 400, R.color.leise), ui.voll(8));
 
-        s.addView(ui.titel("Deine Idee"), ui.voll(28));
-        EditText name = eingabe("Name der App, falls du schon einen hast", 80, false), idee = eingabe("Was soll die App können?", 3000, true);
-        name.setText(entwurf[0]);
-        idee.setText(entwurf[1]);
-        merke(name, 0);
-        merke(idee, 1);
+        s.addView(ui.titel("Schick uns deine Idee"), ui.voll(28));
+        EditText kunde = feld(s, "Dein Name", 100, 3, false), email = feld(s, "Deine E-Mail-Adresse", 200, 4, false);
+        email.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        kunde.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PERSON_NAME | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        if (Build.VERSION.SDK_INT >= 26) { kunde.setAutofillHints(View.AUTOFILL_HINT_NAME); email.setAutofillHints(View.AUTOFILL_HINT_EMAIL_ADDRESS); }
+        EditText name = feld(s, "Name der App, falls du schon einen hast", 80, 0, false), idee = feld(s, "Was soll die App können?", 3000, 1, true);
         idee.setMinLines(4);
         idee.setMaxLines(12);
         idee.setGravity(Gravity.TOP);
-        s.addView(name, ui.voll(8));
-        s.addView(idee, ui.voll(8));
-        s.addView(schalter("Wartungsservice dazu", "Ich möchte auch dafür ein Angebot.", !entwurf[2].isEmpty(), an -> entwurf[2] = an ? "ja" : ""), ui.voll(8));
-        TextView m = ui.text("Es öffnet sich deine E-Mail-App mit dem fertigen Text. Die Anfrage kostet nichts und ist noch keine Bestellung.", 14, 400, R.color.leise);
+        s.addView(ui.text("Welches Paket passt?", 16, 700, R.color.text), ui.voll(18));
+        RadioGroup g = new RadioGroup(this);
+        for (String x : PAKETE) {
+            RadioButton k = new RadioButton(this);
+            k.setId(View.generateViewId());
+            k.setText(x);
+            k.setTextSize(16);
+            k.setTextColor(ui.farbe(R.color.text));
+            k.setMinHeight(ui.dp(48));
+            g.addView(k, new RadioGroup.LayoutParams(-1, -2));
+            if (x.equals(entwurf[5].isEmpty() ? PAKETE[0] : entwurf[5])) g.check(k.getId());
+            k.setOnCheckedChangeListener((v, an) -> { if (an) entwurf[5] = x; });
+        }
+        s.addView(g, ui.voll(4));
+        s.addView(schalter("Wartungsservice dazu", "Ich möchte auch den Wartungsservice.", !entwurf[2].isEmpty(), an -> entwurf[2] = an ? "ja" : ""), ui.voll(8));
+        s.addView(ui.text("Die Anfrage kostet nichts und ist noch keine Bestellung. Deine Angaben nutzen wir nur für deine Anfrage.", 14, 400, R.color.leise), ui.voll(8));
+        s.addView(verweis("Datenschutzerklärung", Laden.SEITE + "/datenschutzerklaerung/"), ui.voll(0));
+        TextView m = ui.text("", 15, 600, R.color.rot_text), b = knopf("Anfrage senden");
+        m.setVisibility(View.GONE);
+        m.setTextIsSelectable(true);
+        m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         s.addView(m, ui.voll(8));
-        TextView b = knopf("Anfrage senden");
+        s.addView(b, ui.voll(12));
+        long auf = System.currentTimeMillis();
         b.setOnClickListener(v -> {
-            String text = idee.getText().toString().trim(), n = name.getText().toString().trim();
-            if (text.isEmpty()) { m.setText("Bitte schreib zuerst kurz, was die App können soll."); m.setTextColor(ui.farbe(R.color.rot_text)); idee.requestFocus(); return; }
-            Uri mail = Uri.parse("mailto:kontakt@oneberlinmedia.de?subject=" + Uri.encode("App bestellen" + (n.isEmpty() ? "" : ": " + n)) + "&body=" + Uri.encode("Meine Idee:\n" + text + "\n\nWartungsservice: " + (entwurf[2].isEmpty() ? "nein" : "ja") + "\n"));
-            try { startActivity(new Intent(Intent.ACTION_SENDTO, mail)); }
-            catch (ActivityNotFoundException | SecurityException e) {
-                m.setText("Auf diesem Handy ist keine E-Mail-App eingerichtet. Schreib uns an kontakt@oneberlinmedia.de.");
-                m.setTextColor(ui.farbe(R.color.rot_text));
-                m.setTextIsSelectable(true);
-            }
+            EditText falsch = null;
+            String f = null, an = email.getText().toString().trim();
+            if (kunde.getText().toString().trim().isEmpty()) { falsch = kunde; f = "Bitte trag deinen Namen ein."; }
+            else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(an).matches()) { falsch = email; f = "Bitte prüfe deine E-Mail-Adresse."; }
+            else if (idee.getText().toString().trim().isEmpty()) { falsch = idee; f = "Bitte schreib kurz, was die App können soll."; }
+            if (f != null) { m.setText(f); m.setVisibility(View.VISIBLE); falsch.requestFocus(); return; }
+            JSONObject o = new JSONObject();
+            try {
+                o.put("art", "app").put("kunde", entwurf[3].trim()).put("email", an).put("name", entwurf[0].trim()).put("idee", entwurf[1].trim())
+                        .put("paket", entwurf[5].isEmpty() ? PAKETE[0] : entwurf[5]).put("wartung", !entwurf[2].isEmpty()).put("website", "").put("dauer", Math.max(3, (System.currentTimeMillis() - auf) / 1000));
+            } catch (org.json.JSONException e) { return; }
+            b.setEnabled(false);
+            b.setText("Wird gesendet …");
+            m.setVisibility(View.GONE);
+            InputMethodManager tastatur = getSystemService(InputMethodManager.class);
+            tastatur.hideSoftInputFromWindow(b.getWindowToken(), 0);
+            Laden.netz.execute(() -> {
+                String fehler = null;
+                try { Netz.sende(Laden.ANFRAGE, o.toString()); }
+                catch (java.io.IOException e) { fehler = (e.getMessage() == null || !e.getMessage().endsWith(".") ? "Das hat gerade nicht geklappt." : e.getMessage()) + " Du kannst uns auch direkt schreiben: kontakt@oneberlinmedia.de"; }
+                String warum = fehler;
+                Laden.haupt.post(() -> {
+                    if (isDestroyed()) return;
+                    b.setEnabled(true);
+                    b.setText("Anfrage senden");
+                    if (warum != null) { m.setText(warum); m.setVisibility(View.VISIBLE); return; }
+                    // Name und E-Mail-Adresse bleiben für eine weitere Anfrage stehen
+                    name.setText("");
+                    idee.setText("");
+                    new AlertDialog.Builder(this).setTitle("Danke, deine Anfrage ist angekommen").setMessage("Wir antworten dir per E-Mail an " + an + ".").setPositiveButton("Fertig", null).show();
+                });
+            });
         });
-        s.addView(b, ui.voll(16));
+    }
+
+    private static final String[] PAKETE = {"Weiß ich noch nicht", "Klein", "Standard", "Groß"};
+
+    /** Eingabefeld mit Beschriftung darüber. Der Inhalt landet im Entwurf. */
+    private EditText feld(LinearLayout s, String titel, int laenge, int nr, boolean mehrzeilig) {
+        TextView t = ui.text(titel, 16, 700, R.color.text);
+        EditText e = eingabe("", laenge, mehrzeilig);
+        e.setId(View.generateViewId());
+        t.setLabelFor(e.getId());
+        e.setText(entwurf[nr]);
+        merke(e, nr);
+        s.addView(t, ui.voll(18));
+        s.addView(e, ui.voll(2));
+        return e;
     }
 
     /** Was schon getippt ist, bleibt beim Drehen und Zurückgehen stehen. */
-    private String[] entwurf = {"", "", ""};
+    private String[] entwurf = {"", "", "", "", "", ""};
 
     private void merke(EditText e, int nr) {
         e.addTextChangedListener(new TextWatcher() {
@@ -1193,7 +1250,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         s.addView(ui.titel("Sicherheit"), ui.voll(28));
         s.addView(ui.text("Vor jeder Installation prüft OneBerlinApps, ob die Datei wirklich von OneBerlinMedia stammt und unverändert ist. Stimmt etwas nicht, wird sie nicht installiert.", 16, 400, R.color.text), ui.voll(8));
         s.addView(ui.titel("Datenschutz"), ui.voll(28));
-        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy. Holst du eine App, zählt oneberlinmedia.de einen Download dazu, ohne deinen Namen und ohne deine IP-Adresse zu speichern. Schreibst du eine Bewertung, sind Sterne, Name und Text für alle sichtbar.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser. Willst du eine eigene App bestellen, öffnet sich deine E-Mail-App. Gesendet wird erst, wenn du dort auf Senden tippst.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy. Holst du eine App, zählt oneberlinmedia.de einen Download dazu, ohne deinen Namen und ohne deine IP-Adresse zu speichern. Schreibst du eine Bewertung, sind Sterne, Name und Text für alle sichtbar.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser. Schickst du uns eine Anfrage für eine eigene App, gehen deine Angaben an oneberlinmedia.de. Wir speichern sie und nutzen sie nur, um dir zu antworten.", 16, 400, R.color.text), ui.voll(8));
         s.addView(verweis("Datenschutzerklärung", Laden.SEITE + "/datenschutzerklaerung/"), ui.voll(16));
         s.addView(verweis("Impressum", Laden.SEITE + "/impressum/"), ui.voll(0));
         s.addView(verweis("Kontakt", Laden.SEITE + "/kontakt/"), ui.voll(0));

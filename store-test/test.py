@@ -53,7 +53,12 @@ for d in ('katalog', 'img'): shutil.copytree(W / d, apk / d, dirs_exist_ok=True)
 (apk / 'oneberlinapps').mkdir(exist_ok=True)
 stand = lambda v, d: (apk / 'oneberlinapps/version.json').write_text(json.dumps(dict(version=v, apk='../' + d, sha256=hashlib.sha256((apk / d).read_bytes()).hexdigest())))
 stand('1.0.1', '1.apk')
-srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(apk)))
+anfragen = []
+class Server(http.server.SimpleHTTPRequestHandler):
+    def do_POST(self):  # die erste Anfrage scheitert, die zweite klappt
+        anfragen.append(json.loads(self.rfile.read(int(self.headers['Content-Length'])))); gut = len(anfragen) > 1
+        self.send_response(200 if gut else 500); self.end_headers(); self.wfile.write(b'{"ok":true}' if gut else b'kaputt')
+srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(Server, directory=str(apk)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 sh('input keyevent 82'); adb('logcat', '-c'); print(adb('install', str(apk / '1.apk')).strip())
 if API >= 33: sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
@@ -64,11 +69,28 @@ vor = texte(); sh('input swipe 950 700 150 700 300'); time.sleep(2); pruefe('Gro
 pruefe('Für dich empfohlen', rolle_zu('Für dich empfohlen')); bild('2-mitte')
 pruefe('Werbung oder Reihe Geld', rolle_zu('Geld und Haushalt')); time.sleep(4); bild('3-geld')
 pruefe('Reihe Hören', rolle_zu('Hören, lesen, schauen')); time.sleep(3); bild('4-hoeren')
+start() if 'Für dich' not in texte() else None
 pruefe('Bestellen auf der Startseite', rolle_zu('App bestellen')); bild('5-bestellen')
 tippe('App bestellen'); pruefe('Seite zum Bestellen', warte('So läuft es')); bild('6-bestellseite')
 pruefe('Kosten sichtbar', any('preis' in x or '€' in x for x in texte()))
 pruefe('Wartungsservice', rolle_zu('Wartungsservice'))
-rolle_zu('Anfrage senden'); tippe('Anfrage senden'); pruefe('Leere Anfrage geht nicht raus', warte('Bitte schreib zuerst', 10)); bild('7-formular')
+def fuelle(titel, text):
+    """Tippt in das Eingabefeld unter der Beschriftung."""
+    if not rolle_zu(titel): sh('input swipe 540 700 540 1500 300'); time.sleep(1)
+    k = knoten(); i = next((i for i, n in enumerate(k) if n['text'] == titel), None)
+    n = next((n for n in k[i:] if n['class'].endswith('EditText')), None) if i is not None else None
+    if not n: return False
+    a, b, c, d = map(int, re.findall(r'\d+', n['bounds'])); sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2)); time.sleep(1.5)
+    sh('input text ' + text); time.sleep(1); sh('input keyevent 111'); time.sleep(1); return True
+rolle_zu('Anfrage senden'); tippe('Anfrage senden'); pruefe('Leere Anfrage geht nicht raus', warte('Bitte trag deinen Namen ein.', 10) and not anfragen); bild('7-formular')
+sh('input keyevent 111'); time.sleep(1); start('--es ziel bestellen') if not finde('Anfrage senden') else None
+for _ in range(3): sh('input swipe 540 700 540 1500 300')
+time.sleep(1)
+pruefe('Felder ausfüllen', all([fuelle('Dein Name', 'Eva%sTest'), fuelle('Deine E-Mail-Adresse', 'eva@example.org'), fuelle('Was soll die App können?', 'Ein%sTest')])); bild('7b-ausgefuellt')
+pruefe('Paket wählen', rolle_zu('Standard') and tippe('Standard', 5)); rolle_zu('Anfrage senden'); bild('7c-paket'); tippe('Anfrage senden')
+pruefe('Fehler wird gezeigt', warte('direkt schreiben', 15)); bild('7d-fehler'); rolle_zu('Anfrage senden'); tippe('Anfrage senden')
+pruefe('Bestätigung', warte('Danke, deine Anfrage ist angekommen', 15)); bild('7e-danke'); tippe('Fertig'); a = anfragen[-1] if anfragen else {}; print(a)
+pruefe('Anfrage vollständig', len(anfragen) == 2 and (a['art'], a['kunde'], a['email'], a['idee'], a['paket'], a['wartung']) == ('app', 'Eva Test', 'eva@example.org', 'Ein Test', 'Standard', False))
 zurueck(); zurueck() if finde('Anfrage senden') else None
 start(); tippe('Apps', letzte=True); time.sleep(1)
 tippe('Bestenliste'); pruefe('Bestenliste führt Klangblick', warte('Klangblick', 10)); time.sleep(2); bild('8-bestenliste')
