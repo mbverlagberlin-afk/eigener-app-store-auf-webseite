@@ -74,11 +74,12 @@ public final class MainActivity extends Activity {
 
         LinearLayout kopf = new LinearLayout(this);
         kopf.setGravity(Gravity.CENTER_VERTICAL);
-        kopf.setPadding(dp(16), dp(6), dp(6), dp(6));
+        kopf.setPadding(dp(12), dp(6), dp(6), dp(6));
+        kopf.setBackgroundColor(getColor(R.color.schwarz));
         ImageView symbol = new ImageView(this);
         symbol.setImageResource(R.drawable.symbol);
-        kopf.addView(symbol, new LinearLayout.LayoutParams(dp(32), dp(32)));
-        TextView name = text("OneBerlinNews", 20, true, R.color.text);
+        kopf.addView(symbol, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        TextView name = text("OneBerlinNews", 21, true, android.R.color.white);
         name.setLetterSpacing(-.03f);
         name.setPadding(dp(10), 0, 0, 0);
         kopf.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
@@ -86,8 +87,8 @@ public final class MainActivity extends Activity {
         teilen.setImageResource(R.drawable.i_teilen);
         teilen.setScaleType(ImageView.ScaleType.CENTER);
         teilen.setContentDescription("Artikel teilen");
-        teilen.setImageTintList(ColorStateList.valueOf(getColor(R.color.text)));
-        teilen.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), null, null));
+        teilen.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        teilen.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), null, null));
         teilen.setVisibility(View.INVISIBLE);
         teilen.setOnClickListener(v -> teile());
         kopf.addView(teilen, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -97,7 +98,7 @@ public final class MainActivity extends Activity {
         band = new LinearLayout(this);
         band.setGravity(Gravity.CENTER_VERTICAL);
         band.setPadding(dp(16), dp(8), dp(10), dp(8));
-        band.setBackgroundColor(getColor(R.color.gelb));
+        band.setBackgroundColor(getColor(R.color.grau));
         band.setVisibility(View.GONE);
         alles.addView(band);
 
@@ -112,7 +113,7 @@ public final class MainActivity extends Activity {
         mehr.addView(mehrInhalt());
         mitte.addView(mehr);
         balken = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        balken.setProgressTintList(ColorStateList.valueOf(getColor(R.color.gelb)));
+        balken.setProgressTintList(ColorStateList.valueOf(getColor(R.color.rot)));
         mitte.addView(balken, new FrameLayout.LayoutParams(-1, dp(4), Gravity.TOP));
         alles.addView(mitte, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -126,7 +127,7 @@ public final class MainActivity extends Activity {
         leiste.addView(knopf(3, R.drawable.i_mehr, "Mehr", v -> zeigeMehr(true)));
         alles.addView(leiste);
         setContentView(alles);
-        raender(alles, linie, leiste);
+        raender(alles, kopf, linie, leiste);
 
         richteWebEin(web);
         web.setWebChromeClient(new Rahmen());
@@ -138,23 +139,25 @@ public final class MainActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private void raender(View alles, View linie, View leiste) {
+    private void raender(View alles, View kopf, View linie, View leiste) {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             WindowInsetsController w = getWindow().getInsetsController();
-            int hell = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            if (w != null) w.setSystemBarsAppearance(hell, hell);
+            int oben = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS, unten = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (w != null) w.setSystemBarsAppearance(unten, oben | unten);  // weiße Zeichen auf dem schwarzen Kopf
             alles.setOnApplyWindowInsetsListener((v, i) -> {
                 Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()), t = i.getInsets(WindowInsets.Type.ime());
                 boolean tippt = t.bottom > s.bottom;
-                v.setPadding(s.left, s.top, s.right, Math.max(s.bottom, t.bottom));
+                v.setPadding(s.left, 0, s.right, Math.max(s.bottom, t.bottom));
+                kopf.setPadding(dp(12), s.top + dp(6), dp(6), dp(6));
                 leiste.setVisibility(tippt ? View.GONE : View.VISIBLE);
                 linie.setVisibility(leiste.getVisibility());
                 return WindowInsets.CONSUMED;
             });
         } else {
+            getWindow().setStatusBarColor(getColor(R.color.schwarz));
             alles.setFitsSystemWindows(true);
-            alles.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            alles.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
     }
 
@@ -194,7 +197,7 @@ public final class MainActivity extends Activity {
         k.setOrientation(LinearLayout.VERTICAL);
         k.setGravity(Gravity.CENTER);
         k.setMinimumHeight(dp(60));
-        k.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22D3091C), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+        k.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22CC0204), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
         ImageView i = new ImageView(this);
         i.setImageResource(bild);
         k.addView(i, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -278,17 +281,27 @@ public final class MainActivity extends Activity {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(dp(20), dp(20), dp(20), dp(28));
-        l.addView(text("Mehr", 28, true, R.color.text));
-        zeile(l, "Nachrichten", THEMA + "nachrichten");
-        zeile(l, "Berlin", THEMA + "berlin");
-        zeile(l, "Ratgeber", THEMA + "ratgeber");
-        zeile(l, "Leben", THEMA + "leben");
-        zeile(l, "Horoskop", THEMA + "horoskop");
-        zeile(l, "Neues von OneBerlin", THEMA + "oneberlin");
+        l.addView(text("Rubriken", 28, true, R.color.text));
+        String[][] rubriken = {{"Berlin", "berlin"}, {"Blaulicht Berlin", "blaulicht"}, {"News", "aktuell"}, {"Politik", "politik"}, {"Wirtschaft", "wirtschaft"}, {"Sport", "sport"},
+                {"Leute", "leute"}, {"Leben", "leben"}, {"Ratgeber", "ratgeber"}, {"Horoskop", "horoskop"}, {"Leser-Ticker", "leser"}, {"In eigener Sache", "oneberlin"}};
+        for (int i = 0; i < rubriken.length; i += 2) {
+            LinearLayout paar = new LinearLayout(this);
+            for (int j = i; j < i + 2; j++) {
+                LinearLayout halb = new LinearLayout(this);
+                halb.setOrientation(LinearLayout.VERTICAL);
+                zeile(halb, rubriken[j][0], THEMA + rubriken[j][1]);
+                LinearLayout.LayoutParams m = new LinearLayout.LayoutParams(0, -2, 1);
+                if (j > i) m.leftMargin = dp(20);
+                paar.addView(halb, m);
+            }
+            l.addView(paar);
+        }
+        gruppe(l, "Immobilien und Kleinanzeigen");
         zeile(l, "Objekt anbieten", IMMO + "tarife/");
         zeile(l, "Meine Objekte", IMMO + "meine-objekte/");
         zeile(l, "Anzeige aufgeben", MARKT + "anzeige-aufgeben/");
         zeile(l, "Meine Anzeigen", MARKT + "meine-anzeigen/");
+        gruppe(l, "Über uns");
         zeile(l, "Kontakt", HAUS + "/kontakt/");
         zeile(l, "Datenschutz", HAUS + "/datenschutzerklaerung/");
         zeile(l, "Impressum", HAUS + "/impressum/");
@@ -340,6 +353,12 @@ public final class MainActivity extends Activity {
         NeuDienst.stelle(this, darf);
         meldungen.setChecked(darf);
         if (!darf) android.widget.Toast.makeText(this, "Erlaube Meldungen in den Einstellungen deines Handys.", android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    private void gruppe(LinearLayout l, String name) {
+        TextView t = text(name, 20, true, R.color.text);
+        t.setPadding(0, dp(28), 0, dp(6));
+        l.addView(t);
     }
 
     private void zeile(LinearLayout l, String name, String url) {

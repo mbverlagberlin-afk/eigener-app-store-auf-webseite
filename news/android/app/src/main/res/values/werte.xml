@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OneBerlinNews</string>
-    <color name="rot">#D3091C</color>
-    <color name="gelb">#FFC629</color>
-    <color name="text">#1C1413</color>
-    <color name="leise">#665855</color>
-    <color name="linie">#E6DBD8</color>
+    <color name="rot">#CC0204</color>
+    <color name="schwarz">#050506</color>
+    <color name="grau">#F4F4F4</color>
+    <color name="text">#111111</color>
+    <color name="leise">#555555</color>
+    <color name="linie">#DEDEDE</color>
     <!-- Widget, dunkle Farben in values-night -->
     <string name="widget_text">Dein Tageshoroskop und die neuesten Schlagzeilen</string>
     <color name="w_grund">#FFFFFF</color>
-    <color name="w_text">#1C1413</color>
-    <color name="w_linie">#E6DBD8</color>
-    <color name="w_rot">#D3091C</color>
+    <color name="w_text">#111111</color>
+    <color name="w_linie">#DEDEDE</color>
+    <color name="w_rot">#CC0204</color>
     <style name="WidgetZeile">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">48dp</item>

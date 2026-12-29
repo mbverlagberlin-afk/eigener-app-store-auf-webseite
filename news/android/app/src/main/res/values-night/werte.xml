@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="w_grund">#1F1A19</color>
-    <color name="w_text">#F4ECEA</color>
-    <color name="w_linie">#443A38</color>
+    <color name="w_grund">#1A1A1A</color>
+    <color name="w_text">#F2F2F2</color>
+    <color name="w_linie">#3D3D3D</color>
     <color name="w_rot">#FF6B6B</color>
 </resources>

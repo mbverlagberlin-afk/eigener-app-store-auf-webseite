@@ -73,7 +73,7 @@ for name, seite in (('Immobilien', 'Finde dein neues'), ('Kleinanzeigen', 'Kaufe
     tippe(name); pruefe(name, warte(seite)); time.sleep(4); bild(name.lower())
 
 # Meldung über einen neuen Artikel: einschalten, Dienst anstoßen, antippen
-tippe('Mehr'); time.sleep(2); rolle_zu('Neue Artikel melden'); pruefe('Mehr', warte('Neue Artikel melden')); bild('mehr'); tippe('Neue Artikel melden')
+tippe('Mehr'); time.sleep(2); bild('mehr'); pruefe('Rubrik Blaulicht Berlin', any('Blaulicht Berlin' == t for t in texte())); rolle_zu('Neue Artikel melden'); pruefe('Mehr', warte('Neue Artikel melden')); bild('mehr2'); tippe('Neue Artikel melden')
 for _ in range(5):
     if API < 33 or any(tippe(t, 2) for t in ('Allow', 'Zulassen', 'ALLOW')): break
 time.sleep(2); pruefe('Meldungen sind an', any(n['text'].startswith('Neue Artikel melden') and n['checked'] == 'true' for n in knoten()))
