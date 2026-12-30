@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0",
-  "build": 10000,
-  "apk": "HolDirPartner.apk?v=1.0.0",
-  "size": 137220,
-  "sha256": "8f3b47791f7555cd267ac2d4ed0cd12aa2cfc26d02731b877f3a7e233ccf0b11",
+  "version": "1.1.0",
+  "build": 10100,
+  "apk": "HolDirPartner.apk?v=1.1.0",
+  "size": 167551,
+  "sha256": "bab1f4844e1dda2f23bc5b1c049821133fb53df7c5678e35fa31f9a583326414",
   "neu": [
-    "Erste Version"
+    "Neuer Name und neues Logo: OneBerlinPartner"
   ]
 }
