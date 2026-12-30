@@ -1,10 +1,10 @@
 {
-  "version": "1.1.0",
-  "build": 10100,
-  "apk": "RundumheldMobil.apk?v=1.1.0",
-  "size": 402181,
-  "sha256": "a9810aae51acf221c3980dd307df058f9aa38d49723adb21a79ad3b16600d95f",
+  "version": "1.1.1",
+  "build": 10101,
+  "apk": "RundumheldMobil.apk?v=1.1.1",
+  "size": 403941,
+  "sha256": "8563df5e5f3a70f2dcfd199cc8062fb29615ff8746c40196f9bb60acf721807e",
   "neu": [
-    "Übersicht aller gesicherten Dateien: ansehen, alles auswählen und vom Handy löschen"
+    "Eigene Seite nur für gesicherte Dateien, immer auf der Startseite: alles auswählen und vom Handy löschen, auch tausende auf einmal."
   ]
 }
