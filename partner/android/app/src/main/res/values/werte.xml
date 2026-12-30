@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">HolDirPartner</string>
-    <color name="rot">#D3091C</color>
-    <color name="gelb">#FFC629</color>
-    <color name="text">#1C1413</color>
-    <color name="leise">#665855</color>
-    <color name="linie">#E6DBD8</color>
+    <string name="app_name">OneBerlinPartner</string>
+    <color name="rot">#0F4C5C</color>
+    <color name="gelb">#F2B083</color>
+    <color name="text">#12262B</color>
+    <color name="leise">#4E6167</color>
+    <color name="linie">#D3DEDC</color>
     <style name="Thema" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

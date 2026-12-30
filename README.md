@@ -95,12 +95,12 @@ Beide Bereiche gehören zu OneBerlinNews. Eigene Namen und eigene Apps dafür gi
 - `update/`: aktuelle Version. Neue Version mit `python3 bonblick/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 9, 12, 14 und 16 mit nachgebauten Bon-Fotos (`bons.py`)
 
-## HolDirPartner (Partnernetzwerk)
+## OneBerlinPartner (Partnernetzwerk, früher HolDirPartner)
 
 `partner/` gehört zu https://oneberlinmedia.de/partner/ (früher AffiNetOne, `/affinetone/` leitet weiter):
 
-- `logo/`: Logo, Symbol und Kachel. `node partner/logo/bauen.js` erzeugt sie aus `symbol.svg`.
-- `plugin/holdirpartner/`: WordPress-Plugin für Kopf, Farben, neuen Namen, Weiterleitung und Ansicht in der App. Konten, Tracking, Provisionen und Abos verwaltet weiter das Plugin „AffiNetOne Netzwerk“. Den alten Namen in Texten, Produktnamen und E-Mails ersetzt das Plugin beim Anzeigen; Tracking-Codes bleiben unverändert.
+- `logo/`: `oneberlinpartner.webp` ist das Logo. `python3 partner/logo/bauen.py` macht daraus alle Größen für Webseite, Store und App.
+- Das WordPress-Plugin wird im Repo `neugestaltung-der-webseite` unter `plugins/holdirpartner/` gepflegt, `plugin/holdirpartner/` hier ist ein alter Stand. Es ist zuständig für Kopf, Farben, neuen Namen, Weiterleitung und Ansicht in der App. Konten, Tracking, Provisionen und Abos verwaltet weiter das Plugin „AffiNetOne Netzwerk“. Den alten Namen in Texten, Produktnamen und E-Mails ersetzt das Plugin beim Anzeigen; Tracking-Codes bleiben unverändert.
 - `android/`: die App (Paket `de.onemultimedia.holdirpartner`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates, Dateiauswahl und Herunterladen von Berichten
 - `update/`: aktuelle Version. Neue Version mit `python3 partner/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
