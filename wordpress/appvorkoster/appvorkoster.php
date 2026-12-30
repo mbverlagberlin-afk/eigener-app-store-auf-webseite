@@ -2,13 +2,13 @@
 /**
  * Plugin Name: AppVorkoster
  * Description: Tester für neue Apps: Anmeldung mit Bestätigung per E-Mail, Tester-Datenbank, E-Mail-Liste für die Google Play Console und Einladungen. Shortcode [appvorkoster], eingebaut in OneBerlinApps (/app-store/#app-test). Verwaltung im Hauptmenü „AppVorkoster“.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
 
-const AVK_VERSION     = '1.2.0';
+const AVK_VERSION     = '1.2.1';
 const AVK_NAME        = 'AppVorkoster';
 const AVK_ABSENDER    = 'OneBerlinApps'; // So heißt der Test für Besucher.
 const AVK_TESTER      = 12; // Google: so viele Tester ...
@@ -77,6 +77,8 @@ add_action( 'avk_taeglich', function () {
 
 function avk_apps( $nur_suchende = false ) {
 	$a = (array) get_option( 'avk_apps', array() );
+	// Gespeicherter alter Name; auch E-Mails und die Handy-App sollen den neuen zeigen.
+	if ( 'Klangblick' === ( $a['klangblick']['name'] ?? '' ) ) { $a['klangblick']['name'] = 'OneBerlinMusic'; }
 	return $nur_suchende ? array_filter( $a, function ( $x ) { return ! empty( $x['sucht'] ); } ) : $a;
 }
 function avk_testlink( $app ) { return 'https://play.google.com/apps/testing/' . rawurlencode( $app['paket'] ); }
