@@ -81,6 +81,7 @@ public final class MainActivity extends Activity {
     private List<Datei> gesichert = new ArrayList<>();
     private final Set<Datei> gesichertWahl = new LinkedHashSet<>();
     private Runnable gesichertStand;
+    private boolean gesichertFertig;
     private int gesichertLadung, gesichertOben, ohneOrt;
     private int gruppe, ladung;
     private boolean wollteUpdate, gefragt;
@@ -148,7 +149,7 @@ public final class MainActivity extends Activity {
         raeumen.setPadding(u.dp(16), u.dp(4), u.dp(12), u.dp(8));
         raeumText = u.text("Gesicherte Dateien", 15, true, R.color.gut);
         raeumen.addView(raeumText, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView raeumTaste = u.taste("Ansehen und löschen", false, v -> oeffneGesicherte());
+        TextView raeumTaste = u.taste("Ansehen und löschen", true, v -> oeffneGesicherte());
         raeumTaste.setMinHeight(u.dp(48));
         raeumen.addView(raeumTaste);
         raeumen.setVisibility(View.GONE);
@@ -370,6 +371,7 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (nr != gesichertLadung || isDestroyed()) return;
                 gesichert = l;
+                gesichertFertig = true;
                 ohneOrt = o.size();
                 gesichertWahl.retainAll(m);
                 raeumText.setText(l.isEmpty() ? "Gesicherte Dateien" : gesicherte(l.size()) + ", " + Kacheln.groesse(summe(l)));
@@ -427,7 +429,7 @@ public final class MainActivity extends Activity {
         a[0] = new Kacheln(this, u, gesichertWahl, tippen, nr -> { gesichertOben = g.getFirstVisiblePosition(); zeigeGross(a[0].liste, nr, gesichertWahl, tippen, this::gesicherteWieder); });
         g.setAdapter(a[0]);
         s.addView(g, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView nichts = u.absatz("Hier siehst du nur, was du mit dieser App gesichert hast und was noch auf dem Handy liegt. Im Moment ist nichts da. Was du mit einer anderen App oder per Kabel kopiert hast, erkennt sie nicht.", 20);
+        TextView nichts = u.absatz("", 20);
         nichts.setPadding(u.dp(20), u.dp(8), u.dp(20), 0);
         s.addView(nichts, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -456,6 +458,7 @@ public final class MainActivity extends Activity {
             boolean ortFehlt = ohneOrt > 0 && !hat(Manifest.permission.ACCESS_MEDIA_LOCATION), ordnerFehlt = !Environment.isExternalStorageManager();
             String x = ohneOrt == 0 ? "" : (ohneOrt == 1 ? "1 gesichertes Foto fehlt hier" : ohneOrt + " gesicherte Fotos und Videos fehlen hier") + (ortFehlt ? ", weil die App den Aufnahmeort nicht lesen darf." : ", weil der Aufnahmeort nicht mitgesichert wurde. Sende sie noch einmal, dann stehen sie auch hier.");
             if (!ortFehlt && ordnerFehlt) x += (x.isEmpty() ? "" : "\n") + "Dokumente und WhatsApp fehlen hier, bis du den Zugriff auf alle Dateien erlaubst.";
+            nichts.setText(gesichertFertig ? "Hier siehst du nur, was du mit dieser App gesichert hast und was noch auf dem Handy liegt. Im Moment ist nichts da. Was du mit einer anderen App oder per Kabel kopiert hast, erkennt sie nicht." : "Gesicherte Dateien werden gesucht …");
             fehlt.setText(x);
             fehlt.setVisibility(x.isEmpty() ? View.GONE : View.VISIBLE);
             freigeben.setText(ortFehlt ? "Aufnahmeort erlauben" : "Zugriff erlauben");
@@ -749,7 +752,7 @@ public final class MainActivity extends Activity {
                         .setPositiveButton("Neu wählen", (d, w) -> aufStick()).setNegativeButton("Trotzdem kopieren", (d, w) -> sende(z, "diesen Ordner")).show();
             } else sende(z, "den Speicher");
         } else if (nr == LOESCHEN) {
-            if (e == RESULT_OK) { zuLoeschen.removeAll(imDialog); imDialog.forEach(wahl::remove); entfernt(imDialog.size());
+            if (e == RESULT_OK) { zuLoeschen.removeAll(new LinkedHashSet<>(imDialog)); imDialog.forEach(wahl::remove); entfernt(imDialog.size());
                 // Android fragt höchstens für 1000 Dateien auf einmal.
                 List<Datei> rest = new ArrayList<>();
                 for (Datei d : zuLoeschen) if (d.uri != null) rest.add(d);
@@ -838,6 +841,7 @@ public final class MainActivity extends Activity {
     // ---- Vom Handy löschen ----
 
     private void loesche() {
+        if (zuLoeschen.size() > 100) hinweisKurz("Einen Moment, " + dateien(zuLoeschen.size()) + " werden geprüft.");
         List<Datei> alle = new ArrayList<>(zuLoeschen);
         netz.execute(() -> {
             List<Datei> medien = new ArrayList<>(), ordner = new ArrayList<>();
@@ -854,14 +858,20 @@ public final class MainActivity extends Activity {
         if (!ordner.isEmpty()) {
             new AlertDialog.Builder(this).setTitle(dateien(ordner.size()) + " löschen?").setMessage("Die Dateien sind danach vom Handy weg und nur noch dort, wohin du sie übertragen hast.")
                     .setNegativeButton("Behalten", null).setPositiveButton("Löschen", (x, w) -> {
-                        List<Datei> weg = new ArrayList<>();
-                        List<String> pfade = new ArrayList<>();
-                        for (Datei d : ordner) if (d.unveraendert(this) && d.pfad.delete()) { weg.add(d); pfade.add(d.pfad.getPath()); }
-                        android.media.MediaScannerConnection.scanFile(this, pfade.toArray(new String[0]), null, null);
-                        zuLoeschen.removeAll(weg);
-                        weg.forEach(wahl::remove);
-                        entfernt(weg.size());
-                        if (!medien.isEmpty()) loescheMedien(medien);
+                        // Tausende Dateien brauchen Zeit, darum nicht im Vordergrund
+                        netz.execute(() -> {
+                            Set<Datei> weg = new LinkedHashSet<>();
+                            List<String> pfade = new ArrayList<>();
+                            for (Datei d : ordner) if (d.unveraendert(this) && d.pfad.delete()) { weg.add(d); pfade.add(d.pfad.getPath()); }
+                            for (int i = 0; i < pfade.size(); i += 500) android.media.MediaScannerConnection.scanFile(getApplicationContext(), pfade.subList(i, Math.min(i + 500, pfade.size())).toArray(new String[0]), null, null);
+                            runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                zuLoeschen.removeAll(weg);
+                                wahl.removeAll(weg);
+                                entfernt(weg.size());
+                                if (!medien.isEmpty()) loescheMedien(medien);
+                            });
+                        });
                     }).show();
         } else loescheMedien(medien);
     }
