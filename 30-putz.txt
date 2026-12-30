@@ -1,0 +1,180 @@
+OK      schnellpruefung (64 s)
+OK      einzelauswahl (32 s)
+OK      nur_fotos (33 s)
+FEHLER  kalender: Testserien fehlen: {'Putzen'}, Termine: Row: 0 title=Zahnarzt, rrule=NULL, lastDate=1798706696716
+Row: 1 title=Zahnarzt, rrule=NULL, lastDate=1798706696716
+Row: 2 title=Zahnarzt, rrule=NULL, lastDate=1798706696716
+Row: 3 title=Uralt, rrule=NULL, lastDate=1729500296716
+Row: 4 title=Neu, rrule=NULL, lastDate=1798793096716
+Row: 5 title=Gestern, rrule=NULL, lastDate=1798533896716
+Row: 6 title=Vorhin, rrule=NULL, lastDate=1798609496716
+Row: 7 title=Heute, rrule=NULL, lastDate=1798675200000
+Row: 8 title=Kurs, rrule=FREQ=WEEKLY;COUNT=5, lastDate=1775119496000
+Row: 9 title=Umzug, rrule=FREQ=WEEKLY;COUNT=2, lastDate=1781945096000
+Row: 10 title=Verlegt, rrule=NULL, lastDate=1799052296716
+Row: 11 title=Serie, rrule=FREQ=WEEKLY, lastDate=NULL
+Row: 12 title=Serie, rrule=FREQ=WEEKLY, lastDate=NULL
+Row: 13 title=Zaehlkurs, rrule=FREQ=WEEKLY;COUNT=60, lastDate=1816166696000
+Row: 14 title=Zweiwoechig, rrule=FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH, lastDate=NULL
+Row: 15 title=Monatlich, rrule=FREQ=MONTHLY, lastDate=NULL
+Row: 16 title=Taeglich, rrule=FREQ=DAILY, lastDate=NULL
+Row: 17 title=Jahrestag, rrule=FREQ=YEARLY, lastDate=NULL
+Row: 18 title=Putzen, rrule=FREQ=WEEKLY, lastDate=NULL
+Row: 19 title=Putzverlegt, rrule=NULL, lastDate=1794300296716
+OK      anrufe (40 s)
+OK      sms (97 s)
+OK      gesperrt (0 s)
+OK      apps_und_cache (40 s)
+OK      widgets (99 s)
+OK      umschalter (18 s)
+OK      kein_absturz (0 s)
+--------- beginning of main
+12-30 07:50:59.836  1106  2651 W GCoreFlp: No location to return for getLastLocation()
+--------- beginning of system
+12-30 07:50:59.864   493   535 W ActivityManager: Slow operation: 61ms so far, now at startProcess: returned from zygote!
+12-30 07:50:59.864   493   535 W ActivityManager: Slow operation: 61ms so far, now at startProcess: done updating battery stats
+12-30 07:50:59.864   493   535 W ActivityManager: Slow operation: 61ms so far, now at startProcess: building log message
+12-30 07:50:59.864   493   535 W ActivityManager: Slow operation: 61ms so far, now at startProcess: starting to update pids map
+12-30 07:50:59.864   493   535 W ActivityManager: Slow operation: 61ms so far, now at startProcess: done updating pids map
+12-30 07:50:59.886  1953  2242 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.googlequicksearchbox/files/sharedminusonemodule/shared/SharedMinusOneData.pb.tmp
+12-30 07:50:59.916 12275 12275 W rundumheldmobi: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:00.563 12310 12310 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:00.563 12310 12310 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:00.563 12310 12310 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:00.563 12310 12310 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:00.548 12310 12310 W app_process: type=1400 audit(0.0:1076): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:00.560 12310 12310 W app_process: type=1400 audit(0.0:1077): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:00.659  1953  2229 W SearchServiceCore: Abort, client detached.
+12-30 07:51:00.736 12310 12310 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:00.560 12310 12310 W app_process: type=1400 audit(0.0:1078): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:00.560 12310 12310 W app_process: type=1400 audit(0.0:1079): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:00.766  1106  3041 W .gms.persisten: Long monitor contention with owner netscheduler-queue-handler (2677) at int apkp.a(apki, aamz)(:com.google.android.gms@201817023@20.18.17 (040800-311416286):128) waiters=0 in int apkp.c(aphr) for 123ms
+12-30 07:51:00.771 12310 12310 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:01.796 12310 12310 W AccessibilityNodeInfoDumper: Fetch time: 4ms
+12-30 07:51:01.797   493  1823 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@89dfb71
+12-30 07:51:02.468 12328 12328 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:02.468 12328 12328 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:02.468 12328 12328 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:02.468 12328 12328 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:02.460 12328 12328 W app_process: type=1400 audit(0.0:1080): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:02.464 12328 12328 W app_process: type=1400 audit(0.0:1083): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:02.601 12328 12328 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:02.611 12328 12328 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:02.632   493  3635 W ActivityTaskManager: Tried to set launchTime (0) < mLastActivityLaunchTime (536267)
+12-30 07:51:03.659   426   426 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-30 07:51:03.659   426   426 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-30 07:51:03.882 12352 12352 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:03.882 12352 12352 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:03.882 12352 12352 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:03.882 12352 12352 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:03.876 12352 12352 W app_process: type=1400 audit(0.0:1084): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:03.876 12352 12352 W app_process: type=1400 audit(0.0:1085): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:03.876 12352 12352 W app_process: type=1400 audit(0.0:1087): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:03.914 12352 12352 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:03.920 12352 12352 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:04.949 12352 12352 W AccessibilityNodeInfoDumper: Fetch time: 9ms
+12-30 07:51:04.949   493  3781 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@eaf1166
+12-30 07:51:05.436 12372 12372 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:05.436 12372 12372 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:05.436 12372 12372 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:05.436 12372 12372 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:05.432 12372 12372 W app_process: type=1400 audit(0.0:1088): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:05.432 12372 12372 W app_process: type=1400 audit(0.0:1091): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:05.466 12372 12372 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:05.471 12372 12372 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:06.490 12372 12372 W AccessibilityNodeInfoDumper: Fetch time: 6ms
+12-30 07:51:06.490   493  1828 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@a1798a1
+12-30 07:51:06.936 12389 12389 W app_process: type=1400 audit(0.0:1092): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:06.940 12389 12389 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:06.940 12389 12389 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:06.940 12389 12389 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:06.941 12389 12389 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:06.936 12389 12389 W app_process: type=1400 audit(0.0:1093): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:06.936 12389 12389 W app_process: type=1400 audit(0.0:1095): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:06.969 12389 12389 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:06.973 12389 12389 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:07.019   493  3635 W ActivityTaskManager: Duplicate finish request for r=ActivityRecord{2c4cd19 u0 de.onemultimedia.rundumheldmobil/.putz.PutzActivity t24 f}}
+12-30 07:51:07.209   903   917 W System  : A resource failed to call release. 
+12-30 07:51:07.209   903   917 W System  : A resource failed to call release. 
+12-30 07:51:08.231 12411 12411 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:08.231 12411 12411 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:08.231 12411 12411 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:08.231 12411 12411 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:08.228 12411 12411 W app_process: type=1400 audit(0.0:1096): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:08.228 12411 12411 W app_process: type=1400 audit(0.0:1099): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:08.262 12411 12411 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:08.268 12411 12411 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:09.009   493  3781 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-30 07:51:09.019   493  3781 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-30 07:51:09.113   493  2056 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-30 07:51:09.113   493  2056 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-30 07:51:09.127   493  3635 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-30 07:51:09.287 12411 12411 W AccessibilityNodeInfoDumper: Fetch time: 4ms
+12-30 07:51:09.127   493  3635 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-30 07:51:09.287   493  3635 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@cdba957
+12-30 07:51:09.942 12437 12437 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:09.942 12437 12437 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:09.942 12437 12437 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:09.942 12437 12437 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:09.936 12437 12437 W app_process: type=1400 audit(0.0:1100): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:09.936 12437 12437 W app_process: type=1400 audit(0.0:1101): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:09.936 12437 12437 W app_process: type=1400 audit(0.0:1103): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:09.973 12437 12437 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:09.978 12437 12437 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:10.994 12437 12437 W AccessibilityNodeInfoDumper: Fetch time: 5ms
+12-30 07:51:10.994   493  3635 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@1737b72
+12-30 07:51:11.469 12454 12454 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:11.469 12454 12454 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:11.469 12454 12454 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:11.469 12454 12454 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:11.464 12454 12454 W app_process: type=1400 audit(0.0:1104): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:11.464 12454 12454 W app_process: type=1400 audit(0.0:1107): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:11.500 12454 12454 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:11.506 12454 12454 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:11.544   493  3635 W ActivityTaskManager: Tried to set launchTime (0) < mLastActivityLaunchTime (538974)
+12-30 07:51:12.000   426   426 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-30 07:51:12.764 12477 12477 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:12.764 12477 12477 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:12.764 12477 12477 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:12.764 12477 12477 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:12.760 12477 12477 W app_process: type=1400 audit(0.0:1108): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:12.760 12477 12477 W app_process: type=1400 audit(0.0:1110): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:12.760 12477 12477 W app_process: type=1400 audit(0.0:1111): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:12.794 12477 12477 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:12.799 12477 12477 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:13.829 12477 12477 W AccessibilityNodeInfoDumper: Fetch time: 9ms
+12-30 07:51:13.830   493  1316 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@f3bdaf7
+12-30 07:51:14.292 12494 12494 W app_process: type=1400 audit(0.0:1112): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:14.295 12494 12494 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:14.295 12494 12494 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:14.295 12494 12494 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:14.296 12494 12494 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:14.292 12494 12494 W app_process: type=1400 audit(0.0:1113): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:14.292 12494 12494 W app_process: type=1400 audit(0.0:1115): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:14.325 12494 12494 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:14.330 12494 12494 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-30 07:51:14.334   493   526 E RemoteAugmentedAutofillService: Bad service name for flags 1048704: com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiAugmentedAutofillService
+12-30 07:51:14.555   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.558   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.558   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.559   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.559   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.559   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.559   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.560   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.560   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:14.560   493   504 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-30 07:51:15.875 12512 12512 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-30 07:51:15.875 12512 12512 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-30 07:51:15.875 12512 12512 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-30 07:51:15.875 12512 12512 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-30 07:51:15.872 12512 12512 W app_process: type=1400 audit(0.0:1116): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:15.872 12512 12512 W app_process: type=1400 audit(0.0:1119): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=152 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-30 07:51:15.907 12512 12512 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-30 07:51:15.913 12512 12512 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+--------- beginning of kernel
+12-30 07:51:16.160     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=300000 cc=10 chg=a
+12-30 07:51:16.533   426   426 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-30 07:51:16.751     0     0 W perfetto: disabled ftrace
+12-30 07:51:16.927 12512 12512 W AccessibilityNodeInfoDumper: Fetch time: 4ms
+12-30 07:51:16.928   493   815 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@c86edc7
