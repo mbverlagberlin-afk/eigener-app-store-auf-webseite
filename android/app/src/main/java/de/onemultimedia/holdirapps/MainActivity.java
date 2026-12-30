@@ -819,8 +819,9 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     private void testFormular(LinearLayout s, JSONArray apps, String einwilligung) {
         if (apps.length() == 0) { s.addView(ui.text("Zurzeit suchen wir keine Tester. Schau bald wieder vorbei.", 16, 400, R.color.text), ui.voll(0)); return; }
-        TextView welche = ui.titel("Welche Apps möchtest du testen?");
-        s.addView(welche, ui.voll(0));
+        TextView m = ui.text("", 15, 600, R.color.rot_text);
+        m.setVisibility(View.GONE);
+        s.addView(ui.titel("Welche Apps möchtest du testen?"), ui.voll(0));
         Set<String> wahl = new LinkedHashSet<>();
         for (String x : entwurf[8].split(",")) if (!x.isEmpty()) wahl.add(x);
         for (int i = 0; i < apps.length(); i++) {
@@ -829,7 +830,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             String id = a.optString("id");
             CheckBox k = haken(a.optString("name") + "\n" + a.optString("text"));
             k.setChecked(wahl.contains(id));
-            k.setOnCheckedChangeListener((v, an) -> { if (an) wahl.add(id); else wahl.remove(id); entwurf[8] = android.text.TextUtils.join(",", wahl); });
+            k.setOnCheckedChangeListener((v, an) -> { m.setVisibility(View.GONE); if (an) wahl.add(id); else wahl.remove(id); entwurf[8] = android.text.TextUtils.join(",", wahl); });
             s.addView(k, ui.voll(i == 0 ? 10 : 4));
         }
         EditText email = feld(s, "E-Mail deines Google-Kontos", 190, 6, false);
@@ -840,10 +841,10 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         EditText name = feld(s, "Vorname (freiwillig)", 40, 7, false);
         name.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PERSON_NAME | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         CheckBox ja = haken(einwilligung);
+        ja.setOnCheckedChangeListener((v, an) -> m.setVisibility(View.GONE));
         s.addView(ja, ui.voll(18));
         s.addView(verweis("Was passiert mit meinen Daten?", Laden.SEITE + "/app-store/#app-test"), ui.voll(4));
-        TextView m = ui.text("", 15, 600, R.color.rot_text), b = knopf("Als Tester anmelden");
-        m.setVisibility(View.GONE);
+        TextView b = knopf("Als Tester anmelden");
         m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         s.addView(m, ui.voll(8));
         s.addView(b, ui.voll(12));
