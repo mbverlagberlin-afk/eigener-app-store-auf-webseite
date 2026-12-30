@@ -190,7 +190,7 @@ pruefe('Dokumente, WhatsApp und Video gelöscht', not da('/sdcard/Documents/Eink
 
 # Übersicht: Gesichertes aus allen Bereichen später ansehen, auswählen und löschen
 adb('push', str(D / 'Lied.wav'), '/sdcard/Music/'); sh('content call --uri content://media --method scan_volume --arg external_primary'); time.sleep(3)
-tippe('Fotos'); warte('10 Dateien', 20); pruefe('Ohne Gesichertes keine Übersicht', not finde('Ansehen und löschen'))
+tippe('Fotos'); warte('10 Dateien', 20); tippe('Ansehen und löschen'); pruefe('Übersicht ohne Gesichertes erklärt sich', warte('Im Moment ist nichts da', 15)); sh('input keyevent 4'); time.sleep(1)
 tippe_teil('Wiese.jpg, '); tippe('Musik'); warte('Lied.wav', 20); tippe_teil('Lied.wav, '); tippe('An PC senden'); pruefe('Foto und Lied gesichert', warte('Alles gesichert', 60)); tippe('Fertig')
 sh(f'am force-stop {P}'); start(); pruefe('Gesichertes aus zwei Bereichen gezählt', warte('2 gesicherte Dateien', 30)); time.sleep(2); bild('gesicherte')
 tippe('Ansehen und löschen'); pruefe('Übersicht öffnet sich', warte('Nichts ausgewählt', 15))
@@ -198,7 +198,7 @@ tippe('Wiese.jpg groß ansehen'); pruefe('Große Ansicht aus der Übersicht', wa
 tippe('Alles auswählen'); pruefe('Alles ausgewählt', warte('Nichts auswählen', 10)); time.sleep(2); bild('uebersicht')
 tippe('Vom Handy löschen'); pruefe('Übersicht danach leer', erlaube('Im Moment ist nichts da', 40)); bild('uebersicht-leer')
 pruefe('Nur das Gesicherte ist weg', not da('/sdcard/DCIM/Camera/Wiese.jpg') and not da('/sdcard/Music/Lied.wav') and da('/sdcard/DCIM/Camera/Garten.jpg') and gleich('Wiese.jpg', E))
-sh('input keyevent 4'); time.sleep(2); pruefe('Hinweis ist wieder weg', not finde('Ansehen und löschen'))
+sh('input keyevent 4'); time.sleep(2); pruefe('Knopf zur Übersicht bleibt', finde('Ansehen und löschen'))
 
 # PC nicht erreichbar: verständlicher Hinweis, nichts wird zum Löschen angeboten
 pc.kill(); pc.wait(); sh(f'am force-stop {P}'); start(); tippe('Fotos'); warte('9 Dateien', 20); tippe_teil('Garten.jpg, '); tippe('An PC senden')

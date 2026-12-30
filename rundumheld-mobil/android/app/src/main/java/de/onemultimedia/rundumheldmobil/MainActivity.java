@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
     private List<Datei> gesichert = new ArrayList<>();
     private final Set<Datei> gesichertWahl = new LinkedHashSet<>();
     private Runnable gesichertStand;
-    private int gesichertLadung, gesichertOben;
+    private int gesichertLadung, gesichertOben, ohneOrt;
     private int gruppe, ladung;
     private boolean wollteUpdate, gefragt;
     private SendeDienst.Auftrag gezeigt;
@@ -146,7 +146,7 @@ public final class MainActivity extends Activity {
 
         raeumen = u.reihe();
         raeumen.setPadding(u.dp(16), u.dp(4), u.dp(12), u.dp(8));
-        raeumText = u.text("", 15, true, R.color.gut);
+        raeumText = u.text("Gesicherte Dateien", 15, true, R.color.gut);
         raeumen.addView(raeumText, new LinearLayout.LayoutParams(0, -2, 1));
         TextView raeumTaste = u.taste("Ansehen und löschen", false, v -> oeffneGesicherte());
         raeumTaste.setMinHeight(u.dp(48));
@@ -247,10 +247,14 @@ public final class MainActivity extends Activity {
         return nurTeil() || hat(gruppe == Datei.FOTO ? Manifest.permission.READ_MEDIA_IMAGES : gruppe == Datei.VIDEO ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_MEDIA_AUDIO);
     }
 
+    private void frageOrdner() {
+        try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+        catch (ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
+    }
+
     private void frage() {
         if (gruppe >= Datei.DOKUMENT) {
-            try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
-            catch (ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
+            frageOrdner();
             return;
         }
         List<String> l = new ArrayList<>();
@@ -266,7 +270,9 @@ public final class MainActivity extends Activity {
         super.onRequestPermissionsResult(nr, p, e);
         if (nr != ERLAUBNIS) return;
         // Nach zweimal Nein fragt Android nicht mehr, dann hilft nur die Einstellung.
-        if (!darf() && p.length > 0 && !shouldShowRequestPermissionRationale(p[0]) && gefragt)
+        boolean nurOrt = p.length == 1 && p[0].equals(Manifest.permission.ACCESS_MEDIA_LOCATION) && !hat(p[0]);
+        if (nurOrt) gefragt = true;
+        if ((nurOrt || !darf()) && p.length > 0 && !shouldShowRequestPermissionRationale(p[0]) && gefragt)
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
         lade();
     }
@@ -292,6 +298,8 @@ public final class MainActivity extends Activity {
         int nr = ++ladung, g = gruppe;
         auffrischen();
         sammleGesicherte();
+        // Immer da, sobald Dateien zu sehen sind, auch wenn noch nichts gesichert ist
+        raeumen.setVisibility(darf() ? View.VISIBLE : View.GONE);
         if (!darf()) {
             String[] warum = {"Damit du deine Fotos hier siehst und auswählen kannst, braucht die App deine Erlaubnis.", "Damit du deine Videos hier siehst und auswählen kannst, braucht die App deine Erlaubnis.",
                     "Damit du deine Musik hier siehst und auswählen kannst, braucht die App deine Erlaubnis.",
@@ -354,16 +362,17 @@ public final class MainActivity extends Activity {
     private void sammleGesicherte() {
         int nr = ++gesichertLadung;
         netz.execute(() -> {
-            Set<Datei> m = new LinkedHashSet<>(); // WhatsApp-Bilder stehen auch unter Fotos
-            if (!Gesichert.leer(this)) for (int g = 0; g < 5; g++) for (Datei d : Sammlung.lade(this, g)) if (Gesichert.darfWeg(this, d)) m.add(d);
+            Set<Datei> m = new LinkedHashSet<>(), o = new LinkedHashSet<>(); // WhatsApp-Bilder stehen auch unter Fotos
+            if (!Gesichert.leer(this)) for (int g = 0; g < 5; g++) for (Datei d : Sammlung.lade(this, g)) if (Gesichert.ist(this, d)) (Gesichert.darfWeg(this, d) ? m : o).add(d);
+            o.removeAll(m);
             List<Datei> l = new ArrayList<>(m);
             l.sort((a, b) -> Long.compare(b.datum, a.datum));
             runOnUiThread(() -> {
                 if (nr != gesichertLadung || isDestroyed()) return;
                 gesichert = l;
+                ohneOrt = o.size();
                 gesichertWahl.retainAll(m);
-                raeumText.setText(gesicherte(l.size()) + ", " + Kacheln.groesse(summe(l)));
-                raeumen.setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
+                raeumText.setText(l.isEmpty() ? "Gesicherte Dateien" : gesicherte(l.size()) + ", " + Kacheln.groesse(summe(l)));
                 if (gesichertStand != null) gesichertStand.run();
             });
         });
@@ -397,6 +406,14 @@ public final class MainActivity extends Activity {
         z.addView(alle);
         s.addView(z);
 
+        // Sagt, was hier fehlt und warum, statt es still wegzulassen
+        TextView fehlt = u.absatz("", 6), freigeben = u.taste("", false, null);
+        fehlt.setPadding(u.dp(16), 0, u.dp(16), 0);
+        s.addView(fehlt);
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
+        fp.setMargins(u.dp(16), u.dp(4), u.dp(16), u.dp(10));
+        s.addView(freigeben, fp);
+
         GridView g = new GridView(this);
         g.setSelector(android.R.color.transparent);
         g.setVerticalSpacing(u.dp(8));
@@ -410,7 +427,7 @@ public final class MainActivity extends Activity {
         a[0] = new Kacheln(this, u, gesichertWahl, tippen, nr -> { gesichertOben = g.getFirstVisiblePosition(); zeigeGross(a[0].liste, nr, gesichertWahl, tippen, this::gesicherteWieder); });
         g.setAdapter(a[0]);
         s.addView(g, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView nichts = u.absatz("Hier siehst du alles, was du mit dieser App gesichert hast und was noch auf dem Handy liegt. Im Moment ist nichts da.", 20);
+        TextView nichts = u.absatz("Hier siehst du nur, was du mit dieser App gesichert hast und was noch auf dem Handy liegt. Im Moment ist nichts da. Was du mit einer anderen App oder per Kabel kopiert hast, erkennt sie nicht.", 20);
         nichts.setPadding(u.dp(20), u.dp(8), u.dp(20), 0);
         s.addView(nichts, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -436,6 +453,14 @@ public final class MainActivity extends Activity {
             weg.setEnabled(!wahlLeer);
             weg.setAlpha(wahlLeer ? .4f : 1);
             f.setVisibility(leer ? View.GONE : View.VISIBLE);
+            boolean ortFehlt = ohneOrt > 0 && !hat(Manifest.permission.ACCESS_MEDIA_LOCATION), ordnerFehlt = !Environment.isExternalStorageManager();
+            String x = ohneOrt == 0 ? "" : (ohneOrt == 1 ? "1 gesichertes Foto fehlt hier" : ohneOrt + " gesicherte Fotos und Videos fehlen hier") + (ortFehlt ? ", weil die App den Aufnahmeort nicht lesen darf." : ", weil der Aufnahmeort nicht mitgesichert wurde. Sende sie noch einmal, dann stehen sie auch hier.");
+            if (!ortFehlt && ordnerFehlt) x += (x.isEmpty() ? "" : "\n") + "Dokumente und WhatsApp fehlen hier, bis du den Zugriff auf alle Dateien erlaubst.";
+            fehlt.setText(x);
+            fehlt.setVisibility(x.isEmpty() ? View.GONE : View.VISIBLE);
+            freigeben.setText(ortFehlt ? "Aufnahmeort erlauben" : "Zugriff erlauben");
+            freigeben.setVisibility(ortFehlt || ordnerFehlt ? View.VISIBLE : View.GONE);
+            freigeben.setOnClickListener(v -> { if (ortFehlt) requestPermissions(new String[]{Manifest.permission.ACCESS_MEDIA_LOCATION}, ERLAUBNIS); else frageOrdner(); });
         };
         lege(s, () -> gesichertStand = null);
         gesichertStand = stand;
