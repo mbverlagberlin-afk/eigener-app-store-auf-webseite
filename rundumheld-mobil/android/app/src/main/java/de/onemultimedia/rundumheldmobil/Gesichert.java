@@ -12,6 +12,7 @@ import java.util.Set;
 
 /** Merkt sich, welche Dateien schon übertragen sind. Bleibt nur auf dem Handy. */
 final class Gesichert {
+    private static final String OHNE_ORT = "ohne Ort|";
     private static Set<String> menge;
 
     private Gesichert() {}
@@ -26,10 +27,23 @@ final class Gesichert {
         return menge.contains(zeile(d));
     }
 
+    /** Löschen nur, wenn die Datei vollständig ankam. Ohne Aufnahmeort übertragene Fotos bleiben auf dem Handy. */
+    static synchronized boolean darfWeg(Context c, Datei d) { return ist(c, d) && !menge.contains(OHNE_ORT + zeile(d)) && d.vollstaendig(c); }
+
     static synchronized void merke(Context c, Datei d) {
-        if (ist(c, d)) return;
-        menge.add(zeile(d));
-        try (FileOutputStream o = new FileOutputStream(ort(c), true)) { o.write((zeile(d) + "\n").getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { /* nur eine Merkhilfe */ }
+        boolean neu = !ist(c, d);
+        if (!d.vollstaendig(c)) { if (neu) schreibe(c, OHNE_ORT + zeile(d)); }
+        else if (menge.contains(OHNE_ORT + zeile(d))) {
+            // Jetzt mit Aufnahmeort angekommen: Der alte Vermerk gilt nicht mehr.
+            menge.remove(OHNE_ORT + zeile(d));
+            try { Files.write(ort(c).toPath(), menge, StandardCharsets.UTF_8); } catch (IOException e) { /* nur eine Merkhilfe */ }
+        }
+        if (neu) schreibe(c, zeile(d));
+    }
+
+    private static void schreibe(Context c, String zeile) {
+        menge.add(zeile);
+        try (FileOutputStream o = new FileOutputStream(ort(c), true)) { o.write((zeile + "\n").getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { /* nur eine Merkhilfe */ }
     }
 
     private static String zeile(Datei d) { return d.schluessel().replace('\n', ' '); }

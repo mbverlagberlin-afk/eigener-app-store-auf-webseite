@@ -64,13 +64,13 @@ public final class MainActivity extends Activity {
     private final LinearLayout[] reiter = new LinearLayout[5];
     private Bau u;
     private FrameLayout buehne;
-    private LinearLayout band, unten, updateFeld, werbung;
+    private LinearLayout band, unten, updateFeld, werbung, raeumen;
     private WebView banner;
     private View leiste;
     private Werbung anzeige;
     private int werbungHoehe;
     private boolean werbungZu;
-    private TextView zahl, alleTaste, unterzeile;
+    private TextView zahl, alleTaste, unterzeile, raeumText;
     private GridView gitter;
     private Kacheln kacheln;
     private FrameLayout leer;
@@ -138,6 +138,16 @@ public final class MainActivity extends Activity {
         alleTaste.setOnClickListener(v -> alle());
         z.addView(alleTaste);
         alles.addView(z);
+
+        raeumen = u.reihe();
+        raeumen.setPadding(u.dp(16), u.dp(4), u.dp(12), u.dp(8));
+        raeumText = u.text("", 15, true, R.color.gut);
+        raeumen.addView(raeumText, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView raeumTaste = u.taste("Vom Handy löschen", false, v -> { zuLoeschen = gesicherte(); loesche(); });
+        raeumTaste.setMinHeight(u.dp(48));
+        raeumen.addView(raeumTaste);
+        raeumen.setVisibility(View.GONE);
+        alles.addView(raeumen);
 
         FrameLayout mitte = new FrameLayout(this);
         gitter = new GridView(this);
@@ -332,6 +342,13 @@ public final class MainActivity extends Activity {
         auffrischen();
     }
 
+    /** Was schon übertragen ist und weg darf: aus der Auswahl oder, wenn nichts ausgewählt ist, aus dem ganzen Bereich. */
+    private List<Datei> gesicherte() {
+        List<Datei> l = new ArrayList<>();
+        for (Datei d : wahl.isEmpty() ? kacheln.liste : wahl) if (Gesichert.darfWeg(this, d)) l.add(d);
+        return l;
+    }
+
     private static String dateien(int n) { return n == 1 ? "1 Datei" : n + " Dateien"; }
 
     private void auffrischen() {
@@ -345,6 +362,11 @@ public final class MainActivity extends Activity {
         zahl.setText(dateien(wahl.size()) + ", " + Kacheln.groesse(g));
         unten.setVisibility(wahl.isEmpty() ? View.GONE : View.VISIBLE);
         leiste.setVisibility(wahl.isEmpty() ? View.VISIBLE : View.GONE);
+        List<Datei> weg = SendeDienst.laeuft() ? new ArrayList<>() : gesicherte();
+        g = 0;
+        for (Datei d : weg) g += d.groesse;
+        raeumText.setText((weg.size() == 1 ? "1 gesicherte Datei, " : weg.size() + " gesicherte Dateien, ") + Kacheln.groesse(g));
+        raeumen.setVisibility(weg.isEmpty() ? View.GONE : View.VISIBLE);
         zeigeWerbung();
     }
 
@@ -612,7 +634,7 @@ public final class MainActivity extends Activity {
                         .setPositiveButton("Neu wählen", (d, w) -> aufStick()).setNegativeButton("Trotzdem kopieren", (d, w) -> sende(z, "diesen Ordner")).show();
             } else sende(z, "den Speicher");
         } else if (nr == LOESCHEN) {
-            if (e == RESULT_OK) { zuLoeschen.removeAll(imDialog); entfernt(imDialog.size()); } else hinweisKurz("Es wurde nichts gelöscht.");
+            if (e == RESULT_OK) { zuLoeschen.removeAll(imDialog); imDialog.forEach(wahl::remove); entfernt(imDialog.size()); } else hinweisKurz("Es wurde nichts gelöscht.");
         }
     }
 
@@ -695,9 +717,16 @@ public final class MainActivity extends Activity {
     // ---- Vom Handy löschen ----
 
     private void loesche() {
-        List<Datei> medien = new ArrayList<>(), ordner = new ArrayList<>();
-        // Seit der Übertragung geänderte Dateien bleiben da.
-        for (Datei d : zuLoeschen) if (d.unveraendert(this)) (d.uri != null ? medien : ordner).add(d);
+        List<Datei> alle = new ArrayList<>(zuLoeschen);
+        netz.execute(() -> {
+            List<Datei> medien = new ArrayList<>(), ordner = new ArrayList<>();
+            // Seit der Übertragung geänderte Dateien bleiben da.
+            for (Datei d : alle) if (d.unveraendert(this)) (d.uri != null ? medien : ordner).add(d);
+            runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) frageLoeschen(medien, ordner); });
+        });
+    }
+
+    private void frageLoeschen(List<Datei> medien, List<Datei> ordner) {
         if (medien.isEmpty() && ordner.isEmpty()) { hinweisKurz("Hier gibt es nichts mehr zu löschen."); return; }
         if (!ordner.isEmpty()) {
             new AlertDialog.Builder(this).setTitle(dateien(ordner.size()) + " löschen?").setMessage("Die Dateien sind danach vom Handy weg und nur noch dort, wohin du sie übertragen hast.")
@@ -707,6 +736,7 @@ public final class MainActivity extends Activity {
                         for (Datei d : ordner) if (d.unveraendert(this) && d.pfad.delete()) { weg.add(d); pfade.add(d.pfad.getPath()); }
                         android.media.MediaScannerConnection.scanFile(this, pfade.toArray(new String[0]), null, null);
                         zuLoeschen.removeAll(weg);
+                        weg.forEach(wahl::remove);
                         entfernt(weg.size());
                         if (!medien.isEmpty()) loescheMedien(medien);
                     }).show();

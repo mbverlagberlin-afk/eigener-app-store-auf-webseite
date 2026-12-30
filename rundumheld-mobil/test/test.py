@@ -188,8 +188,16 @@ pruefe('Video kam unverändert an', (pathlib.Path(E) / 'Strand.mp4').exists() an
 tippe('6 Dateien vom Handy löschen'); warte('Behalten', 10); bild('loeschen2'); tippe('Löschen'); erlaube('Nichts gefunden', 40)
 pruefe('Dokumente, WhatsApp und Video gelöscht', not da('/sdcard/Documents/Einkaufsliste.txt') and not da(WA + '/IMG-20261224-WA0001.jpg') and not da('/sdcard/Movies/Strand.mp4') and da(WA + '/.Status/Fremder Status.jpg'))
 
+# Gesichertes später mit einem Tippen löschen, auch wenn die Seite nach der Übertragung längst zu ist
+tippe('Fotos'); warte('10 Dateien', 20); pruefe('Ohne Gesichertes kein Löschknopf', not finde('Vom Handy löschen'))
+tippe_teil('Wiese.jpg, '); tippe('An PC senden'); pruefe('Wiese gesichert', warte('Alles gesichert', 60)); tippe('Fertig')
+sh(f'am force-stop {P}'); start(); pruefe('Gesichertes wird zum Löschen angeboten', warte('1 gesicherte Datei', 30)); bild('gesicherte')
+tippe_teil('Garten.jpg, '); time.sleep(2); pruefe('Nicht Gesichertes wird nie angeboten', not finde('Vom Handy löschen')); tippe('Aufheben')
+tippe('Vom Handy löschen'); pruefe('Gesichertes gelöscht', erlaube('9 Dateien', 40)); time.sleep(2)
+pruefe('Nur das Gesicherte ist weg', not da('/sdcard/DCIM/Camera/Wiese.jpg') and da('/sdcard/DCIM/Camera/Garten.jpg') and gleich('Wiese.jpg', E)); pruefe('Löschknopf ist wieder weg', not finde('Vom Handy löschen'))
+
 # PC nicht erreichbar: verständlicher Hinweis, nichts wird zum Löschen angeboten
-pc.kill(); pc.wait(); sh(f'am force-stop {P}'); start(); tippe('Fotos'); warte('12 Dateien', 20); tippe_teil('Garten.jpg, '); tippe('An PC senden')
+pc.kill(); pc.wait(); sh(f'am force-stop {P}'); start(); tippe('Fotos'); warte('9 Dateien', 20); tippe_teil('Garten.jpg, '); tippe('An PC senden')
 pruefe('Hinweis, wenn der PC aus ist', warte('nicht erreichbar', 60)); bild('pc-aus'); pruefe('Dann kein Löschen', not any('vom Handy löschen' in t for t in texte())); tippe('Fertig')
 
 # SD-Karte
