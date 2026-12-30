@@ -34,6 +34,8 @@ final class Laden {
     static final String BASIS = BuildConfig.BASIS;
     /** Testversionen schicken Anfragen an den Testserver, nie an die Webseite. */
     static final String ANFRAGE = BuildConfig.TEST ? BASIS + "anfrage" : SEITE + "/wp-json/oneberlinmedia/v1/anfrage";
+    /** Anmeldung zum App-Test. Welche Apps Tester suchen, stellt die Webseite ein. */
+    static final String APPTEST = BuildConfig.TEST ? BASIS + "appvorkoster/" : SEITE + "/wp-json/appvorkoster/v1/";
     /** Der frühere Store. Ist er noch da, bietet die Startseite an, ihn zu entfernen. */
     static final String ALTER_STORE = "de.onemultimedia.holdirapps";
     private static final String KATALOG = "katalog/apps.json";

@@ -57,9 +57,15 @@ for d in ('katalog', 'img'): shutil.copytree(W / d, apk / d, dirs_exist_ok=True)
 (apk / 'oneberlinapps').mkdir(exist_ok=True)
 stand = lambda v, d: (apk / 'oneberlinapps/version.json').write_text(json.dumps(dict(version=v, apk='../' + d, sha256=hashlib.sha256((apk / d).read_bytes()).hexdigest())))
 stand('1.0.1', '1.apk')
-anfragen = []
+anfragen, tests = [], []
+(apk / 'appvorkoster').mkdir(exist_ok=True)
+(apk / 'appvorkoster/apps').write_text(json.dumps(dict(einwilligung='Ich bin einverstanden.', apps=[dict(id='zechkumpel', name='Zechkumpel', text='Dein Bierdeckel'), dict(id='zaehlerheld', name='Zählerheld', text='Energie')])))
 class Server(http.server.SimpleHTTPRequestHandler):
-    def do_POST(self):  # die erste Anfrage scheitert, die zweite klappt
+    def do_POST(self):
+        if 'appvorkoster' in self.path:  # die erste Anmeldung lehnt der Server mit Begründung ab
+            tests.append(json.loads(self.rfile.read(int(self.headers['Content-Length'])))); gut = len(tests) > 1
+            self.send_response(200 if gut else 400); self.end_headers(); self.wfile.write(json.dumps(dict(ok=gut, text='Fast geschafft!' if gut else 'Zu viele Versuche.')).encode()); return
+        # die erste Anfrage scheitert, die zweite klappt
         anfragen.append(json.loads(self.rfile.read(int(self.headers['Content-Length'])))); gut = len(anfragen) > 1
         self.send_response(200 if gut else 500); self.end_headers(); self.wfile.write(b'{"ok":true}' if gut else b'kaputt')
 srv = http.server.ThreadingHTTPServer(('', 8000), functools.partial(Server, directory=str(apk)))
@@ -95,6 +101,16 @@ pruefe('Fehler wird gezeigt', warte('direkt schreiben', 15)); bild('7d-fehler');
 pruefe('Bestätigung', warte('Danke, deine Anfrage ist angekommen', 15)); bild('7e-danke'); tippe('Fertig'); a = anfragen[-1] if anfragen else {}; print(a)
 pruefe('Anfrage vollständig', len(anfragen) == 2 and (a['art'], a['kunde'], a['email'], a['idee'], a['paket'], a['wartung']) == ('app', 'Eva Test', 'eva@example.org', '12345', 'Standard', False))
 zurueck(); zurueck() if finde('Anfrage senden') else None
+# App-Test
+start(); time.sleep(1); pruefe('App-Test auf der Startseite', rolle_zu('Zum App-Test')); bild('7f-testkarte'); tippe('Zum App-Test')
+pruefe('Seite App-Test', warte('So läuft der Test ab', 15)); bild('7g-apptest')
+pruefe('Test-Anmeldung lädt', rolle_zu('Als Tester anmelden')); tippe('Als Tester anmelden'); pruefe('Ohne App geht nichts raus', warte('Bitte wähle mindestens eine App aus.', 10) and not tests)
+for _ in range(3): sh('input swipe 540 700 540 1500 300')
+time.sleep(1); pruefe('App ankreuzen', rolle_zu('Zechkumpel\nDein Bierdeckel') and tippe('Zechkumpel\nDein Bierdeckel', 5))
+pruefe('E-Mail eintragen', fuelle('E-Mail deines Google-Kontos', 'eva@example.org')); pruefe('Einwilligen', rolle_zu('Ich bin einverstanden.') and tippe('Ich bin einverstanden.', 5)); bild('7h-formular')
+rolle_zu('Als Tester anmelden'); tippe('Als Tester anmelden'); pruefe('Begründung der Webseite sichtbar', warte('Zu viele Versuche.', 15)); rolle_zu('Als Tester anmelden'); tippe('Als Tester anmelden')
+pruefe('Test-Anmeldung angekommen', warte('Fast geschafft!', 15)); bild('7i-danke'); tippe('Fertig'); print(tests[-1:])
+pruefe('Test-Anmeldung vollständig', len(tests) == 2 and (tests[1]['email'], tests[1]['apps'], tests[1]['einwilligung']) == ('eva@example.org', ['zechkumpel'], True)); zurueck()
 start(); tippe('Apps', letzte=True); time.sleep(1)
 tippe('Bestenliste'); pruefe('Bestenliste führt OneBerlinMusic', warte('OneBerlinMusic', 10)); time.sleep(2); bild('8-bestenliste')
 tippe('Kategorien'); pruefe('Kategorien', warte('Finanzen', 10)); time.sleep(2); bild('9-kategorien')

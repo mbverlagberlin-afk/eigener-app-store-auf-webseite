@@ -76,7 +76,7 @@ final class Netz {
             String s = new String(b.toByteArray(), StandardCharsets.UTF_8);
             if (gut) return s;
             String grund = "";
-            try { grund = new org.json.JSONObject(s).optString("message"); } catch (org.json.JSONException e) { /* keine Begründung */ }
+            try { grund = new org.json.JSONObject(s).optString("message"); if (grund.isEmpty()) grund = new org.json.JSONObject(s).optString("text"); } catch (org.json.JSONException e) { /* keine Begründung */ }
             throw new IOException(grund);
         } finally { c.disconnect(); }
     }

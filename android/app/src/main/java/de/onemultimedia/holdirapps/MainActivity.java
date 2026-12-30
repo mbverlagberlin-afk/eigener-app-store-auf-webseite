@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -49,6 +50,8 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     private int seite = APPS;
     /** Steht statt einer App in detail: die Seite „App bestellen“. */
     private static final String BESTELLEN = "bestellen";
+    /** Ebenso die Seite „App-Test“. */
+    private static final String APPTEST = "app-test";
     private String detail, kategorie, wort = "";
     private int reiter;
     private int listeBei;
@@ -183,7 +186,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
 
     private void aktualisiere() {
         if (detail == null && seite == APPS) { fuelleListe(); return; }
-        if (BESTELLEN.equals(detail)) return; // nicht beim Tippen neu aufbauen
+        if (BESTELLEN.equals(detail) || APPTEST.equals(detail)) return; // nicht beim Tippen neu aufbauen
         int y = rolle != null ? rolle.getScrollY() : 0;
         zeige();
         if (rolle != null) { ScrollView r = rolle; r.post(() -> r.scrollTo(0, y)); }
@@ -278,6 +281,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         App a = detail != null ? Laden.finde(detail) : null;
         if (a != null) zeigeApp(a);
         else if (BESTELLEN.equals(detail)) zeigeBestellen();
+        else if (APPTEST.equals(detail)) zeigeAppTest();
         else if (seite == UPDATES) zeigeUpdates();
         else if (seite == MEINE) zeigeMeine();
         else if (seite == INFO) zeigeInfo();
@@ -457,6 +461,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
                 liste.addView(titelzeile("Bestenliste", () -> reiter = 1), ui.voll(18));
                 reihe("beste", spalten(b.subList(0, Math.min(9, b.size()))), 0);
                 liste.addView(bestellkarte(), ui.voll(24));
+                liste.addView(testkarte(), ui.voll(16));
             }
         }
         Werbung.hole(w -> {
@@ -647,18 +652,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         s.addView(ui.titel("So läuft es"), ui.voll(28));
         String[][] schritte = {{"Du schickst deine Idee", "Schreib in deinen Worten, was die App können soll."}, {"Wir bauen die App", "Du zahlst einen festen Pauschalpreis für die ganze App."}, {"Die App geht online", "Wir stellen sie für dich ins Netz."}};
         for (int i = 0; i < schritte.length; i++) {
-            LinearLayout z = ui.zeile(), x = ui.spalte();
-            TextView n = ui.text(String.valueOf(i + 1), 17, 800, R.color.grund);
-            n.setTextColor(0xFFFFFFFF);
-            n.setGravity(Gravity.CENTER);
-            n.setBackground(ui.flaeche(ui.farbe(R.color.rot), 20));
-            z.addView(n, ui.lp(ui.dp(40), ui.dp(40)));
-            x.addView(ui.text(schritte[i][0], 16, 700, R.color.text), ui.voll(0));
-            x.addView(ui.text(schritte[i][1], 15, 400, R.color.leise), ui.voll(3));
-            LinearLayout.LayoutParams q = ui.rest();
-            q.leftMargin = ui.dp(14);
-            z.addView(x, q);
-            s.addView(z, ui.voll(16));
+            schritt(s, i + 1, schritte[i][0], schritte[i][1]);
         }
 
         s.addView(ui.titel("Wartungsservice"), ui.voll(28));
@@ -755,7 +749,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
     }
 
     /** Was schon getippt ist, bleibt beim Drehen und Zurückgehen stehen. */
-    private String[] entwurf = {"", "", "", "", "", ""};
+    private String[] entwurf = {"", "", "", "", "", "", "", "", ""};
 
     private void merke(EditText e, int nr) {
         e.addTextChangedListener(new TextWatcher() {
@@ -763,6 +757,151 @@ public final class MainActivity extends Activity implements Laden.Horcher {
             @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
             @Override public void afterTextChanged(Editable t) { entwurf[nr] = t.toString(); }
         });
+    }
+
+    // ---------- App-Test ----------
+
+    /** Öffnet die Anmeldung zum Test im Play Store. */
+    private View testkarte() {
+        LinearLayout k = ui.spalte();
+        k.setBackground(ui.flaeche(ui.farbe(R.color.flaeche), 18));
+        k.setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(20));
+        ui.runde(k, 18);
+        k.addView(ui.text("Teste unsere Apps vor allen anderen", 20, 800, R.color.text), ui.voll(0));
+        k.addView(ui.text("Wir bringen unsere Apps in den Google Play Store und suchen Leute, die sie vorher ausprobieren. Das kostet nichts.", 16, 400, R.color.text), ui.voll(6));
+        TextView t = ui.text("Zum App-Test", 16, 700, R.color.rot_text);
+        t.setMinHeight(ui.dp(48));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        k.addView(t, ui.voll(4));
+        k.setOnClickListener(v -> {
+            if (rolle != null && detail == null) listeBei = rolle.getScrollY();
+            tastaturZu();
+            detail = APPTEST;
+            zeige();
+        });
+        return k;
+    }
+
+    private void zeigeAppTest() {
+        LinearLayout s = neueSeite();
+        zurueckkopf("App-Test");
+        TextView t = ui.text("Teste unsere Apps vor allen anderen", 28, 800, R.color.text);
+        t.setLetterSpacing(-.02f);
+        s.addView(t, ui.voll(4));
+        s.addView(ui.text("Wir bringen unsere Apps nach und nach in den Google Play Store. Dafür suchen wir Leute, die sie vorher ausprobieren. Das kostet nichts, und du kannst jederzeit aufhören.", 16, 400, R.color.text), ui.voll(10));
+        s.addView(ui.titel("So läuft der Test ab"), ui.voll(28));
+        String[][] schritte = {{"Anmelden", "Wähle deine Apps und bestätige danach die E-Mail, die wir dir schicken."}, {"Einladung bekommen", "Sobald ein Test startet, schicken wir dir den Link zur Testseite bei Google."}, {"14 Tage dabeibleiben", "Installiere die App aus dem Play Store und benutze sie ab und zu. Google schreibt vor, dass Tester mindestens 14 Tage dabeibleiben."}};
+        for (int i = 0; i < schritte.length; i++) schritt(s, i + 1, schritte[i][0], schritte[i][1]);
+        s.addView(ui.text("Hast du die App schon von hier? Dann musst du sie für den Test vielleicht vorher entfernen. Sichere vorher, was du behalten willst.", 15, 400, R.color.leise), ui.voll(18));
+        LinearLayout f = ui.spalte();
+        s.addView(f, ui.voll(28));
+        testLaden(f);
+    }
+
+    private void testLaden(LinearLayout f) {
+        f.removeAllViews();
+        f.addView(ui.text("Einen Moment …", 16, 400, R.color.leise), ui.voll(0));
+        Laden.netz.execute(() -> {
+            JSONObject o = null;
+            try { o = new JSONObject(Netz.text(Laden.APPTEST + "apps")); } catch (java.io.IOException | org.json.JSONException e) { /* Hinweis unten */ }
+            JSONObject d = o;
+            Laden.haupt.post(() -> {
+                if (isDestroyed() || !APPTEST.equals(detail)) return;
+                f.removeAllViews();
+                if (d != null && d.optJSONArray("apps") != null && !d.optString("einwilligung").isEmpty()) { testFormular(f, d.optJSONArray("apps"), d.optString("einwilligung")); return; }
+                f.addView(ui.text("Die Anmeldung ist gerade nicht erreichbar. Bitte prüfe deine Internetverbindung.", 16, 400, R.color.text), ui.voll(0));
+                TextView n = knopf("Noch einmal versuchen");
+                n.setOnClickListener(v -> testLaden(f));
+                f.addView(n, ui.voll(16));
+            });
+        });
+    }
+
+    private void testFormular(LinearLayout s, JSONArray apps, String einwilligung) {
+        if (apps.length() == 0) { s.addView(ui.text("Zurzeit suchen wir keine Tester. Schau bald wieder vorbei.", 16, 400, R.color.text), ui.voll(0)); return; }
+        TextView welche = ui.titel("Welche Apps möchtest du testen?");
+        s.addView(welche, ui.voll(0));
+        Set<String> wahl = new LinkedHashSet<>();
+        for (String x : entwurf[8].split(",")) if (!x.isEmpty()) wahl.add(x);
+        for (int i = 0; i < apps.length(); i++) {
+            JSONObject a = apps.optJSONObject(i);
+            if (a == null) continue;
+            String id = a.optString("id");
+            CheckBox k = haken(a.optString("name") + "\n" + a.optString("text"));
+            k.setChecked(wahl.contains(id));
+            k.setOnCheckedChangeListener((v, an) -> { if (an) wahl.add(id); else wahl.remove(id); entwurf[8] = android.text.TextUtils.join(",", wahl); });
+            s.addView(k, ui.voll(i == 0 ? 10 : 4));
+        }
+        EditText email = feld(s, "E-Mail deines Google-Kontos", 190, 6, false);
+        email.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        email.setAutofillHints(View.AUTOFILL_HINT_EMAIL_ADDRESS);
+        TextView w = ui.text("Es muss die Adresse sein, mit der du im Play Store angemeldet bist. Nur sie wird freigeschaltet.", 14, 400, R.color.leise);
+        s.addView(w, ui.voll(6));
+        EditText name = feld(s, "Vorname (freiwillig)", 40, 7, false);
+        name.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PERSON_NAME | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        CheckBox ja = haken(einwilligung);
+        s.addView(ja, ui.voll(18));
+        s.addView(verweis("Was passiert mit meinen Daten?", Laden.SEITE + "/app-store/#app-test"), ui.voll(4));
+        TextView m = ui.text("", 15, 600, R.color.rot_text), b = knopf("Als Tester anmelden");
+        m.setVisibility(View.GONE);
+        m.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        s.addView(m, ui.voll(8));
+        s.addView(b, ui.voll(12));
+        b.setOnClickListener(v -> {
+            String an = email.getText().toString().trim(), f = null;
+            if (wahl.isEmpty()) f = "Bitte wähle mindestens eine App aus.";
+            else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(an).matches()) f = "Bitte prüfe deine E-Mail-Adresse.";
+            else if (!ja.isChecked()) f = "Bitte bestätige noch das Kästchen zur Einwilligung.";
+            if (f != null) { m.setText(f); m.setVisibility(View.VISIBLE); return; }
+            JSONObject o = new JSONObject();
+            try { o.put("email", an).put("name", name.getText().toString().trim()).put("apps", new JSONArray(wahl)).put("einwilligung", true).put("website", ""); }
+            catch (org.json.JSONException e) { return; }
+            b.setEnabled(false);
+            b.setText("Wird gesendet …");
+            m.setVisibility(View.GONE);
+            tastaturZu();
+            Laden.netz.execute(() -> {
+                String antwort = "", fehler = null;
+                try { antwort = new JSONObject(Netz.sende(Laden.APPTEST + "anmelden", o.toString())).optString("text"); }
+                catch (org.json.JSONException e) { /* angekommen, nur ohne Text */ }
+                catch (java.io.IOException e) { fehler = e.getMessage() == null || !e.getMessage().endsWith(".") ? "Das hat gerade nicht geklappt. Bitte versuche es noch einmal." : e.getMessage(); }
+                String warum = fehler, gut = antwort.isEmpty() ? "Schau in dein Postfach und bestätige deine Anmeldung." : antwort;
+                Laden.haupt.post(() -> {
+                    if (isDestroyed()) return;
+                    b.setEnabled(true);
+                    b.setText("Als Tester anmelden");
+                    if (warum != null) { m.setText(warum); m.setVisibility(View.VISIBLE); return; }
+                    ja.setChecked(false);
+                    new AlertDialog.Builder(this).setTitle("Bitte bestätige deine E-Mail").setMessage(gut).setPositiveButton("Fertig", null).show();
+                });
+            });
+        });
+    }
+
+    private CheckBox haken(String text) {
+        CheckBox k = new CheckBox(this);
+        k.setText(text);
+        k.setTextSize(16);
+        k.setTypeface(Ui.schrift(this, 400));
+        k.setTextColor(ui.farbe(R.color.text));
+        k.setMinHeight(ui.dp(48));
+        k.setPadding(ui.dp(8), ui.dp(4), 0, ui.dp(4));
+        return k;
+    }
+
+    private void schritt(LinearLayout s, int nr, String titel, String text) {
+        LinearLayout z = ui.zeile(), x = ui.spalte();
+        TextView n = ui.text(String.valueOf(nr), 17, 800, R.color.grund);
+        n.setTextColor(0xFFFFFFFF);
+        n.setGravity(Gravity.CENTER);
+        n.setBackground(ui.flaeche(ui.farbe(R.color.rot), 20));
+        z.addView(n, ui.lp(ui.dp(40), ui.dp(40)));
+        x.addView(ui.text(titel, 16, 700, R.color.text), ui.voll(0));
+        x.addView(ui.text(text, 15, 400, R.color.leise), ui.voll(3));
+        LinearLayout.LayoutParams q = ui.rest();
+        q.leftMargin = ui.dp(14);
+        z.addView(x, q);
+        s.addView(z, ui.voll(16));
     }
 
     private void kategorien() {
@@ -1253,7 +1392,7 @@ public final class MainActivity extends Activity implements Laden.Horcher {
         s.addView(ui.titel("Sicherheit"), ui.voll(28));
         s.addView(ui.text("Vor jeder Installation prüft OneBerlinApps, ob die Datei wirklich von OneBerlinMedia stammt und unverändert ist. Stimmt etwas nicht, wird sie nicht installiert.", 16, 400, R.color.text), ui.voll(8));
         s.addView(ui.titel("Datenschutz"), ui.voll(28));
-        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy. Holst du eine App, zählt oneberlinmedia.de einen Download dazu, ohne deinen Namen und ohne deine IP-Adresse zu speichern. Schreibst du eine Bewertung, sind Sterne, Name und Text für alle sichtbar.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser. Schickst du uns eine Anfrage für eine eigene App, gehen deine Angaben an oneberlinmedia.de. Wir speichern sie und nutzen sie nur, um dir zu antworten.", 16, 400, R.color.text), ui.voll(8));
+        s.addView(ui.text("Es gibt kein Konto, und die App erstellt keine Statistik über dich. Welche Apps du installiert hast, bleibt auf deinem Handy. Holst du eine App, zählt oneberlinmedia.de einen Download dazu, ohne deinen Namen und ohne deine IP-Adresse zu speichern. Schreibst du eine Bewertung, sind Sterne, Name und Text für alle sichtbar.\n\nDie App-Liste, Bilder, Updates und Downloads kommen von GitHub, die Bewertungen von oneberlinmedia.de. Beide bekommen dabei technisch bedingt deine IP-Adresse. Auf der Startseite steht ein Werbebanner für unsere eigenen Angebote, für Firmen, die direkt bei uns gebucht haben, oder mit Empfehlungslinks zu anderen Anbietern. Dafür können wir eine Vergütung oder einen Vorteil erhalten. Auch das kommt von oneberlinmedia.de, ohne Werbenetzwerk. Wir zählen nur, wie oft es gezeigt und angetippt wird. Tippst du auf eine Partner-App, öffnet sich unsere Webseite im Browser. Schickst du uns eine Anfrage für eine eigene App, gehen deine Angaben an oneberlinmedia.de. Wir speichern sie und nutzen sie nur, um dir zu antworten.\n\nMeldest du dich zum App-Test an, speichert oneberlinmedia.de deine E-Mail-Adresse, deinen Vornamen (falls angegeben) und die gewählten Apps. Damit Google dich freischaltet, tragen wir deine E-Mail-Adresse in der Google Play Console ein. Du kannst dich jederzeit über den Link in unseren E-Mails abmelden.", 16, 400, R.color.text), ui.voll(8));
         s.addView(verweis("Datenschutzerklärung", Laden.SEITE + "/datenschutzerklaerung/"), ui.voll(16));
         s.addView(verweis("Impressum", Laden.SEITE + "/impressum/"), ui.voll(0));
         s.addView(verweis("Kontakt", Laden.SEITE + "/kontakt/"), ui.voll(0));
