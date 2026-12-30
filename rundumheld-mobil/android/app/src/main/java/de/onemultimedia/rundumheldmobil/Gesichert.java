@@ -19,6 +19,8 @@ final class Gesichert {
 
     private static File ort(Context c) { return new File(c.getNoBackupFilesDir(), "gesichert.txt"); }
 
+    static boolean leer(Context c) { return ort(c).length() == 0; }
+
     static synchronized boolean ist(Context c, Datei d) {
         if (menge == null) {
             menge = new HashSet<>();

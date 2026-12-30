@@ -77,6 +77,11 @@ public final class MainActivity extends Activity {
     /** Was gerade über der Übersicht liegt: große Ansicht, Verbinden, Übertragung oder Einstellungen. */
     private View oben;
     private Runnable obenZu;
+    /** Alles Gesicherte, das noch auf dem Handy liegt, aus allen Bereichen. Und was davon in der Übersicht ausgewählt ist. */
+    private List<Datei> gesichert = new ArrayList<>();
+    private final Set<Datei> gesichertWahl = new LinkedHashSet<>();
+    private Runnable gesichertStand;
+    private int gesichertLadung, gesichertOben;
     private int gruppe, ladung;
     private boolean wollteUpdate, gefragt;
     private SendeDienst.Auftrag gezeigt;
@@ -143,7 +148,7 @@ public final class MainActivity extends Activity {
         raeumen.setPadding(u.dp(16), u.dp(4), u.dp(12), u.dp(8));
         raeumText = u.text("", 15, true, R.color.gut);
         raeumen.addView(raeumText, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView raeumTaste = u.taste("Vom Handy löschen", false, v -> { zuLoeschen = gesicherte(); loesche(); });
+        TextView raeumTaste = u.taste("Ansehen und löschen", false, v -> oeffneGesicherte());
         raeumTaste.setMinHeight(u.dp(48));
         raeumen.addView(raeumTaste);
         raeumen.setVisibility(View.GONE);
@@ -157,7 +162,7 @@ public final class MainActivity extends Activity {
         gitter.setPadding(u.dp(12), 0, u.dp(12), u.dp(12));
         gitter.setClipToPadding(false);
         gitter.setFastScrollEnabled(true);
-        kacheln = new Kacheln(this, u, wahl, this::tippe, this::zeigeGross);
+        kacheln = new Kacheln(this, u, wahl, this::tippe, nr -> zeigeGross(kacheln.liste, nr, wahl, this::tippe, null));
         gitter.setAdapter(kacheln);
         mitte.addView(gitter);
         leer = new FrameLayout(this);
@@ -286,6 +291,7 @@ public final class MainActivity extends Activity {
     private void lade() {
         int nr = ++ladung, g = gruppe;
         auffrischen();
+        sammleGesicherte();
         if (!darf()) {
             String[] warum = {"Damit du deine Fotos hier siehst und auswählen kannst, braucht die App deine Erlaubnis.", "Damit du deine Videos hier siehst und auswählen kannst, braucht die App deine Erlaubnis.",
                     "Damit du deine Musik hier siehst und auswählen kannst, braucht die App deine Erlaubnis.",
@@ -342,12 +348,102 @@ public final class MainActivity extends Activity {
         auffrischen();
     }
 
-    /** Was schon übertragen ist und weg darf: aus der Auswahl oder, wenn nichts ausgewählt ist, aus dem ganzen Bereich. */
-    private List<Datei> gesicherte() {
-        List<Datei> l = new ArrayList<>();
-        for (Datei d : wahl.isEmpty() ? kacheln.liste : wahl) if (Gesichert.darfWeg(this, d)) l.add(d);
-        return l;
+    // ---- Gesicherte Dateien ----
+
+    /** Sucht in allen Bereichen, was schon übertragen ist und noch auf dem Handy liegt. */
+    private void sammleGesicherte() {
+        int nr = ++gesichertLadung;
+        netz.execute(() -> {
+            Set<Datei> m = new LinkedHashSet<>(); // WhatsApp-Bilder stehen auch unter Fotos
+            if (!Gesichert.leer(this)) for (int g = 0; g < 5; g++) for (Datei d : Sammlung.lade(this, g)) if (Gesichert.darfWeg(this, d)) m.add(d);
+            List<Datei> l = new ArrayList<>(m);
+            l.sort((a, b) -> Long.compare(b.datum, a.datum));
+            runOnUiThread(() -> {
+                if (nr != gesichertLadung || isDestroyed()) return;
+                gesichert = l;
+                gesichertWahl.retainAll(m);
+                raeumText.setText(gesicherte(l.size()) + ", " + Kacheln.groesse(summe(l)));
+                raeumen.setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
+                if (gesichertStand != null) gesichertStand.run();
+            });
+        });
     }
+
+    private static String gesicherte(int n) { return n == 1 ? "1 gesicherte Datei" : n + " gesicherte Dateien"; }
+
+    private static long summe(Iterable<Datei> l) { long g = 0; for (Datei d : l) g += d.groesse; return g; }
+
+    private void oeffneGesicherte() { gesichertWahl.clear(); gesichertOben = 0; zeigeGesicherte(); sammleGesicherte(); }
+
+    /** Übersicht über alles Gesicherte: ansehen, auswählen, vom Handy löschen. */
+    private void zeigeGesicherte() {
+        LinearLayout s = u.senkrecht();
+        s.setBackgroundColor(Color.WHITE);
+        LinearLayout k = u.reihe();
+        k.setPadding(u.dp(6), u.dp(6), u.dp(16), u.dp(6));
+        k.addView(u.bildtaste(R.drawable.i_zurueck, "Zurück", v -> onBackPressed()));
+        TextView t = u.text("Gesicherte Dateien", 20, true, R.color.text);
+        t.setPadding(u.dp(6), 0, 0, 0);
+        k.addView(t);
+        s.addView(k);
+
+        LinearLayout z = u.reihe();
+        z.setPadding(u.dp(16), 0, u.dp(8), 0);
+        TextView menge = u.text("", 14, false, R.color.leise), alle = u.text("", 15, true, R.color.marke);
+        z.addView(menge, new LinearLayout.LayoutParams(0, -2, 1));
+        alle.setGravity(Gravity.CENTER);
+        alle.setMinHeight(u.dp(48));
+        alle.setPadding(u.dp(10), 0, u.dp(10), 0);
+        z.addView(alle);
+        s.addView(z);
+
+        GridView g = new GridView(this);
+        g.setSelector(android.R.color.transparent);
+        g.setVerticalSpacing(u.dp(8));
+        g.setHorizontalSpacing(u.dp(8));
+        g.setPadding(u.dp(12), 0, u.dp(12), u.dp(12));
+        g.setClipToPadding(false);
+        g.setFastScrollEnabled(true);
+        g.setNumColumns(Math.max(3, getResources().getConfiguration().screenWidthDp / 130));
+        java.util.function.Consumer<Datei> tippen = d -> { if (!gesichertWahl.remove(d)) gesichertWahl.add(d); if (gesichertStand != null) gesichertStand.run(); };
+        Kacheln[] a = new Kacheln[1];
+        a[0] = new Kacheln(this, u, gesichertWahl, tippen, nr -> { gesichertOben = g.getFirstVisiblePosition(); zeigeGross(a[0].liste, nr, gesichertWahl, tippen, this::gesicherteWieder); });
+        g.setAdapter(a[0]);
+        s.addView(g, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView nichts = u.absatz("Hier siehst du alles, was du mit dieser App gesichert hast und was noch auf dem Handy liegt. Im Moment ist nichts da.", 20);
+        nichts.setPadding(u.dp(20), u.dp(8), u.dp(20), 0);
+        s.addView(nichts, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout f = u.senkrecht();
+        f.setPadding(u.dp(16), u.dp(10), u.dp(16), u.dp(12));
+        TextView zahl = u.text("", 16, true, R.color.text), weg = u.taste("Vom Handy löschen", true, v -> { zuLoeschen = new ArrayList<>(gesichertWahl); loesche(); });
+        zahl.setPadding(0, 0, 0, u.dp(8));
+        f.addView(zahl);
+        f.addView(weg);
+        s.addView(f);
+
+        alle.setOnClickListener(v -> { if (gesichertWahl.size() == gesichert.size()) gesichertWahl.clear(); else gesichertWahl.addAll(gesichert); gesichertStand.run(); });
+        Runnable stand = () -> {
+            a[0].liste = gesichert;
+            a[0].notifyDataSetChanged();
+            boolean leer = gesichert.isEmpty(), wahlLeer = gesichertWahl.isEmpty();
+            menge.setText(leer ? "" : gesicherte(gesichert.size()) + ", " + Kacheln.groesse(summe(gesichert)));
+            alle.setText(!leer && gesichertWahl.size() == gesichert.size() ? "Nichts auswählen" : "Alles auswählen");
+            alle.setVisibility(leer ? View.INVISIBLE : View.VISIBLE);
+            g.setVisibility(leer ? View.GONE : View.VISIBLE);
+            nichts.setVisibility(leer ? View.VISIBLE : View.GONE);
+            zahl.setText(wahlLeer ? "Nichts ausgewählt" : dateien(gesichertWahl.size()) + ", " + Kacheln.groesse(summe(gesichertWahl)));
+            weg.setEnabled(!wahlLeer);
+            weg.setAlpha(wahlLeer ? .4f : 1);
+            f.setVisibility(leer ? View.GONE : View.VISIBLE);
+        };
+        lege(s, () -> gesichertStand = null);
+        gesichertStand = stand;
+        stand.run();
+        g.setSelection(gesichertOben);
+    }
+
+    private void gesicherteWieder() { buehne.post(() -> { if (oben == null && !isDestroyed()) zeigeGesicherte(); }); }
 
     private static String dateien(int n) { return n == 1 ? "1 Datei" : n + " Dateien"; }
 
@@ -362,11 +458,6 @@ public final class MainActivity extends Activity {
         zahl.setText(dateien(wahl.size()) + ", " + Kacheln.groesse(g));
         unten.setVisibility(wahl.isEmpty() ? View.GONE : View.VISIBLE);
         leiste.setVisibility(wahl.isEmpty() ? View.VISIBLE : View.GONE);
-        List<Datei> weg = SendeDienst.laeuft() ? new ArrayList<>() : gesicherte();
-        g = 0;
-        for (Datei d : weg) g += d.groesse;
-        raeumText.setText((weg.size() == 1 ? "1 gesicherte Datei, " : weg.size() + " gesicherte Dateien, ") + Kacheln.groesse(g));
-        raeumen.setVisibility(weg.isEmpty() ? View.GONE : View.VISIBLE);
         zeigeWerbung();
     }
 
@@ -412,8 +503,7 @@ public final class MainActivity extends Activity {
 
     // ---- Große Ansicht ----
 
-    private void zeigeGross(int nr) {
-        List<Datei> l = kacheln.liste;
+    private void zeigeGross(List<Datei> l, int nr, Set<Datei> wahl, java.util.function.Consumer<Datei> tippen, Runnable danach) {
         if (nr < 0 || nr >= l.size()) return;
         Datei d = l.get(nr);
         LinearLayout s = u.senkrecht();
@@ -465,13 +555,13 @@ public final class MainActivity extends Activity {
 
         LinearLayout r = u.reihe();
         r.setPadding(u.dp(10), u.dp(10), u.dp(10), u.dp(12));
-        ImageView vor = u.bildtaste(R.drawable.i_zurueck, "Vorherige Datei", v -> zeigeGross(nr - 1)), nach = u.bildtaste(R.drawable.i_weiter, "Nächste Datei", v -> zeigeGross(nr + 1));
+        ImageView vor = u.bildtaste(R.drawable.i_zurueck, "Vorherige Datei", v -> zeigeGross(l, nr - 1, wahl, tippen, danach)), nach = u.bildtaste(R.drawable.i_weiter, "Nächste Datei", v -> zeigeGross(l, nr + 1, wahl, tippen, danach));
         vor.setVisibility(nr > 0 ? View.VISIBLE : View.INVISIBLE);
         nach.setVisibility(nr < l.size() - 1 ? View.VISIBLE : View.INVISIBLE);
         TextView w = u.taste("", true, null);
         Runnable stand = () -> { boolean an = wahl.contains(d); w.setText(an ? "Ausgewählt, wieder aufheben" : "Auswählen"); w.setTextColor(an ? getColor(R.color.marke) : Color.WHITE); w.setBackground(u.flaeche(an ? Color.WHITE : getColor(R.color.marke), 16, getColor(R.color.marke))); };
         stand.run();
-        w.setOnClickListener(v -> { tippe(d); stand.run(); });
+        w.setOnClickListener(v -> { tippen.accept(d); stand.run(); });
         r.addView(vor);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
         p.setMargins(u.dp(8), 0, u.dp(8), 0);
@@ -479,7 +569,7 @@ public final class MainActivity extends Activity {
         r.addView(nach);
         s.addView(r);
         VideoView v = film;
-        lege(s, v == null ? null : v::stopPlayback);
+        lege(s, () -> { if (v != null) v.stopPlayback(); if (danach != null) danach.run(); });
     }
 
     private void hinweisIn(FrameLayout f, String s) {
@@ -634,7 +724,12 @@ public final class MainActivity extends Activity {
                         .setPositiveButton("Neu wählen", (d, w) -> aufStick()).setNegativeButton("Trotzdem kopieren", (d, w) -> sende(z, "diesen Ordner")).show();
             } else sende(z, "den Speicher");
         } else if (nr == LOESCHEN) {
-            if (e == RESULT_OK) { zuLoeschen.removeAll(imDialog); imDialog.forEach(wahl::remove); entfernt(imDialog.size()); } else hinweisKurz("Es wurde nichts gelöscht.");
+            if (e == RESULT_OK) { zuLoeschen.removeAll(imDialog); imDialog.forEach(wahl::remove); entfernt(imDialog.size());
+                // Android fragt höchstens für 1000 Dateien auf einmal.
+                List<Datei> rest = new ArrayList<>();
+                for (Datei d : zuLoeschen) if (d.uri != null) rest.add(d);
+                if (!rest.isEmpty()) loescheMedien(rest);
+            } else hinweisKurz("Es wurde nichts gelöscht.");
         }
     }
 
@@ -684,6 +779,7 @@ public final class MainActivity extends Activity {
         // Übertragenes nicht noch einmal schicken, der Rest bleibt ausgewählt.
         for (Datei d : a.dateien) if (Gesichert.ist(this, d)) wahl.remove(d);
         auffrischen();
+        sammleGesicherte();
         LinearLayout l = seite("Übertragung", () -> { if (SendeDienst.jetzt == a) SendeDienst.jetzt = null; });
         oben.setTag("fertig");
         zuLoeschen = gut;
@@ -727,6 +823,8 @@ public final class MainActivity extends Activity {
     }
 
     private void frageLoeschen(List<Datei> medien, List<Datei> ordner) {
+        zuLoeschen = new ArrayList<>(medien);
+        zuLoeschen.addAll(ordner);
         if (medien.isEmpty() && ordner.isEmpty()) { hinweisKurz("Hier gibt es nichts mehr zu löschen."); return; }
         if (!ordner.isEmpty()) {
             new AlertDialog.Builder(this).setTitle(dateien(ordner.size()) + " löschen?").setMessage("Die Dateien sind danach vom Handy weg und nur noch dort, wohin du sie übertragen hast.")
@@ -754,7 +852,7 @@ public final class MainActivity extends Activity {
 
     private void entfernt(int n) {
         hinweisKurz(n == 1 ? "1 Datei vom Handy gelöscht" : dateien(n) + " vom Handy gelöscht");
-        if (zuLoeschen.isEmpty()) schliesse();
+        if (zuLoeschen.isEmpty() && gesichertStand == null) schliesse();
         lade();
     }
 
@@ -838,6 +936,8 @@ public final class MainActivity extends Activity {
         l.addView(u.text("Dein PC", 20, true, R.color.text));
         l.addView(u.absatz(p == null ? "Noch kein PC verbunden." : "Verbunden mit „" + p.name + "“.", 10));
         l.addView(u.taste(p == null ? "PC verbinden" : "Verbindung trennen", p == null, v -> { if (p == null) verbinden(); else { Pc.vergiss(this); zeigeMehr(); } }));
+        l.addView(u.luft(14));
+        l.addView(u.zeile("Gesicherte Dateien", v -> oeffneGesicherte()));
         TextView t = u.text("Updates", 20, true, R.color.text);
         t.setPadding(0, u.dp(28), 0, u.dp(6));
         l.addView(t);
