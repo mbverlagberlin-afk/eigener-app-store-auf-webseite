@@ -50,8 +50,8 @@ sh('settings put secure show_ime_with_hard_keyboard 0')
 sh('settings put global hide_error_dialogs 1')  # Meldungen fremder Apps verdecken sonst alles; eigene Abstürze stehen im Protokoll
 
 start()
-if not warte('Das Partnernetzwerk', 60): time.sleep(45); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
-pruefe('Startseite', warte('Das Partnernetzwerk', 60)); time.sleep(6); bild('start')
+if not warte('Händler stellen ihre Produkte ein', 60): time.sleep(45); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
+pruefe('Startseite', warte('Händler stellen ihre Produkte ein', 60)); time.sleep(6); bild('start')
 pruefe('Kopf der Webseite ist ausgeblendet', not any('Telekom Shop' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
@@ -108,7 +108,7 @@ sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P
 sh('settings put global sysui_demo_allowed 1')
 for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-start(); pruefe('Echte App startet', warte('Das Partnernetzwerk', 60)); time.sleep(8); bild('store1')
+start(); pruefe('Echte App startet', warte('Händler stellen ihre Produkte ein', 60)); time.sleep(8); bild('store1')
 sh('input swipe 500 1700 500 1000 600'); time.sleep(3); bild('store2')
 for i, n in ((3, 'Händler'), (4, 'Publisher')): tippe(n); time.sleep(10); bild('store%d' % i)
 tippe('Mehr'); time.sleep(3)
