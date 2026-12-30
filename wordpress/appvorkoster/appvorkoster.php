@@ -1,15 +1,16 @@
 <?php
 /**
  * Plugin Name: AppVorkoster
- * Description: Tester für neue Apps: Anmeldung mit Bestätigung per E-Mail, Tester-Datenbank, E-Mail-Liste für die Google Play Console und Einladungen. Shortcode [appvorkoster]. Verwaltung im Hauptmenü „AppVorkoster“.
- * Version: 1.0.1
+ * Description: Tester für neue Apps: Anmeldung mit Bestätigung per E-Mail, Tester-Datenbank, E-Mail-Liste für die Google Play Console und Einladungen. Shortcode [appvorkoster], eingebaut in OneBerlinApps (/app-store/#app-test). Verwaltung im Hauptmenü „AppVorkoster“.
+ * Version: 1.1.0
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
 
-const AVK_VERSION     = '1.0.1';
+const AVK_VERSION     = '1.1.0';
 const AVK_NAME        = 'AppVorkoster';
+const AVK_ABSENDER    = 'OneBerlinApps'; // So heißt der Test für Besucher.
 const AVK_TESTER      = 12; // Google: so viele Tester ...
 const AVK_TAGE        = 14; // ... so viele Tage am Stück.
 const AVK_JE_KLICK    = 40; // Einladungen pro Klick, damit die Seite nicht abbricht.
@@ -111,12 +112,12 @@ function avk_schluessel( $t ) { return $t->id . '-' . substr( hash_hmac( 'sha256
 function avk_link( $t ) { return add_query_arg( 'vorkoster', avk_schluessel( $t ), home_url( '/' ) ); }
 
 function avk_mail( $t, $betreff, $absaetze, $knopf, $ziel ) {
-	$h = '<div style="font:16px/1.6 Arial,sans-serif;color:#1c1413;max-width:560px"><p style="font-size:20px;font-weight:bold;color:#b80617">' . AVK_NAME . '</p><p>Hallo' . ( $t->name ? ' ' . esc_html( $t->name ) : '' ) . ',</p>';
+	$h = '<div style="font:16px/1.6 Arial,sans-serif;color:#202124;max-width:560px"><p style="font-size:20px;font-weight:bold;color:#01875f">' . AVK_ABSENDER . '</p><p>Hallo' . ( $t->name ? ' ' . esc_html( $t->name ) : '' ) . ',</p>';
 	foreach ( $absaetze as $a ) { $h .= '<p>' . $a . '</p>'; }
-	$h .= '<p style="margin:26px 0"><a href="' . esc_url( $ziel ) . '" style="background:#d3091c;color:#fff;padding:14px 24px;border-radius:12px;text-decoration:none;font-weight:bold">' . esc_html( $knopf ) . '</a></p>'
-		. '<p style="font-size:13px;color:#665855">Klappt der Knopf nicht, öffne diese Adresse:<br>' . esc_html( $ziel ) . '</p>'
-		. '<p style="font-size:13px;color:#665855">' . AVK_NAME . ' ist ein Angebot von OneBerlinMedia. ' . ( $t->bestaetigt ? '<a href="' . esc_url( avk_link( $t ) ) . '">Apps ändern oder abmelden</a> · ' : 'Du hast dich nicht angemeldet? Dann ignoriere diese E-Mail, die Angaben werden nach 7 Tagen gelöscht. ' ) . '<a href="' . esc_url( home_url( '/impressum/' ) ) . '">Impressum</a></p></div>';
-	$von = function () { return AVK_NAME; };
+	$h .= '<p style="margin:26px 0"><a href="' . esc_url( $ziel ) . '" style="background:#01875f;color:#fff;padding:14px 24px;border-radius:8px;text-decoration:none;font-weight:bold">' . esc_html( $knopf ) . '</a></p>'
+		. '<p style="font-size:13px;color:#5f6368">Klappt der Knopf nicht, öffne diese Adresse:<br>' . esc_html( $ziel ) . '</p>'
+		. '<p style="font-size:13px;color:#5f6368">' . AVK_ABSENDER . ' ist ein Angebot von OneBerlinMedia. ' . ( $t->bestaetigt ? '<a href="' . esc_url( avk_link( $t ) ) . '">Apps ändern oder abmelden</a> · ' : 'Du hast dich nicht angemeldet? Dann ignoriere diese E-Mail, die Angaben werden nach 7 Tagen gelöscht. ' ) . '<a href="' . esc_url( home_url( '/impressum/' ) ) . '">Impressum</a></p></div>';
+	$von = function () { return AVK_ABSENDER; };
 	add_filter( 'wp_mail_from_name', $von, 99 );
 	$ok = wp_mail( $t->email, $betreff, $h, array( 'Content-Type: text/html; charset=UTF-8' ) );
 	remove_filter( 'wp_mail_from_name', $von, 99 );
@@ -151,7 +152,7 @@ function avk_anmelden( WP_REST_Request $r ) {
 	// Höchstens eine E-Mail alle 10 Minuten an dieselbe Adresse. Die Antwort verrät nicht, ob es sie schon gibt.
 	if ( $t && $t->mail && strtotime( $t->mail . ' UTC' ) > time() - 600 ) { return $gut; }
 	if ( $t && $t->bestaetigt ) {
-		$ok = avk_mail( $t, 'Du bist schon dabei', array( 'du bist bereits als ' . AVK_NAME . ' angemeldet. Über den Knopf siehst du deine Tests und kannst weitere Apps auswählen.' ), 'Meine Tests ansehen', avk_link( $t ) );
+		$ok = avk_mail( $t, 'Du bist schon dabei', array( 'du bist bereits als Tester angemeldet. Über den Knopf siehst du deine Tests und kannst weitere Apps auswählen.' ), 'Meine Tests ansehen', avk_link( $t ) );
 	} else {
 		if ( $t ) {
 			$wpdb->update( avk_t( 'tester' ), array( 'name' => $name, 'einwilligung' => AVK_EINWILLIGUNG ), array( 'id' => $t->id ) );
@@ -174,7 +175,7 @@ add_shortcode( 'appvorkoster', function () {
 	$u = wp_get_current_user();
 	ob_start(); ?>
 <form class="avk" novalidate data-ziel="<?php echo esc_url( rest_url( 'appvorkoster/v1/anmelden' ) ); ?>">
-<style>.avk{max-width:620px;display:grid;gap:20px;font:16px/1.5 Inter,system-ui,sans-serif;color:#1c1413}.avk *{box-sizing:border-box}.avk fieldset{border:0;margin:0;padding:0;min-width:0}.avk legend,.avk .l{display:block;font-weight:700;margin:0 0 8px;padding:0}.avk small{display:block;color:#665855;font-size:14px;margin-top:6px;font-weight:400}.avk input[type=text],.avk input[type=email]{width:100%;height:52px;border:1px solid #8d7f7b;border-radius:14px;padding:0 16px;font:inherit;background:#fff;color:#1c1413}.avk .w{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}.avk .c{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.avk .w .c{border:1px solid #d9ccc8;border-radius:14px;padding:12px 14px;background:#fff}.avk .w .c:has(:checked){border-color:#b80617;box-shadow:inset 0 0 0 1px #b80617}.avk .c input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:#b80617}.avk .c b{display:block}.avk .c span span{font-size:14px;color:#665855}.avk .e{font-size:15px}.avk button{min-height:54px;border:0;border-radius:16px;background:#d3091c;color:#fff;font:700 16px Inter,system-ui,sans-serif;padding:0 28px;cursor:pointer;justify-self:start}.avk button:hover{background:#b00516}.avk button:disabled{opacity:.6}.avk :focus-visible{outline:3px solid #1c1413;outline-offset:2px}.avk .m{margin:0;font-weight:600}.avk .m.f{color:#b80617}.avk .m.g{background:#e8f5ea;color:#14521f;border-radius:14px;padding:16px}.avk .m:empty{display:none}.avk .h{position:absolute;left:-9999px}.avk details{font-size:14px;color:#4a3f3c}.avk summary{cursor:pointer;padding:8px 0;font-weight:600}.avk details p{margin:0 0 10px}@media(max-width:600px){.avk button{width:100%}}</style>
+<style>html body .avk.avk.avk{max-width:620px;margin:0;display:grid;gap:22px;font:16px/1.5 Inter,system-ui,sans-serif;color:#202124}html body .avk.avk.avk *{box-sizing:border-box}html body .avk.avk.avk fieldset{border:0;margin:0;padding:0;min-width:0}html body .avk.avk.avk legend,html body .avk.avk.avk .l{display:block;font-weight:500;margin:0 0 8px;padding:0;font-size:16px}html body .avk.avk.avk small{display:block;color:#5f6368;font-size:14px;margin-top:6px;font-weight:400}html body .avk.avk.avk input[type=text],html body .avk.avk.avk input[type=email]{width:100%;height:50px;border:1px solid #80868b;border-radius:8px;padding:0 14px;font:inherit;background:#fff;color:#202124}html body .avk.avk.avk .w{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}html body .avk.avk.avk .c{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-weight:400}html body .avk.avk.avk .w .c{border:1px solid #dadce0;border-radius:12px;padding:13px 14px;background:#fff}html body .avk.avk.avk .w .c:has(:checked){border-color:#01875f;background:#e6f3ef}html body .avk.avk.avk input[type=checkbox]{display:block;width:22px;height:22px;margin:1px 0 0;padding:0;flex:none;accent-color:#01875f}html body .avk.avk.avk .c b{display:block;font-weight:500}html body .avk.avk.avk .c span span{font-size:14px;color:#5f6368}html body .avk.avk.avk .e{font-size:15px}html body .avk.avk.avk button{min-height:48px;border:0;border-radius:8px;background:#01875f;color:#fff;font:500 16px Inter,system-ui,sans-serif;padding:0 28px;cursor:pointer;justify-self:start}html body .avk.avk.avk button:hover{background:#056449}html body .avk.avk.avk button:disabled{opacity:.6}html body .avk.avk.avk button[hidden]{display:none}html body .avk.avk.avk :focus-visible{outline:2px solid #01875f;outline-offset:2px}html body .avk.avk.avk .m{margin:0;font-weight:500}html body .avk.avk.avk .m.f{color:#b3261e}html body .avk.avk.avk .m.g{background:#e6f3ef;color:#056449;border-radius:12px;padding:16px}html body .avk.avk.avk .m:empty{display:none}html body .avk.avk.avk .h{position:absolute;left:-9999px}html body .avk.avk.avk details{font-size:14px;color:#5f6368}html body .avk.avk.avk summary{cursor:pointer;padding:8px 0;font-weight:500;color:#202124}html body .avk.avk.avk details p{margin:0 0 10px;font-size:14px}@media(max-width:600px){html body .avk.avk.avk button{width:100%}}</style>
 <fieldset><legend>Welche Apps möchtest du testen?</legend><div class="w">
 <?php foreach ( $apps as $k => $a ) { ?><label class="c"><input type="checkbox" name="apps" value="<?php echo esc_attr( $k ); ?>"><span><b><?php echo esc_html( $a['name'] ); ?></b><span><?php echo esc_html( $a['text'] ); ?></span></span></label><?php } ?>
 </div></fieldset>
@@ -198,6 +199,15 @@ fetch(f.dataset.ziel,{method:'POST',credentials:'omit',headers:{'Content-Type':'
 	return preg_replace( '/\n+/', ' ', ob_get_clean() );
 } );
 
+/* ---------- Alte Adresse der Tester-Seite ---------- */
+
+add_action( 'template_redirect', function () {
+	$pfad = trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' );
+	if ( ! in_array( $pfad, array( 'app-store/tester', 'app-store/tester/danke' ), true ) || is_preview() ) { return; }
+	wp_safe_redirect( home_url( '/app-store/#app-test' ), 301 );
+	exit;
+}, -2000 );
+
 /* ---------- Eigene Seite jedes Testers (Link aus der E-Mail) ---------- */
 
 add_action( 'template_redirect', function () {
@@ -211,7 +221,7 @@ add_action( 'template_redirect', function () {
 	$t = avk_tester( (int) $s );
 	if ( ! $t || ! hash_equals( avk_schluessel( $t ), $s ) ) {
 		status_header( 404 );
-		avk_seite( 'Dieser Link gilt nicht mehr', '<p>Vielleicht hast du dich abgemeldet oder die Anmeldung wurde nicht rechtzeitig bestätigt.</p><p><a class="b" href="' . esc_url( home_url( '/app-store/tester/' ) ) . '">Neu anmelden</a></p>' );
+		avk_seite( 'Dieser Link gilt nicht mehr', '<p>Vielleicht hast du dich abgemeldet oder die Anmeldung wurde nicht rechtzeitig bestätigt.</p><p><a class="b" href="' . esc_url( home_url( '/app-store/#app-test' ) ) . '">Neu anmelden</a></p>' );
 	}
 	$meldung = '';
 	// Geändert wird nur per Knopfdruck, denn Mailprogramme rufen Links manchmal von selbst auf.
@@ -261,7 +271,7 @@ add_action( 'template_redirect', function () {
 
 function avk_seite( $titel, $inhalt ) {
 	header( 'Content-Type: text/html; charset=UTF-8' );
-	echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . esc_html( $titel ) . ' – ' . AVK_NAME . '</title><style>*{box-sizing:border-box}body{margin:0;background:#f7f1ef;color:#1c1413;font:17px/1.55 system-ui,sans-serif}header{background:#d3091c;padding:18px 20px}header img{display:block;height:44px}main{max-width:640px;margin:0 auto;padding:32px 20px 60px}h1{font-size:32px;line-height:1.15;margin:0 0 16px}h2{font-size:20px;margin:0 0 8px}section{background:#fff;border-radius:18px;padding:20px;margin:16px 0}a{color:#b80617}li{margin:8px 0}ol{padding-left:22px}.b{display:inline-block;min-height:50px;padding:12px 22px;border:0;border-radius:14px;background:#d3091c;color:#fff;font:700 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}.z{background:#fff;color:#1c1413;border:2px solid #1c1413;margin-top:10px}.l{background:none;border:0;padding:14px 0;font:inherit;text-decoration:underline;cursor:pointer;color:#1c1413}.g{background:#e8f5ea;color:#14521f;border-radius:12px;padding:12px 16px}label{display:flex;gap:12px;padding:9px 0}input{width:22px;height:22px;accent-color:#b80617}:focus-visible{outline:3px solid #1c1413;outline-offset:3px}</style></head><body><header><img src="' . esc_url( plugins_url( 'logo-weiss.svg', __FILE__ ) ) . '" alt="' . AVK_NAME . '"></header><main><h1>' . esc_html( $titel ) . '</h1>' . $inhalt . '</main></body></html>'; // phpcs:ignore -- Inhalt ist oben maskiert.
+	echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . esc_html( $titel ) . ' – ' . AVK_ABSENDER . '</title><style>*{box-sizing:border-box}body{margin:0;background:#fff;color:#202124;font:17px/1.55 system-ui,sans-serif}header{border-bottom:1px solid #dadce0;padding:18px 20px}header a{color:#5f6368;font-size:20px;font-weight:600;text-decoration:none}main{max-width:640px;margin:0 auto;padding:32px 20px 60px}h1{font-size:32px;line-height:1.15;margin:0 0 16px}h2{font-size:20px;margin:0 0 8px}section{border:1px solid #dadce0;border-radius:12px;padding:20px;margin:16px 0}a{color:#01875f}li{margin:8px 0}ol{padding-left:22px}.b{display:inline-block;min-height:50px;padding:12px 22px;border:0;border-radius:8px;background:#01875f;color:#fff;font:700 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}.z{background:#fff;color:#01875f;border:1px solid #80868b;margin-top:10px}.l{background:none;border:0;padding:14px 0;font:inherit;text-decoration:underline;cursor:pointer;color:#202124}.g{background:#e6f3ef;color:#056449;border-radius:12px;padding:12px 16px}label{display:flex;gap:12px;padding:9px 0}input{width:22px;height:22px;accent-color:#01875f}:focus-visible{outline:2px solid #01875f;outline-offset:3px}</style></head><body><header><a href="' . esc_url( home_url( '/app-store/' ) ) . '">' . AVK_ABSENDER . '</a></header><main><h1>' . esc_html( $titel ) . '</h1>' . $inhalt . '</main></body></html>'; // phpcs:ignore -- Inhalt ist oben maskiert.
 	exit;
 }
 

@@ -1,7 +1,8 @@
 # AppVorkoster
 
 WordPress-Erweiterung für die Tester-Anmeldung. Ordner `appvorkoster/` als ZIP hochladen und aktivieren,
-Formular über `[appvorkoster]`. `tester-seite.html` ist der Inhalt der Seite `/app-store/tester/`.
+Formular über `[appvorkoster]`. `app-test.html` ist der Abschnitt „App-Test“ in OneBerlinApps (`/app-store/#app-test`),
+auf der Webseite steht er als eigener Block direkt nach dem Startbereich. Die alte Seite `/app-store/tester/` leitet dorthin weiter.
 
 Ablauf im Menü „AppVorkoster“: CSV herunterladen, in der Play Console hochladen, Einladungen senden.
 Die CSV enthält immer alle Tester, weil ein Upload die Liste bei Google ersetzt.

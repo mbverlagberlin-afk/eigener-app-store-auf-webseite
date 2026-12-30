@@ -1,0 +1,15 @@
+<!-- wp:html -->
+<div class="hd">
+<section class="hd-w hd-d" id="app-test" data-n="App-Test" hidden><style>.hd-tt{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px 64px;padding:36px 0 8px;align-items:start}.hd-tt h2{font-size:clamp(28px,3.4vw,40px);line-height:1.15;letter-spacing:-.02em}.hd-tt .l{margin-top:12px;font-size:17px;max-width:56ch}.hd-tt .f{margin-top:28px}.hd-tt aside h3{font-size:20px;font-weight:600}.hd .hd-tt ol{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:18px}.hd-tt li b{font-weight:500}.hd-tt aside p{margin-top:2px;font-size:15px}.hd-tt aside h3:not(:first-child){margin-top:32px}@media(max-width:900px){.hd-tt{grid-template-columns:minmax(0,1fr);padding-top:24px}}</style>
+<div class="hd-tt"><div><h2>Teste unsere Apps vor allen anderen</h2><p class="l">Wir bringen unsere Apps nach und nach in den Google Play Store. Dafür suchen wir Leute, die sie vorher ausprobieren. Das kostet nichts, und du kannst jederzeit aufhören.</p><div class="f">
+[appvorkoster]
+</div></div>
+<aside><h3>So läuft der Test ab</h3><ol><li><b>1. Anmelden</b><p>Wähle deine Apps und bestätige danach die E-Mail, die wir dir schicken.</p></li><li><b>2. Einladung bekommen</b><p>Sobald ein Test startet, schicken wir dir den Link zur Testseite bei Google.</p></li><li><b>3. 14 Tage dabeibleiben</b><p>Installiere die App aus dem Play Store und benutze sie ab und zu. Google schreibt vor, dass Tester mindestens 14 Tage dabeibleiben.</p></li><li><b>4. Rückmeldung geben</b><p>Schreib uns über die <a href="/kontakt/">Kontaktseite</a>, was gut läuft und was nicht, am besten mit Handy-Modell und Android-Version.</p></li></ol>
+<h3>Ohne Google-Konto</h3><p>Du kannst alle Apps auch <a href="#hd-apps">direkt hier laden</a>, ganz ohne Anmeldung. Für den Test im Play Store zählt das nicht mit.</p><h3>Austausch</h3><p>Andere Tester triffst du in der <a href="https://www.facebook.com/groups/1115009421558936" target="_blank" rel="noopener">Facebook-Gruppe</a>.</p></aside></div><div class="hd-shots" hidden><!-- keine Bilder --></div></section>
+</div>
+<script>(function(){function all(q){return [].slice.call(document.querySelectorAll(q))}
+all('.hd-bar nav a').forEach(function(a){if(a.getAttribute('href')==='/app-store/tester/'){a.setAttribute('href','#app-test')}});
+function tab(){var t=location.hash==='#app-test';all('.hd-bar nav a').forEach(function(a){a.classList.toggle('an',a.hash===(t?'#app-test':'#hd-start'))})}
+window.addEventListener('hashchange',tab);tab();
+document.addEventListener('DOMContentLoaded',function(){all('#app-test [name=apps]').forEach(function(c){var d=document.getElementById(c.value),t=d?d.querySelector('.hd-top>div:last-child'):null;if(t){var a=document.createElement('a');a.className='hd-alt';a.textContent='Vorab im Play Store testen';a.href='#app-test';a.onclick=function(){c.checked=true};t.appendChild(a)}})})})();</script>
+<!-- /wp:html -->
