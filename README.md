@@ -104,3 +104,8 @@ Beide Bereiche gehören zu OneBerlinNews. Eigene Namen und eigene Apps dafür gi
 - `android/`: die App (Paket `de.onemultimedia.holdirpartner`, gleicher Schlüssel wie HolDirApps) mit automatischen Updates, Dateiauswahl und Herunterladen von Berichten
 - `update/`: aktuelle Version. Neue Version mit `python3 partner/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
+
+## Zappwerk (Universal-Fernbedienung)
+
+Quelltext, Update-Dateien und Tests liegen im Repo `universal-fernbedienung-fur-smart-tvs` (Paket `app.zappwerk.remote`, eigener Schlüssel,
+Zertifikat `3a3a1f2a…5692`). Hier stehen nur Texte, Bilder und der Eintrag im Katalog.

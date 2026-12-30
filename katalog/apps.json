@@ -304,6 +304,66 @@
    }
   },
   {
+   "id": "zappwerk",
+   "name": "Zappwerk",
+   "kurz": "Universal-Fernbedienung für Smart-TVs",
+   "kategorie": "Werkzeuge",
+   "suche": "fernbedienung universalfernbedienung fernseher smart tv samsung lg android google fire roku remote",
+   "symbol": "img/zappwerk-symbol.webp",
+   "paket": "app.zappwerk.remote",
+   "signatur": [
+    "3a3a1f2a4f3cbb740a561a8da4d1cde3ba6694dbc67a55667ee2552db4cb5692"
+   ],
+   "minSdk": 26,
+   "version": "1.1.0",
+   "groesse": "1,7 MB",
+   "bewertung": "zappwerk",
+   "bilder": [
+    {
+     "datei": "img/zappwerk-1.webp",
+     "text": "Fernbedienung mit Steuerkreuz"
+    },
+    {
+     "datei": "img/zappwerk-2.webp",
+     "text": "Alle Fernseher in einer Liste"
+    },
+    {
+     "datei": "img/zappwerk-3.webp",
+     "text": "Touchpad statt Pfeiltasten"
+    },
+    {
+     "datei": "img/zappwerk-4.webp",
+     "text": "Dunkle Darstellung"
+    }
+   ],
+   "abschnitte": [
+    {
+     "titel": "Über diese App",
+     "text": "Zappwerk macht dein Handy zur Fernbedienung für Smart-TVs. Du steuerst damit Fernseher von Samsung und LG, Geräte mit Android TV oder Google TV sowie Fire TV und Roku. Mehrere Fernseher wählst du aus einer Liste aus. Ein Konto brauchst du nicht.\n\nOhne Fernseher kannst du die App mit einem Beispielgerät ausprobieren."
+    },
+    {
+     "titel": "Verbinden",
+     "text": "Handy und Fernseher müssen im selben WLAN sein. Tippe auf „Fernseher suchen“ und wähle dein Gerät aus. Beim ersten Mal bestätigst du die Verbindung am Fernseher oder gibst den angezeigten Code ein. Wird ein Fernseher nicht gefunden, gibst du seine IP-Adresse ein."
+    },
+    {
+     "titel": "Funktionen",
+     "text": "Du hast Steuerkreuz oder Touchpad, Lautstärke, Sender, Zahlen und Farbtasten. Apps wie Netflix oder YouTube startest du mit einem Tipp. Text tippst du auf dem Handy statt mit den Pfeiltasten am Fernseher. Auf Wunsch regeln die Lautstärketasten am Handy den Fernseher.\n\nWelche Tasten es gibt, hängt vom Fernseher ab. Fire TV und Roku-Sticks erlauben anderen Apps zum Beispiel keine Lautstärkeregelung."
+    },
+    {
+     "titel": "Unabhängige App",
+     "text": "Zappwerk gehört zu keinem TV-Hersteller. Samsung, LG, Android TV, Google TV, Fire TV, Roku und die Namen der Apps sind Marken ihrer Inhaber."
+    },
+    {
+     "titel": "Datenschutz",
+     "text": "Die App steuert deinen Fernseher direkt im Heimnetz. Namen, Adressen und Schlüssel deiner Fernseher bleiben auf dem Handy. Es gibt keine Werbung. Nur bei der Suche nach Updates wird deine IP-Adresse an einen technischen Dienstleister in den USA übertragen. Datenschutz",
+     "link": "https://oneberlinmedia.de/app-store/zappwerk-datenschutz/"
+    }
+   ],
+   "quelle": {
+    "json": "https://raw.githubusercontent.com/mbverlagberlin-afk/universal-fernbedienung-fur-smart-tvs/main/update/version.json"
+   }
+  },
+  {
    "id": "zechkumpel",
    "name": "Zechkumpel",
    "kurz": "Dein Bierdeckel auf dem Handy",
