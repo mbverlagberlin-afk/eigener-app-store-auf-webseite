@@ -1,11 +1,10 @@
 {
-  "version": "2.0.2",
-  "build": 20002,
-  "apk": "OneBerlinApps.apk?v=2.0.2",
-  "size": 541591,
-  "sha256": "fca8d3bfa335c8078abfbdbd69570c64d9347ae51f231b254eced358b632fe30",
+  "version": "2.0.3",
+  "build": 20003,
+  "apk": "OneBerlinApps.apk?v=2.0.3",
+  "size": 558834,
+  "sha256": "60b5dc2b6992afea5edce1ed4940ce955f736cdfd5c8e2078fe1384198ccca24",
   "neu": [
-    "Bestellanfragen gehen jetzt direkt aus der App an uns",
-    "Paket beim Bestellen auswählen"
+    "Neu: App-Test. Melde dich direkt in der App an und probiere unsere Apps vor allen anderen aus"
   ]
 }
