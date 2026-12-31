@@ -1,4 +1,4 @@
-name: HolDirShop-App
+name: OneBerlinShop-App
 on:
   push:
     paths: ['shop/android/**', 'shop/test/**', '.github/workflows/shop.yml']

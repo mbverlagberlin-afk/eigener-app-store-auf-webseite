@@ -66,9 +66,9 @@ Beide Bereiche gehören zu OneBerlinNews. Eigene Namen und eigene Apps dafür gi
 - `update/`: aktuelle Version. Neue Version mit `python3 medien/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16
 
-## HolDirShop (Shop)
+## OneBerlinShop (Shop)
 
-`shop/` gehört zu https://oneberlinmedia.de/shop/ (früher OneBerlin Shop):
+`shop/` gehört zu https://oneberlinmedia.de/shop/ (früher HolDirShop):
 
 - `logo/`: Logo, Symbol und Kachel. `node shop/logo/bauen.js` erzeugt sie aus `symbol.svg`.
 - `plugin/holdirshop/`: WordPress-Plugin für Kopf, Startbereich und Aussehen aller Shopseiten. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
@@ -84,14 +84,14 @@ Beide Bereiche gehören zu OneBerlinNews. Eigene Namen und eigene Apps dafür gi
 
 `tarif/` ist die persönliche App von Michel Nörenberg zum Telekom-Profis-Shop, mit Unterstützung von OneBerlinMedia.
 
-- `android/`: die App, sie öffnet direkt den Shop (Paket `de.onemultimedia.holdirtarif`, gleicher Schlüssel wie HolDirShop) mit automatischen Updates
-- `logo/`, `update/` und `test/`: wie bei HolDirShop
+- `android/`: die App, sie öffnet direkt den Shop (Paket `de.onemultimedia.holdirtarif`, gleicher Schlüssel wie OneBerlinShop) mit automatischen Updates
+- `logo/`, `update/` und `test/`: wie bei OneBerlinShop
 
 ## Bonblick (Einkaufszettel)
 
 `bonblick/` ist der Einkaufszettel mit Preisen vom Kassenbon:
 
-- `android/`: die App (Paket `de.onemultimedia.bonblick`, gleicher Schlüssel wie HolDirShop) mit automatischen Updates. `Leser.java` versteht den Text der Bons, die Tests dazu stehen in `LeserTest.java`. Neue Schreibweisen von Läden dort zuerst als Test ergänzen.
+- `android/`: die App (Paket `de.onemultimedia.bonblick`, gleicher Schlüssel wie OneBerlinShop) mit automatischen Updates. `Leser.java` versteht den Text der Bons, die Tests dazu stehen in `LeserTest.java`. Neue Schreibweisen von Läden dort zuerst als Test ergänzen.
 - `update/`: aktuelle Version. Neue Version mit `python3 bonblick/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 9, 12, 14 und 16 mit nachgebauten Bon-Fotos (`bons.py`)
 

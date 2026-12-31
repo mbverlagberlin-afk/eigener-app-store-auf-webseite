@@ -1,6 +1,6 @@
 // Erzeugt Logo, Symbol und Kachel aus symbol.svg: node shop/logo/bauen.js [Name] [Zielordner]
 const {chromium}=require('playwright'),fs=require('fs'),p=require('path');
-const name=process.argv[2]||'HolDirShop',ziel=process.argv[3]||__dirname,svg=fs.readFileSync(p.join(__dirname,'symbol.svg'),'utf8');
+const name=process.argv[2]||'OneBerlinShop',ziel=process.argv[3]||__dirname,svg=fs.readFileSync(p.join(__dirname,'symbol.svg'),'utf8');
 const font=fs.readFileSync(p.join(__dirname,'../../android/app/src/main/res/font/onest.ttf')).toString('base64');
 (async()=>{const b=await chromium.launch(),s=await b.newPage({viewport:{width:1800,height:1000}});
 await s.setContent(`<style>@font-face{font-family:O;src:url(data:font/ttf;base64,${font});font-weight:100 900}*{margin:0;box-sizing:border-box}body{background:none;font:800 64px O;color:#1c1413;letter-spacing:-.042em}svg{display:block}

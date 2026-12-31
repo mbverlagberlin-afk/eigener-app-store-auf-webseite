@@ -1,15 +1,15 @@
 <?php
 /**
- * Plugin Name: HolDirShop
- * Description: Aussehen und Name des Shops HolDirShop (/shop/): Kopf mit Logo und Menü auf allen Shopseiten, Startbereich, Ansicht für die Android-App. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
- * Version: 1.2.0
+ * Plugin Name: OneBerlinShop
+ * Description: Aussehen und Name des Shops OneBerlinShop (/shop/): Kopf mit Logo und Menü auf allen Shopseiten, Startbereich, Ansicht für die Android-App. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
+ * Version: 1.3.0
  * Author: OneBerlin Media
  * Requires PHP: 7.4
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-const HDS_VERSION = '1.2.0';
+const HDS_VERSION = '1.3.0';
 
 function hds_ist_liste() {
 	return function_exists( 'is_shop' ) && is_shop() && ! is_search() && ! is_paged();
@@ -68,7 +68,7 @@ function hds_kopf() {
 	}
 	$menue .= '<a href="' . esc_url( home_url( '/abos/' ) ) . '">Abos</a>';
 	$menue .= '<a class="hds-nur-web" href="' . esc_url( home_url( '/shop/' ) ) . '#app">App</a>';
-	return '<div class="hds hds-bar"><div class="hds-w"><a class="hds-logo" href="' . esc_url( home_url( '/shop/' ) ) . '"><img src="' . esc_url( plugins_url( 'logo.png', __FILE__ ) ) . '" alt="HolDirShop" width="190" height="40"></a><nav aria-label="HolDirShop">' . $menue . '</nav></div></div>';
+	return '<div class="hds hds-bar"><div class="hds-w"><a class="hds-logo" href="' . esc_url( home_url( '/shop/' ) ) . '"><img src="' . esc_url( plugins_url( 'logo.png', __FILE__ ) ) . '" alt="OneBerlinShop" width="190" height="40"></a><nav aria-label="OneBerlinShop">' . $menue . '</nav></div></div>';
 }
 
 /** Roter Startbereich mit Suche und den neuesten Produkten. */
@@ -107,7 +107,7 @@ add_filter( 'render_block_core/template-part', function ( $html, $block ) {
 	static $fertig = false;
 	if ( $fertig || is_admin() || 'footer' !== ( $block['attrs']['slug'] ?? '' ) || ! hds_ist_shop() || ! hds_ist_liste() ) { return $html; }
 	$fertig = true;
-	return '<div class="hds hds-appband hds-nur-web" id="app"><div class="hds-w"><div><h2>HolDirShop als App</h2><p>Bücher, Shirts und Abos auf deinem Android-Handy. Updates kommen automatisch.</p></div>'
+	return '<div class="hds hds-appband hds-nur-web" id="app"><div class="hds-w"><div><h2>OneBerlinShop als App</h2><p>Bücher, Shirts und Abos auf deinem Android-Handy. Updates kommen automatisch.</p></div>'
 		. '<div><a class="hds-btn dunkel" href="https://raw.githubusercontent.com/mbverlagberlin-afk/eigener-app-store-auf-webseite/main/shop/update/HolDirShop.apk" rel="nofollow">App herunterladen</a><small>Kostenlos, ab Android 8. Auch bei <a href="' . esc_url( home_url( '/app-store/#holdirshop' ) ) . '">HolDirApps</a>.</small></div></div></div>' . $html;
 }, 20, 2 );
 

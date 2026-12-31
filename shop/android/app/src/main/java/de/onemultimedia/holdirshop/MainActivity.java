@@ -68,7 +68,7 @@ public final class MainActivity extends Activity {
         ImageView symbol = new ImageView(this);
         symbol.setImageResource(R.drawable.symbol);
         kopf.addView(symbol, new LinearLayout.LayoutParams(dp(32), dp(32)));
-        TextView name = text("HolDirShop", 20, true, R.color.text);
+        TextView name = text("OneBerlinShop", 20, true, R.color.text);
         name.setLetterSpacing(-.03f);
         name.setPadding(dp(10), 0, 0, 0);
         kopf.addView(name);
