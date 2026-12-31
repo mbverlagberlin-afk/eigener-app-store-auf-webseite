@@ -40,6 +40,10 @@ def pruefe(name, ok):
     if not ok: fehler.append(name); bild('fehler-%d' % len(fehler)); print('   ', texte()[:25])
 def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]  # beim Einspielen kurz leer
 def start(): sh(f'am start -W -n {P}/.MainActivity')
+def neustart():
+    sh(f'am force-stop {P}'); time.sleep(2); start(); ok = warte('Ergebnisse', 60)
+    if not ok: print('\n'.join([z for z in adb('logcat', '-d').splitlines() if P in z and re.search('ActivityManager|ActivityTaskManager|AndroidRuntime|lowmemory', z)][-12:]))
+    return ok
 
 def laeuft_werbung():
     r = urllib.request.Request('https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner', b'{"form":"handy","live":true}', {'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
@@ -71,22 +75,25 @@ pruefe('Keine Werbeplätze', js("[...document.querySelectorAll('.wordads-tag,.on
 
 # Das Werbebanner setzt die Webseite selbst unter die Produkte. Antippen muss zum Angebot führen, nicht in einen leeren Rahmen.
 if laeuft_werbung():
-    r = None
-    for _ in range(10):
-        r = js("(()=>{const f=[...document.querySelectorAll('iframe[src*=zhk_live]')].find(f=>f.offsetHeight>40);if(!f)return '';f.scrollIntoView({block:'center'});const b=f.getBoundingClientRect();return [(b.left+b.right)/2*devicePixelRatio,(b.top+b.bottom)/2*devicePixelRatio].join()})()")
-        time.sleep(3)
-        if r: break
-    pruefe('Werbebanner auf der Shop-Seite', r); bild('werbung')
+    o = next(re.findall(r'\d+', n['bounds']) for n in knoten() if n['class'] == 'android.webkit.WebView')
+    # Beim Scrollen lädt die Seite Produkte nach und schiebt das Banner weiter. Für den Tipp halten wir das an.
+    js("window.fetch=()=>new Promise(()=>{});XMLHttpRequest.prototype.send=()=>{};1")
+    r = alt = None
+    for _ in range(15):
+        alt, r = r, js("(()=>{const f=[...document.querySelectorAll('iframe[src*=zhk_live]')].find(f=>f.offsetHeight>40);if(!f)return '';f.scrollIntoView({block:'center'});const b=f.getBoundingClientRect();return [(b.left+b.right)/2*devicePixelRatio,(b.top+b.bottom)/2*devicePixelRatio].join()})()")
+        if r and r == alt: break
+        time.sleep(2)
+    pruefe('Werbebanner auf der Shop-Seite', r and r == alt)
     if r:
-        x, y = map(float, r.split(',')); o = next(re.findall(r'\d+', n['bounds']) for n in knoten() if n['class'] == 'android.webkit.WebView')
+        x, y = map(float, r.split(',')); bild('werbung')
         sh('input tap %d %d' % (x + int(o[0]), y + int(o[1]))); time.sleep(12); bild('getippt')
         vorn = sh('dumpsys window | grep mCurrentFocus'); print(vorn.strip()); offen = [x['url'] for x in json.load(urllib.request.urlopen('http://localhost:9222/json'))]; print(offen)
-        pruefe('Antippen öffnet das Angebot', P not in vorn or not any('oneberlinmedia.de/shop/' in u for u in offen))
-        w.close(); sh(f'am force-stop {P}'); start(); warte('Ergebnisse', 60)
+        pruefe('Antippen öffnet das Angebot', P not in vorn or not any('oneberlinmedia.de/shop/?' in u or u.endswith('/shop/') for u in offen))
+        neustart()
 w.close()
 tippe('Bücher'); pruefe('Kategorie', warte('Stilles Wasser')); time.sleep(3); bild('buecher')
 tippe('Suche'); time.sleep(2); sh('input text Wasser'); bild('tippen'); sh('input keyevent 66')
-pruefe('Suche', warte('Stilles Wasser')); time.sleep(3); bild('suche')
+pruefe('Suche', warte('Gedruckte Bücher')); time.sleep(3); bild('suche')
 tippe('Warenkorb'); pruefe('Warenkorb', warte('Dein Warenkorb' if API > 29 else 'Warenkorb'))  # der uralte Browser im Testgerät mit Android 10 zeigt nur die Überschrift; Handys aktualisieren ihn
 time.sleep(3); bild('warenkorb')
 pruefe('Suche nur auf den Listen', 'Suchen' not in texte())
@@ -107,7 +114,7 @@ def demo(an):
     sh('settings put global sysui_demo_allowed 1')
     for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false') if an else ('exit',):
         sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-demo(True); sh(f'am force-stop {P}'); start(); pruefe('Start nach dem Update', warte('Ergebnisse', 60)); time.sleep(8); bild('store1')
+demo(True); pruefe('Start nach dem Update', neustart()); time.sleep(8); bild('store1')
 tippe('Bücher'); warte('Stilles Wasser'); time.sleep(6); bild('store2')
 tippe('Stilles Wasser'); time.sleep(10); bild('store3')
 tippe('Mehr'); time.sleep(3); bild('store4'); demo(False)

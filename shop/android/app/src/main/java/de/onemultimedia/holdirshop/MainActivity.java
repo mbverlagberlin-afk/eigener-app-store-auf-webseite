@@ -239,7 +239,7 @@ public final class MainActivity extends Activity {
     private void gehe(String url) {
         zeigeMehr(false);
         tastatur().hideSoftInputFromWindow(suchfeld.getWindowToken(), 0);
-        web.requestFocus();
+        kopf.requestFocus(); // nicht die Webseite, sonst bleibt die Tastatur offen und verdeckt die Leiste
         web.loadUrl(url);
     }
 
