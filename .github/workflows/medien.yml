@@ -1,4 +1,4 @@
-name: HolDirMedien-App
+name: OneBerlinMedien-App
 on:
   push:
     paths: ['medien/android/**', 'medien/test/**', '.github/workflows/medien.yml']

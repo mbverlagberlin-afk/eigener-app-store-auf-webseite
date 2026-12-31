@@ -38,7 +38,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
-/** Bücher, Musik und Filmstarts mit fester Leiste unten, Teilen, Meldungen über Neues und eigenen Updates. */
+/** Bücher, CDs, Vinyl und Drehbücher mit fester Leiste unten, Teilen, Meldungen über Neues und eigenen Updates. */
 public final class MainActivity extends Activity {
     static final String HAUS = "https://oneberlinmedia.de";
     private static final String TITEL = HAUS + "/medien/";
@@ -48,6 +48,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ProgressBar balken;
     private ScrollView mehr;
+    private LinearLayout kopf;
     private LinearLayout fehlt, band, updateFeld;
     private final LinearLayout[] knoepfe = new LinearLayout[5];
     private ImageView teilen;
@@ -65,13 +66,14 @@ public final class MainActivity extends Activity {
         alles.setOrientation(LinearLayout.VERTICAL);
         alles.setBackgroundColor(Color.WHITE);
 
-        LinearLayout kopf = new LinearLayout(this);
+        kopf = new LinearLayout(this);
+        kopf.setBackgroundColor(getColor(R.color.petrol));
         kopf.setGravity(Gravity.CENTER_VERTICAL);
         kopf.setPadding(dp(16), dp(6), dp(6), dp(6));
         ImageView symbol = new ImageView(this);
         symbol.setImageResource(R.drawable.symbol);
-        kopf.addView(symbol, new LinearLayout.LayoutParams(dp(32), dp(32)));
-        TextView name = text("HolDirMedien", 20, true, R.color.text);
+        kopf.addView(symbol, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        TextView name = text("OneBerlinMedien", 21, true, android.R.color.white);
         name.setLetterSpacing(-.03f);
         name.setPadding(dp(10), 0, 0, 0);
         kopf.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
@@ -79,8 +81,8 @@ public final class MainActivity extends Activity {
         teilen.setImageResource(R.drawable.i_teilen);
         teilen.setScaleType(ImageView.ScaleType.CENTER);
         teilen.setContentDescription("Teilen");
-        teilen.setImageTintList(ColorStateList.valueOf(getColor(R.color.text)));
-        teilen.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), null, null));
+        teilen.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        teilen.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), null, null));
         teilen.setVisibility(View.INVISIBLE);
         teilen.setOnClickListener(v -> teile());
         kopf.addView(teilen, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -90,22 +92,23 @@ public final class MainActivity extends Activity {
         band = new LinearLayout(this);
         band.setGravity(Gravity.CENTER_VERTICAL);
         band.setPadding(dp(16), dp(8), dp(10), dp(8));
-        band.setBackgroundColor(getColor(R.color.gelb));
+        band.setBackgroundColor(getColor(R.color.mint));
         band.setVisibility(View.GONE);
         alles.addView(band);
 
         FrameLayout mitte = new FrameLayout(this);
         web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.grund));
         mitte.addView(web);
         fehlt = seiteFehlt();
         mitte.addView(fehlt);
         mehr = new ScrollView(this);
-        mehr.setBackgroundColor(Color.WHITE);
+        mehr.setBackgroundColor(getColor(R.color.grund));
         mehr.setVisibility(View.GONE);
         mehr.addView(mehrInhalt());
         mitte.addView(mehr);
         balken = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        balken.setProgressTintList(ColorStateList.valueOf(getColor(R.color.gelb)));
+        balken.setProgressTintList(ColorStateList.valueOf(getColor(R.color.orange)));
         mitte.addView(balken, new FrameLayout.LayoutParams(-1, dp(4), Gravity.TOP));
         alles.addView(mitte, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -116,7 +119,7 @@ public final class MainActivity extends Activity {
         leiste.addView(knopf(0, R.drawable.i_start, "Start", v -> gehe(TITEL)));
         leiste.addView(knopf(1, R.drawable.i_buch, "Bücher", v -> gehe(TITEL + "buecher/")));
         leiste.addView(knopf(2, R.drawable.i_musik, "Musik", v -> gehe(TITEL + "musik/")));
-        leiste.addView(knopf(3, R.drawable.i_film, "Film", v -> gehe(TITEL + "film/")));
+        leiste.addView(knopf(3, R.drawable.i_film, "Drehbücher", v -> gehe(HAUS + "/film/drehbuecher/")));
         leiste.addView(knopf(4, R.drawable.i_mehr, "Mehr", v -> zeigeMehr(true)));
         alles.addView(leiste);
         setContentView(alles);
@@ -137,19 +140,21 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             WindowInsetsController w = getWindow().getInsetsController();
-            int hell = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            if (w != null) w.setSystemBarsAppearance(hell, hell);
+            int unten = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; // oben weiße Zeichen auf Petrol
+            if (w != null) w.setSystemBarsAppearance(unten, unten | WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
             alles.setOnApplyWindowInsetsListener((v, i) -> {
                 Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()), t = i.getInsets(WindowInsets.Type.ime());
                 boolean tippt = t.bottom > s.bottom;
-                v.setPadding(s.left, s.top, s.right, Math.max(s.bottom, t.bottom));
+                kopf.setPadding(dp(16), s.top + dp(6), dp(6), dp(6));
+                v.setPadding(s.left, 0, s.right, Math.max(s.bottom, t.bottom));
                 leiste.setVisibility(tippt ? View.GONE : View.VISIBLE);
                 linie.setVisibility(leiste.getVisibility());
                 return WindowInsets.CONSUMED;
             });
         } else {
             alles.setFitsSystemWindows(true);
-            alles.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            alles.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            getWindow().setStatusBarColor(getColor(R.color.petrol));
         }
     }
 
@@ -170,12 +175,12 @@ public final class MainActivity extends Activity {
         return t;
     }
 
-    private TextView taste(String s, boolean rot, View.OnClickListener l) {
-        TextView t = text(s, 16, true, rot ? android.R.color.white : R.color.text);
+    private TextView taste(String s, boolean voll, View.OnClickListener l) {
+        TextView t = text(s, 16, true, voll ? R.color.text : R.color.petrol);
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(16));
-        g.setColor(rot ? getColor(R.color.rot) : Color.WHITE);
-        if (!rot) g.setStroke(dp(1), getColor(R.color.linie));
+        g.setCornerRadius(dp(10));
+        g.setColor(voll ? getColor(R.color.orange) : Color.WHITE);
+        if (!voll) g.setStroke(dp(1), getColor(R.color.linie));
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000), g, null));
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(dp(52));
@@ -188,11 +193,12 @@ public final class MainActivity extends Activity {
         LinearLayout k = new LinearLayout(this);
         k.setOrientation(LinearLayout.VERTICAL);
         k.setGravity(Gravity.CENTER);
-        k.setMinimumHeight(dp(60));
-        k.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22D3091C), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+        k.setMinimumHeight(dp(64));
+        k.setBackground(new RippleDrawable(ColorStateList.valueOf(0x220F4C5C), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
         ImageView i = new ImageView(this);
         i.setImageResource(bild);
-        k.addView(i, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        i.setPadding(dp(16), dp(3), dp(16), dp(3));
+        k.addView(i, new LinearLayout.LayoutParams(dp(56), dp(30)));
         TextView t = text(name, 12, true, R.color.leise);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(3), 0, 0);
@@ -205,8 +211,10 @@ public final class MainActivity extends Activity {
 
     private void markiere(int nr) {
         for (int i = 0; i < 5; i++) {
-            int f = getColor(i == nr ? R.color.rot : R.color.leise);
-            ((ImageView) knoepfe[i].getChildAt(0)).setImageTintList(ColorStateList.valueOf(f));
+            int f = getColor(i == nr ? R.color.petrol : R.color.leise);
+            ImageView b = (ImageView) knoepfe[i].getChildAt(0);
+            b.setImageTintList(ColorStateList.valueOf(f));
+            b.setBackground(i == nr ? flaeche(R.color.mint, 15) : null);
             ((TextView) knoepfe[i].getChildAt(1)).setTextColor(f);
             knoepfe[i].setSelected(i == nr);
         }
@@ -258,10 +266,10 @@ public final class MainActivity extends Activity {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
-        l.setBackgroundColor(Color.WHITE);
+        l.setBackgroundColor(getColor(R.color.grund));
         l.setPadding(dp(32), 0, dp(32), 0);
         l.setVisibility(View.GONE);
-        TextView t = text("Keine Verbindung", 24, true, R.color.text), u = text("Prüf dein Internet und versuch es noch einmal.", 16, false, R.color.leise);
+        TextView t = text("Keine Verbindung", 24, true, R.color.petrol), u = text("Prüf dein Internet und versuch es noch einmal.", 16, false, R.color.leise);
         u.setGravity(Gravity.CENTER);
         u.setPadding(0, dp(8), 0, dp(22));
         l.addView(t);
@@ -274,27 +282,52 @@ public final class MainActivity extends Activity {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(dp(20), dp(20), dp(20), dp(28));
-        l.addView(text("Mehr", 28, true, R.color.text));
-        zeile(l, "Drehbücher für Filmschaffende", HAUS + "/film/drehbuecher/");
-        zeile(l, "Mein Konto", HAUS + "/mein-konto/");
-        zeile(l, "Manuskript einreichen", TITEL + "buecher/#manuskripte");
-        zeile(l, "Demo einreichen", TITEL + "musik/#demos");
-        zeile(l, "Kontakt", HAUS + "/kontakt/");
-        zeile(l, "Datenschutz", HAUS + "/datenschutzerklaerung/");
-        zeile(l, "Impressum", HAUS + "/impressum/");
-        TextView n = text("Meldungen", 20, true, R.color.text);
-        n.setPadding(0, dp(28), 0, dp(6));
-        l.addView(n);
+        TextView m = text("Mehr", 28, true, R.color.petrol);
+        m.setPadding(0, 0, 0, dp(14));
+        l.addView(m);
+        LinearLayout k = karte(l);
+        zeile(k, "Mein Konto", HAUS + "/mein-konto/");
+        zeile(k, "Musik hören bei OneBerlinMusic", HAUS + "/stream/");
+        zeile(k, "Manuskript einreichen", TITEL + "buecher/#manuskripte");
+        zeile(k, "Demo einreichen", TITEL + "musik/#demos");
+        zeile(k, "Kontakt", HAUS + "/kontakt/");
+        zeile(k, "Datenschutz", HAUS + "/datenschutzerklaerung/");
+        zeile(k, "Impressum", HAUS + "/impressum/");
+        ueberschrift(l, "Meldungen");
+        LinearLayout n = karte(l);
+        n.setPadding(dp(18), dp(6), dp(18), dp(6));
         meldungen = schalter("Neues melden", NeuDienst.an(this), this::melden);
-        l.addView(meldungen, new LinearLayout.LayoutParams(-1, -2));
-        TextView t = text("Updates", 20, true, R.color.text);
-        t.setPadding(0, dp(28), 0, dp(6));
-        l.addView(t);
-        l.addView(schalter("Automatisch einspielen", Updater.an(this), an -> { Updater.werte(this).edit().putBoolean("auto", an).apply(); PruefDienst.plane(this); zeigeUpdate(); }), new LinearLayout.LayoutParams(-1, -2));
+        n.addView(meldungen, new LinearLayout.LayoutParams(-1, -2));
+        ueberschrift(l, "Updates");
+        LinearLayout u = karte(l);
+        u.setPadding(dp(18), dp(6), dp(18), dp(18));
+        u.addView(schalter("Automatisch einspielen", Updater.an(this), an -> { Updater.werte(this).edit().putBoolean("auto", an).apply(); PruefDienst.plane(this); zeigeUpdate(); }), new LinearLayout.LayoutParams(-1, -2));
         updateFeld = new LinearLayout(this);
         updateFeld.setOrientation(LinearLayout.VERTICAL);
-        l.addView(updateFeld);
+        u.addView(updateFeld);
         return l;
+    }
+
+    private void ueberschrift(LinearLayout l, String name) {
+        TextView t = text(name, 20, true, R.color.petrol);
+        t.setPadding(0, dp(28), 0, dp(12));
+        l.addView(t);
+    }
+
+    private GradientDrawable flaeche(int farbe, float rund) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(getColor(farbe));
+        g.setCornerRadius(dp(rund));
+        return g;
+    }
+
+    private LinearLayout karte(LinearLayout l) {
+        LinearLayout k = new LinearLayout(this);
+        k.setOrientation(LinearLayout.VERTICAL);
+        k.setBackground(flaeche(R.color.mint, 14));
+        k.setClipToOutline(true);
+        l.addView(k, new LinearLayout.LayoutParams(-1, -2));
+        return k;
     }
 
     private Switch schalter(String name, boolean an, java.util.function.Consumer<Boolean> dann) {
@@ -324,15 +357,20 @@ public final class MainActivity extends Activity {
     }
 
     private void zeile(LinearLayout l, String name, String url) {
+        if (l.getChildCount() > 0) {
+            View s = new View(this);
+            s.setBackgroundColor(getColor(R.color.linie));
+            l.addView(s, new LinearLayout.LayoutParams(-1, dp(1)));
+        }
         TextView t = text(name, 17, false, R.color.text);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setMinHeight(dp(56));
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+        t.setPadding(dp(18), 0, dp(14), 0);
+        t.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.i_pfeil, 0);
+        t.setCompoundDrawableTintList(ColorStateList.valueOf(getColor(R.color.petrol)));
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x220F4C5C), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
         t.setOnClickListener(v -> gehe(url));
         l.addView(t);
-        View s = new View(this);
-        s.setBackgroundColor(getColor(R.color.linie));
-        l.addView(s, new LinearLayout.LayoutParams(-1, dp(1)));
     }
 
     // ---- Updates ----

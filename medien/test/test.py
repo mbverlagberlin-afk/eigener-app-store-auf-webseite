@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prüft die App auf einem Android-Gerät: Bereiche, Drehbücher, Herunterladen, Teilen, Meldungen über Neues, Offline-Hinweis und beide Update-Wege."""
+"""Prüft die App auf einem Android-Gerät: Name, Bereiche, Drehbücher, Herunterladen, Teilen, Meldungen über Neues, Offline-Hinweis und beide Update-Wege."""
 import functools, hashlib, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 import xml.etree.ElementTree as ET
 H = pathlib.Path(__file__).parent; API = int(sys.argv[1]); P = 'de.onemultimedia.holdirmedien'
@@ -49,12 +49,13 @@ adb('logcat', '-c'); print(adb('install', str(H / 'apk/1.apk')).strip())
 sh('settings put secure show_ime_with_hard_keyboard 0')
 
 start()
-if not warte('Film aus Berlin', 60): time.sleep(60); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
-pruefe('Startseite', warte('Film aus Berlin', 60)); time.sleep(6); bild('start')
+if not warte('Aus unserem Verlag', 60): time.sleep(60); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
+pruefe('Startseite', warte('Aus unserem Verlag', 60)); time.sleep(6); bild('start')
+pruefe('Neuer Name', 'OneBerlinMedien' in texte() and not any('HolDir' in t for t in texte()))
 pruefe('Kopf der Webseite ist ausgeblendet', not any('Telekom Shop' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
-for name, seite in (('Bücher', 'Neu erschienen'), ('Musik', 'Alben'), ('Film', 'Filmstarts')):
+for name, seite in (('Bücher', 'Bücher durchsuchen'), ('Musik', 'CDs und Vinyl'), ('Drehbücher', 'Für Produktionsfirmen')):
     tippe(name); pruefe(name, warte(seite)); time.sleep(4); bild(name.lower().replace('ü', 'ue'))
 sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/film/drehbuecher/')
 pruefe('Drehbücher für Filmschaffende', warte('Roter Horizont', 60)); time.sleep(4); bild('drehbuch')
@@ -106,9 +107,9 @@ sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P
 sh('settings put global sysui_demo_allowed 1')
 for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
     sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-start(); pruefe('Echte App startet', warte('Film aus Berlin', 60)); time.sleep(8); bild('store1')
-for i, s in enumerate(('buecher', 'musik', 'film'), 2):
-    sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/medien/{s}/'); time.sleep(12); bild(f'store{i}')
+start(); pruefe('Echte App startet', warte('Aus unserem Verlag', 60)); time.sleep(8); bild('store1')
+for i, s in enumerate(('medien/buecher', 'medien/musik', 'film/drehbuecher'), 2):
+    sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/{s}/'); time.sleep(12); bild(f'store{i}')
 tippe('Mehr'); time.sleep(3)
 if finde('Nach Updates suchen'): tippe('Nach Updates suchen')
 pruefe('Echte App ist aktuell', warte('neueste Version', 30)); bild('store5')

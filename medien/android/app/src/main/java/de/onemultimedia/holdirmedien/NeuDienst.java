@@ -68,7 +68,7 @@ public final class NeuDienst extends JobService {
         NotificationManager m = getSystemService(NotificationManager.class);
         m.createNotificationChannel(new NotificationChannel("neues", "Neues", NotificationManager.IMPORTANCE_DEFAULT));
         Intent i = new Intent(this, MainActivity.class).putExtra("ziel", erster.getString("url")).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        m.notify(NR, new Notification.Builder(this, "neues").setSmallIcon(R.drawable.i_melden).setColor(getColor(R.color.rot))
+        m.notify(NR, new Notification.Builder(this, "neues").setSmallIcon(R.drawable.i_melden).setColor(getColor(R.color.petrol))
                 .setContentTitle(erster.getString("titel")).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(this, NR, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
     }
