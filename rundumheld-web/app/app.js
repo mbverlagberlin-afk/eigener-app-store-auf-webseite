@@ -1,5 +1,7 @@
 'use strict';
 const VERSION = '1.2.0';
+// Dieselben Dateien laufen als Web-App und als Chrome-Erweiterung. Was nur die Erweiterung darf, steht in erweiterung/plus.js.
+const ERW = location.protocol === 'chrome-extension:';
 const SEITE = 200, STUECK = 8 * 1024 * 1024;
 const $ = s => document.querySelector(s);
 const ARTEN = {
@@ -312,6 +314,7 @@ async function sichere(l) {
   } catch (x) { fehler.push([ziel.name, fehlerText(x)]); }
   const rest = l.length - gut.length;
   if (gut.length) localStorage.setItem('sicherung', JSON.stringify({ zeit: Date.now(), zahl: gut.length, rest, ziel: ziel.name }));
+  if (gut.length && ERW) chrome.storage.local.set({ gesichert: Date.now() });
   p.zu(); zeige();
   await hinweis(gut.length ? dateien(gut.length) + ' gesichert' : 'Nichts gesichert',
     ...(gut.length ? ['Kopiert und geprüft. Du findest alles in „' + ziel.name + '“ im Ordner „' + name + '“.', 'Wirf den USB-Stick in der App „Dateien“ aus, bevor du ihn abziehst.'] : []),
@@ -427,7 +430,7 @@ function startSeite() {
 
 /* ---------- Hinweise zum Abhaken: Einstellungen darf eine Web-App weder lesen noch öffnen ---------- */
 const haken = lies('haken', {});
-const adresse = a => { const k = knopf('Adresse kopieren', async () => { try { await navigator.clipboard.writeText(a); k.textContent = 'Kopiert, oben einfügen'; } catch { k.textContent = a; } setTimeout(() => { k.textContent = 'Adresse kopieren'; }, 4000); }); return k; };
+const adresse = a => { if (ERW) return knopf('Öffnen', () => chrome.tabs.create({ url: a }).catch(() => hinweis('Bitte von Hand öffnen', 'Gib in Chrome oben ein: ' + a))); const k = knopf('Adresse kopieren', async () => { try { await navigator.clipboard.writeText(a); k.textContent = 'Kopiert, oben einfügen'; } catch { k.textContent = a; } setTimeout(() => { k.textContent = 'Adresse kopieren'; }, 4000); }); return k; };
 const SICHER = [
   ['sperre', 'Bildschirmsperre', 'Beim Aufwachen soll dein Chromebook nach Passwort oder PIN fragen.', 'chrome://os-settings/osPrivacy/lockScreen'],
   ['surfen', 'Schutz vor gefährlichen Webseiten', '„Safe Browsing“ soll eingeschaltet sein.', 'chrome://settings/security'],
@@ -444,9 +447,9 @@ const PRIVAT = [
 ];
 function hakenZeile([id, titel, text, wo]) {
   return el('div', { class: 'punkt' }, el('input', { type: 'checkbox', class: 'schalter', id: 'h-' + id, checked: !!haken[id], onchange: e => { if (e.target.checked) haken[id] = 1; else delete haken[id]; schreibe('haken', haken); zeige(); $('#h-' + id)?.focus(); } }),
-    el('label', { class: 'weit', for: 'h-' + id }, el('strong', {}, titel), el('span', { class: 'leise klein block' }, text), el('code', {}, wo)), wo.startsWith('https') ? el('a', { class: 'b', href: wo, target: '_blank', rel: 'noopener' }, 'Öffnen') : adresse(wo));
+    el('label', { class: 'weit', for: 'h-' + id }, el('strong', {}, titel), el('span', { class: 'leise klein block' }, text), ERW ? null : el('code', {}, wo)), wo.startsWith('https') ? el('a', { class: 'b', href: wo, target: '_blank', rel: 'noopener' }, 'Öffnen') : adresse(wo));
 }
-const SO = 'So geht es: Adresse kopieren, in Chrome oben in die Adresszeile einfügen und Enter drücken. Danach den Schalter umlegen, um den Punkt abzuhaken.';
+const SO = ERW ? 'Klicke auf „Öffnen“, prüfe die Einstellung und lege danach den Schalter um, um den Punkt abzuhaken.' : 'So geht es: Adresse kopieren, in Chrome oben in die Adresszeile einfügen und Enter drücken. Danach den Schalter umlegen, um den Punkt abzuhaken.';
 function stand() {
   const an = SICHER.filter(x => haken[x[0]]).length;
   if (!an && !version) return { punkte: null, offen: 0 };
@@ -474,8 +477,8 @@ function sicherheitSeite() {
     el('div', { class: 'hinweis' }, absatz('Virenschutz und Firewall sind in Chrome OS fest eingebaut. Du musst sie nicht einschalten.'))];
 }
 const privatSeite = () => [...kopf('Privatsphäre', 'Lege fest, was Chrome und Webseiten über dich erfahren.'), feld('', absatz(SO, 'leise klein'), PRIVAT.map(hakenZeile))];
-const weg = (titel, text, wo, art) => el('div', { class: 'punkt' }, el('div', { class: 'weit' }, el('strong', {}, titel), absatz(text, 'leise klein'), wo ? el('code', {}, wo) : null), wo ? adresse(wo) : art || null);
-const KURZ = 'Adresse kopieren, in Chrome oben in die Adresszeile einfügen und Enter drücken.';
+const weg = (titel, text, wo, art) => el('div', { class: 'punkt' }, el('div', { class: 'weit' }, el('strong', {}, titel), absatz(text, 'leise klein'), wo && !ERW ? el('code', {}, wo) : null), wo ? adresse(wo) : art || null);
+const KURZ = ERW ? '„Öffnen“ bringt dich direkt zur richtigen Einstellung.' : 'Adresse kopieren, in Chrome oben in die Adresszeile einfügen und Enter drücken.';
 const autostartSeite = () => [...kopf('Autostart', 'Was beim Anmelden von allein startet, bremst dein Chromebook.'),
   feld('', absatz(KURZ, 'leise klein'),
     weg('Apps beim Start', 'Lege fest, ob Chrome OS nach dem Anmelden die Apps vom letzten Mal wieder öffnet.', 'chrome://os-settings/systemPreferences'),
@@ -645,7 +648,7 @@ async function netzTest() {
   const zeiten = []; let ohne = 0;
   for (let i = 0; i < 6; i++) {
     const t = performance.now();
-    try { const a = await fetch('logo.svg?messen=' + Date.now() + i, { cache: 'no-store', signal: AbortSignal.timeout(5000) }); await a.arrayBuffer(); if (!a.ok) throw 0; if (i) zeiten.push(performance.now() - t); } catch { if (i) ohne++; else if (!navigator.onLine) { ohne = 5; break; } }
+    try { const a = await fetch((ERW ? 'https://oneberlinmedia.de/wp-content/plugins/rundumheld-web/app/' : '') + 'logo.svg?messen=' + Date.now() + i, { cache: 'no-store', signal: AbortSignal.timeout(5000) }); await a.arrayBuffer(); if (!a.ok) throw 0; if (i) zeiten.push(performance.now() - t); } catch { if (i) ohne++; else if (!navigator.onLine) { ohne = 5; break; } }
   }
   netz = { ms: zeiten.length ? Math.round(zeiten.sort((a, b) => a - b)[zeiten.length >> 1]) : null, ohne };
   if (seite === 'netz') zeige();
@@ -679,11 +682,12 @@ function listenSeite() {
       auswahl('Sortierung', [['groesse', 'Größte zuerst'], ['alt', 'Älteste zuerst'], ['neu', 'Neueste zuerst'], ['name', 'Nach Name']], sortierung, v => { sortierung = v; }), wahl()),
     el('div', { class: 'feld', id: 'liste' })];
 }
+const SEITEN = { start: startSeite, sicherheit: sicherheitSeite, pruefung: pruefungSeite, privat: privatSeite, autostart: autostartSeite, programme: programmeSeite, reparieren: reparierenSeite, handy: handySeite, einstellungen: einstellungenSeite, sicherung: sicherungSeite, passwort: passwortSeite, geraet: geraetSeite, netz: netzSeite };
 function zeige() {
   messer?.disconnect(); messer = null;
   const kann = 'showDirectoryPicker' in window && window.isSecureContext;
   document.querySelectorAll('nav button').forEach(b => b.dataset.seite === (seite === 'gross' ? 'doppelt' : seite) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#inhalt').replaceChildren(...(!kann ? [el('h1', {}, 'Bitte in Chrome am Computer öffnen'), absatz('Dieser Browser kann keine Ordner öffnen. Auf einem Chromebook oder in Chrome und Edge am PC funktioniert es.', 'vor')] : ({ start: startSeite, sicherheit: sicherheitSeite, pruefung: pruefungSeite, privat: privatSeite, autostart: autostartSeite, programme: programmeSeite, reparieren: reparierenSeite, handy: handySeite, einstellungen: einstellungenSeite, sicherung: sicherungSeite, passwort: passwortSeite, geraet: geraetSeite, netz: netzSeite }[seite] || listenSeite)()).filter(Boolean));
+  $('#inhalt').replaceChildren(...(!kann ? [el('h1', {}, 'Bitte in Chrome am Computer öffnen'), absatz('Dieser Browser kann keine Ordner öffnen. Auf einem Chromebook oder in Chrome und Edge am PC funktioniert es.', 'vor')] : (SEITEN[seite] || listenSeite)()).filter(Boolean));
   zeichneListe(); leiste();
 }
 // Beim Wechseln wird die Auswahl geleert, damit nie etwas Unsichtbares gelöscht wird
@@ -696,6 +700,6 @@ let einladung = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); einladung = e; $('#installieren').hidden = false; });
 addEventListener('appinstalled', () => { $('#installieren').hidden = true; });
 $('#installieren').onclick = async () => { if (einladung) { await einladung.prompt(); einladung = null; $('#installieren').hidden = true; } };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=' + VERSION).catch(() => {});
-zeige();
+if (!ERW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=' + VERSION).catch(() => {});
+if (!ERW) zeige();
 lager(s => s.get('zuletzt')).then(l => { gemerkte = l || []; if (gemerkte.length && !quellen.length && seite === 'start') zeige(); }).catch(() => {});
