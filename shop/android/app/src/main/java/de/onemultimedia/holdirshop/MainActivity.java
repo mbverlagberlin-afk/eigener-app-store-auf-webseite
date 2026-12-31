@@ -61,7 +61,7 @@ public final class MainActivity extends Activity {
     private final LinearLayout[] arten = new LinearLayout[ARTEN.length];
     private final LinearLayout[] knoepfe = new LinearLayout[4];
     private boolean kaputt, wollteUpdate;
-    private long zurueckUm;
+    private long zurueckUm, enterUm = -1;
 
     private int dp(float x) { return Math.round(x * dichte); }
 
@@ -228,6 +228,12 @@ public final class MainActivity extends Activity {
         suchfeld.post(() -> tastatur().showSoftInput(suchfeld, 0));
     }
 
+    /** Drücken und Loslassen kommen manchmal vertauscht oder nur einzeln an. Jeder Tastendruck sucht genau einmal. */
+    private boolean enter(KeyEvent e) {
+        if (e.getDownTime() != enterUm) { enterUm = e.getDownTime(); sucheLos(); }
+        return true;
+    }
+
     private void sucheLos() {
         String s = suchfeld.getText().toString().trim();
         if (s.isEmpty()) { suche(); return; }
@@ -371,10 +377,8 @@ public final class MainActivity extends Activity {
         suchfeld.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         suchfeld.setBackground(flaeche(android.R.color.white, 10));
         suchfeld.setPadding(dp(14), 0, dp(14), 0);
-        suchfeld.setOnEditorActionListener((v, a, e) -> {
-            if (e == null || e.getAction() == KeyEvent.ACTION_DOWN) sucheLos();
-            return true;
-        });
+        suchfeld.setOnEditorActionListener((v, a, e) -> { if (e == null) sucheLos(); else enter(e); return true; });
+        suchfeld.setOnKeyListener((v, c, e) -> (c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER) && enter(e));
         suchzeile.addView(suchfeld, new LinearLayout.LayoutParams(0, dp(48), 1));
         TextView los = taste("Suchen", true, v -> sucheLos());
         los.setMinHeight(dp(48));
