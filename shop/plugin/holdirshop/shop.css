@@ -6,7 +6,7 @@
 .hds-w{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
 .hds-seite header.wp-block-template-part,.hds-seite .ogs-header{margin-bottom:0!important}
 
-.hds-bar{border-bottom:1px solid #e6dbd8}.hds-bar .hds-w{display:flex;align-items:center;flex-wrap:wrap;gap:4px 24px;padding-top:12px}.hds-logo{padding-bottom:10px}.hds-logo img{width:190px}
+.hds-bar{border-bottom:1px solid #e6dbd8}.hds-bar .hds-w{display:flex;align-items:center;flex-wrap:wrap;gap:4px 24px;padding-top:12px}.hds-logo{padding-bottom:10px}.hds-logo img{width:231px}
 .hds-bar nav{margin-left:auto;display:flex}.hds-bar nav a{color:#1c1413;text-decoration:none;padding:14px 14px 11px;font-weight:600;border-bottom:3px solid transparent}.hds-bar nav a:hover{color:#d3091c}.hds-bar nav a[aria-current]{color:#d3091c;border-color:#d3091c}
 
 .hds-hero{background:#d3091c;color:#fff;overflow:hidden}.hds-hero .hds-w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;height:460px}
