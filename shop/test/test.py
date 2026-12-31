@@ -43,6 +43,8 @@ def start(): sh(f'am start -W -n {P}/.MainActivity')
 def neustart():
     sh(f'am force-stop {P}'); time.sleep(2); start(); ok = warte('Ergebnisse', 60)
     if not ok: print('\n'.join([z for z in adb('logcat', '-d').splitlines() if P in z and re.search('ActivityManager|ActivityTaskManager|AndroidRuntime|lowmemory', z)][-12:]))
+    # Startet sich der Google-Dienst im Testgerät neu, beendet Android die App mit. Nur dann ein zweiter Versuch.
+    if not ok and re.search(P + r'.*depends on provider com\.google\.android\.gms', adb('logcat', '-d')): adb('logcat', '-c'); start(); ok = warte('Ergebnisse', 60)
     return ok
 
 def laeuft_werbung():
