@@ -18,10 +18,13 @@ import android.os.Message;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -30,7 +33,9 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -41,14 +46,19 @@ import android.widget.TextView;
 /** Der Shop mit fester Leiste unten und eigenen Updates. */
 public final class MainActivity extends Activity {
     static final String HAUS = "https://oneberlinmedia.de";
-    private static final String SHOP = HAUS + "/shop/", ABOS = HAUS + "/abos/", KORB = HAUS + "/warenkorb/";
+    private static final String SHOP = HAUS + "/shop/", KORB = HAUS + "/warenkorb/", KONTO = HAUS + "/mein-konto/", ART = HAUS + "/produktkategorie/";
+    /** Dieselben Kategorien wie im Kopf der Webseite. */
+    private static final String[][] ARTEN = {{"Alles", SHOP}, {"Bücher", ART + "buecher/"}, {"Reise-eSIM", ART + "reise-esim/"}, {"T-Shirts", ART + "t-shirt/"}};
     static volatile boolean sichtbar;
 
     private float dichte;
     private WebView web;
     private ProgressBar balken;
     private ScrollView mehr;
-    private LinearLayout fehlt, band, updateFeld;
+    private LinearLayout fehlt, band, updateFeld, kopf, suchzeile;
+    private HorizontalScrollView artenzeile;
+    private EditText suchfeld;
+    private final LinearLayout[] arten = new LinearLayout[ARTEN.length];
     private final LinearLayout[] knoepfe = new LinearLayout[4];
     private boolean kaputt, wollteUpdate;
     private long zurueckUm;
@@ -62,38 +72,28 @@ public final class MainActivity extends Activity {
         alles.setOrientation(LinearLayout.VERTICAL);
         alles.setBackgroundColor(Color.WHITE);
 
-        LinearLayout kopf = new LinearLayout(this);
-        kopf.setGravity(Gravity.CENTER_VERTICAL);
-        kopf.setPadding(dp(16), dp(10), dp(16), dp(10));
-        ImageView symbol = new ImageView(this);
-        symbol.setImageResource(R.drawable.symbol);
-        kopf.addView(symbol, new LinearLayout.LayoutParams(dp(32), dp(32)));
-        TextView name = text("OneBerlinShop", 20, true, R.color.text);
-        name.setLetterSpacing(-.03f);
-        name.setPadding(dp(10), 0, 0, 0);
-        kopf.addView(name);
-        kopf.setOnClickListener(v -> gehe(SHOP));
-        alles.addView(kopf);
+        alles.addView(kopf = kopf());
 
         band = new LinearLayout(this);
         band.setGravity(Gravity.CENTER_VERTICAL);
         band.setPadding(dp(16), dp(8), dp(10), dp(8));
-        band.setBackgroundColor(getColor(R.color.gelb));
+        band.setBackgroundColor(getColor(R.color.mint));
         band.setVisibility(View.GONE);
         alles.addView(band);
 
         FrameLayout mitte = new FrameLayout(this);
         web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.grund));
         mitte.addView(web);
         fehlt = seiteFehlt();
         mitte.addView(fehlt);
         mehr = new ScrollView(this);
-        mehr.setBackgroundColor(Color.WHITE);
+        mehr.setBackgroundColor(getColor(R.color.grund));
         mehr.setVisibility(View.GONE);
         mehr.addView(mehrInhalt());
         mitte.addView(mehr);
         balken = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        balken.setProgressTintList(ColorStateList.valueOf(getColor(R.color.gelb)));
+        balken.setProgressTintList(ColorStateList.valueOf(getColor(R.color.orange)));
         mitte.addView(balken, new FrameLayout.LayoutParams(-1, dp(4), Gravity.TOP));
         alles.addView(mitte, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
         alles.addView(linie, new LinearLayout.LayoutParams(-1, dp(1)));
         LinearLayout leiste = new LinearLayout(this);
         leiste.addView(knopf(0, R.drawable.i_shop, "Shop", v -> gehe(SHOP)));
-        leiste.addView(knopf(1, R.drawable.i_abo, "Abos", v -> gehe(ABOS)));
+        leiste.addView(knopf(1, R.drawable.i_suche, "Suche", v -> suche()));
         leiste.addView(knopf(2, R.drawable.i_korb, "Warenkorb", v -> gehe(KORB)));
         leiste.addView(knopf(3, R.drawable.i_mehr, "Mehr", v -> zeigeMehr(true)));
         alles.addView(leiste);
@@ -123,19 +123,21 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             WindowInsetsController w = getWindow().getInsetsController();
-            int hell = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            if (w != null) w.setSystemBarsAppearance(hell, hell);
+            int unten = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; // oben weiße Zeichen auf Petrol
+            if (w != null) w.setSystemBarsAppearance(unten, unten | WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
             alles.setOnApplyWindowInsetsListener((v, i) -> {
                 Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()), t = i.getInsets(WindowInsets.Type.ime());
                 boolean tippt = t.bottom > s.bottom;
-                v.setPadding(s.left, s.top, s.right, Math.max(s.bottom, t.bottom));
+                kopf.setPadding(0, s.top, 0, 0);
+                v.setPadding(s.left, 0, s.right, Math.max(s.bottom, t.bottom));
                 leiste.setVisibility(tippt ? View.GONE : View.VISIBLE);
                 linie.setVisibility(leiste.getVisibility());
                 return WindowInsets.CONSUMED;
             });
         } else {
             alles.setFitsSystemWindows(true);
-            alles.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            alles.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            getWindow().setStatusBarColor(getColor(R.color.petrol));
         }
     }
 
@@ -156,12 +158,12 @@ public final class MainActivity extends Activity {
         return t;
     }
 
-    private TextView taste(String s, boolean rot, View.OnClickListener l) {
-        TextView t = text(s, 16, true, rot ? android.R.color.white : R.color.text);
+    private TextView taste(String s, boolean voll, View.OnClickListener l) {
+        TextView t = text(s, 16, true, voll ? R.color.text : R.color.petrol);
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(16));
-        g.setColor(rot ? getColor(R.color.rot) : Color.WHITE);
-        if (!rot) g.setStroke(dp(1), getColor(R.color.linie));
+        g.setCornerRadius(dp(10));
+        g.setColor(voll ? getColor(R.color.orange) : Color.WHITE);
+        if (!voll) g.setStroke(dp(1), getColor(R.color.linie));
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000), g, null));
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(dp(52));
@@ -174,11 +176,12 @@ public final class MainActivity extends Activity {
         LinearLayout k = new LinearLayout(this);
         k.setOrientation(LinearLayout.VERTICAL);
         k.setGravity(Gravity.CENTER);
-        k.setMinimumHeight(dp(60));
-        k.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22D3091C), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+        k.setMinimumHeight(dp(64));
+        k.setBackground(new RippleDrawable(ColorStateList.valueOf(0x220F4C5C), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
         ImageView i = new ImageView(this);
         i.setImageResource(bild);
-        k.addView(i, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        i.setPadding(dp(16), dp(3), dp(16), dp(3));
+        k.addView(i, new LinearLayout.LayoutParams(dp(56), dp(30)));
         TextView t = text(name, 12, true, R.color.leise);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(3), 0, 0);
@@ -191,8 +194,10 @@ public final class MainActivity extends Activity {
 
     private void markiere(int nr) {
         for (int i = 0; i < 4; i++) {
-            int f = getColor(i == nr ? R.color.rot : R.color.leise);
-            ((ImageView) knoepfe[i].getChildAt(0)).setImageTintList(ColorStateList.valueOf(f));
+            int f = getColor(i == nr ? R.color.petrol : R.color.leise);
+            ImageView b = (ImageView) knoepfe[i].getChildAt(0);
+            b.setImageTintList(ColorStateList.valueOf(f));
+            b.setBackground(i == nr ? flaeche(R.color.mint, 15) : null);
             ((TextView) knoepfe[i].getChildAt(1)).setTextColor(f);
             knoepfe[i].setSelected(i == nr);
         }
@@ -200,27 +205,55 @@ public final class MainActivity extends Activity {
 
     private void markiereNach(String url) {
         if (url == null || mehr.getVisibility() == View.VISIBLE) return;
-        markiere(url.startsWith(ABOS) ? 1 : url.startsWith(KORB) || url.startsWith(HAUS + "/kasse") ? 2 : 0);
+        boolean gesucht = url.startsWith(HAUS + "/?s="), liste = gesucht || url.startsWith(SHOP) || url.startsWith(ART);
+        markiere(gesucht ? 1 : url.startsWith(KORB) || url.startsWith(HAUS + "/kasse") || !url.startsWith(HAUS) ? 2 : liste || url.startsWith(HAUS + "/produkt/") ? 0 : 3);
+        suchzeile.setVisibility(liste ? View.VISIBLE : View.GONE);
+        artenzeile.setVisibility(suchzeile.getVisibility());
+        for (int i = 0; i < arten.length; i++) {
+            boolean an = url.startsWith(ARTEN[i][1]);
+            arten[i].getChildAt(1).setVisibility(an ? View.VISIBLE : View.INVISIBLE);
+            arten[i].setSelected(an);
+        }
     }
+
+    /** Suchfeld öffnen, von jeder Seite aus. */
+    private void suche() {
+        zeigeMehr(false);
+        markiere(1);
+        suchzeile.setVisibility(View.VISIBLE);
+        suchfeld.requestFocus();
+        suchfeld.selectAll();
+        suchfeld.post(() -> tastatur().showSoftInput(suchfeld, 0));
+    }
+
+    private void sucheLos() {
+        String s = suchfeld.getText().toString().trim();
+        if (s.isEmpty()) { suche(); return; }
+        gehe(HAUS + "/?s=" + Uri.encode(s) + "&post_type=product");
+    }
+
+    private InputMethodManager tastatur() { return getSystemService(InputMethodManager.class); }
 
     private void gehe(String url) {
         zeigeMehr(false);
+        tastatur().hideSoftInputFromWindow(suchfeld.getWindowToken(), 0);
+        web.requestFocus();
         web.loadUrl(url);
     }
 
     private void zeigeMehr(boolean an) {
         mehr.setVisibility(an ? View.VISIBLE : View.GONE);
-        if (an) { markiere(3); zeigeUpdate(); } else markiereNach(web.getUrl());
+        if (an) { markiere(3); suchzeile.setVisibility(View.GONE); artenzeile.setVisibility(View.GONE); zeigeUpdate(); } else markiereNach(web.getUrl());
     }
 
     private LinearLayout seiteFehlt() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
-        l.setBackgroundColor(Color.WHITE);
+        l.setBackgroundColor(getColor(R.color.grund));
         l.setPadding(dp(32), 0, dp(32), 0);
         l.setVisibility(View.GONE);
-        TextView t = text("Keine Verbindung", 24, true, R.color.text), u = text("Prüf dein Internet und versuch es noch einmal.", 16, false, R.color.leise);
+        TextView t = text("Keine Verbindung", 24, true, R.color.petrol), u = text("Prüf dein Internet und versuch es noch einmal.", 16, false, R.color.leise);
         u.setGravity(Gravity.CENTER);
         u.setPadding(0, dp(8), 0, dp(22));
         l.addView(t);
@@ -233,15 +266,20 @@ public final class MainActivity extends Activity {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(dp(20), dp(20), dp(20), dp(28));
-        l.addView(text("Mehr", 28, true, R.color.text));
-        zeile(l, "Mein Konto und Bestellungen", HAUS + "/mein-konto/");
-        zeile(l, "AGB und Widerruf", HAUS + "/agb-widerrufsbelehrung/");
-        zeile(l, "Kontakt", HAUS + "/kontakt/");
-        zeile(l, "Datenschutz", HAUS + "/datenschutzerklaerung/");
-        zeile(l, "Impressum", HAUS + "/impressum/");
-        TextView t = text("Updates", 20, true, R.color.text);
-        t.setPadding(0, dp(28), 0, dp(6));
+        TextView m = text("Mehr", 28, true, R.color.petrol);
+        m.setPadding(0, 0, 0, dp(14));
+        l.addView(m);
+        LinearLayout k = karte(l);
+        zeile(k, "Mein Konto und Bestellungen", KONTO);
+        zeile(k, "AGB und Widerruf", HAUS + "/agb-widerrufsbelehrung/");
+        zeile(k, "Kontakt", HAUS + "/kontakt/");
+        zeile(k, "Datenschutz", HAUS + "/datenschutzerklaerung/");
+        zeile(k, "Impressum", HAUS + "/impressum/");
+        TextView t = text("Updates", 20, true, R.color.petrol);
+        t.setPadding(0, dp(28), 0, dp(12));
         l.addView(t);
+        LinearLayout u = karte(l);
+        u.setPadding(dp(18), dp(6), dp(18), dp(18));
         Switch s = new Switch(this);
         s.setText("Automatisch einspielen");
         s.setTextSize(16);
@@ -249,23 +287,122 @@ public final class MainActivity extends Activity {
         s.setMinHeight(dp(52));
         s.setChecked(Updater.an(this));
         s.setOnCheckedChangeListener((v, an) -> { Updater.werte(this).edit().putBoolean("auto", an).apply(); PruefDienst.plane(this); zeigeUpdate(); });
-        l.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        u.addView(s, new LinearLayout.LayoutParams(-1, -2));
         updateFeld = new LinearLayout(this);
         updateFeld.setOrientation(LinearLayout.VERTICAL);
-        l.addView(updateFeld);
+        u.addView(updateFeld);
         return l;
     }
 
+    private GradientDrawable flaeche(int farbe, float rund) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(getColor(farbe));
+        g.setCornerRadius(dp(rund));
+        return g;
+    }
+
+    private LinearLayout karte(LinearLayout l) {
+        LinearLayout k = new LinearLayout(this);
+        k.setOrientation(LinearLayout.VERTICAL);
+        k.setBackground(flaeche(R.color.mint, 14));
+        k.setClipToOutline(true);
+        l.addView(k, new LinearLayout.LayoutParams(-1, -2));
+        return k;
+    }
+
     private void zeile(LinearLayout l, String name, String url) {
+        if (l.getChildCount() > 0) {
+            View s = new View(this);
+            s.setBackgroundColor(getColor(R.color.linie));
+            l.addView(s, new LinearLayout.LayoutParams(-1, dp(1)));
+        }
         TextView t = text(name, 17, false, R.color.text);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setMinHeight(dp(56));
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+        t.setPadding(dp(18), 0, dp(14), 0);
+        t.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.i_pfeil, 0);
+        t.setCompoundDrawableTintList(ColorStateList.valueOf(getColor(R.color.petrol)));
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x220F4C5C), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
         t.setOnClickListener(v -> gehe(url));
         l.addView(t);
-        View s = new View(this);
-        s.setBackgroundColor(getColor(R.color.linie));
-        l.addView(s, new LinearLayout.LayoutParams(-1, dp(1)));
+    }
+
+    /** Kopf wie auf der Webseite: Petrol, darin Logo, Konto, Suche und Kategorien. */
+    private LinearLayout kopf() {
+        LinearLayout k = new LinearLayout(this);
+        k.setOrientation(LinearLayout.VERTICAL);
+        k.setBackgroundColor(getColor(R.color.petrol));
+
+        LinearLayout oben = new LinearLayout(this);
+        oben.setGravity(Gravity.CENTER_VERTICAL);
+        oben.setPadding(dp(16), dp(6), dp(6), dp(6));
+        LinearLayout marke = new LinearLayout(this);
+        marke.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView symbol = new ImageView(this);
+        symbol.setImageResource(R.drawable.symbol);
+        marke.addView(symbol, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        TextView name = text("OneBerlinShop", 21, true, android.R.color.white);
+        name.setLetterSpacing(-.03f);
+        name.setPadding(dp(11), 0, 0, 0);
+        marke.addView(name);
+        marke.setOnClickListener(v -> gehe(SHOP));
+        oben.addView(marke, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView konto = new ImageView(this);
+        konto.setImageResource(R.drawable.i_konto);
+        konto.setContentDescription("Mein Konto");
+        konto.setPadding(dp(12), dp(12), dp(12), dp(12));
+        konto.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), null, null));
+        konto.setOnClickListener(v -> gehe(KONTO));
+        oben.addView(konto, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        k.addView(oben);
+
+        suchzeile = new LinearLayout(this);
+        suchzeile.setPadding(dp(16), dp(4), dp(16), dp(10));
+        suchfeld = new EditText(this);
+        suchfeld.setHint("Buch oder Shirt suchen");
+        suchfeld.setTextSize(16);
+        suchfeld.setTypeface(schrift(false));
+        suchfeld.setTextColor(getColor(R.color.text));
+        suchfeld.setHintTextColor(getColor(R.color.leise));
+        suchfeld.setSingleLine(true);
+        suchfeld.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        suchfeld.setBackground(flaeche(android.R.color.white, 10));
+        suchfeld.setPadding(dp(14), 0, dp(14), 0);
+        suchfeld.setOnEditorActionListener((v, a, e) -> {
+            if (e == null || e.getAction() == KeyEvent.ACTION_DOWN) sucheLos();
+            return true;
+        });
+        suchzeile.addView(suchfeld, new LinearLayout.LayoutParams(0, dp(48), 1));
+        TextView los = taste("Suchen", true, v -> sucheLos());
+        los.setMinHeight(dp(48));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(48));
+        p.leftMargin = dp(8);
+        suchzeile.addView(los, p);
+        k.addView(suchzeile);
+
+        LinearLayout reihe = new LinearLayout(this);
+        reihe.setPadding(dp(6), 0, dp(6), 0);
+        for (int i = 0; i < ARTEN.length; i++) {
+            String ziel = ARTEN[i][1];
+            LinearLayout a = arten[i] = new LinearLayout(this);
+            a.setOrientation(LinearLayout.VERTICAL);
+            a.setPadding(dp(10), 0, dp(10), 0);
+            TextView t = text(ARTEN[i][0], 16, true, android.R.color.white);
+            t.setGravity(Gravity.CENTER);
+            a.addView(t, new LinearLayout.LayoutParams(-2, dp(44)));
+            View strich = new View(this);
+            strich.setBackgroundColor(getColor(R.color.orange));
+            a.addView(strich, new LinearLayout.LayoutParams(-1, dp(4)));
+            a.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+            a.setOnClickListener(v -> gehe(ziel));
+            reihe.addView(a);
+        }
+        artenzeile = new HorizontalScrollView(this);
+        artenzeile.setHorizontalScrollBarEnabled(false);
+        artenzeile.addView(reihe);
+        k.addView(artenzeile);
+        k.setFocusableInTouchMode(true); // sonst springt beim Start die Tastatur auf
+        return k;
     }
 
     // ---- Updates ----

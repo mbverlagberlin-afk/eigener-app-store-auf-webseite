@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OneBerlinShop</string>
-    <color name="rot">#D3091C</color>
-    <color name="gelb">#FFC629</color>
-    <color name="text">#1C1413</color>
-    <color name="leise">#665855</color>
-    <color name="linie">#E6DBD8</color>
+    <!-- Farben der Webseite oneberlinmedia.de -->
+    <color name="petrol">#0F4C5C</color>
+    <color name="orange">#E36414</color>
+    <color name="mint">#E2ECE9</color>
+    <color name="grund">#FBFBF9</color>
+    <color name="text">#1A1D20</color>
+    <color name="leise">#4E5F63</color>
+    <color name="linie">#CFDCD8</color>
     <style name="Thema" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowBackground">@color/grund</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:colorAccent">@color/rot</item>
+        <item name="android:colorAccent">@color/petrol</item>
         <item name="android:forceDarkAllowed" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="29">false</item>
     </style>
 </resources>

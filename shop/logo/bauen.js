@@ -1,4 +1,4 @@
-// Erzeugt das Logo für den Shop-Kopf und die Kachel für die Startseite aus symbol.png (vorher bauen.py starten): node shop/logo/bauen.js
+// Erzeugt das Logo mit Schrift und die Kachel für die Startseite aus symbol.png (vorher bauen.py starten): node shop/logo/bauen.js
 const {chromium}=require('playwright'),fs=require('fs'),p=require('path');
 const b64=f=>fs.readFileSync(p.join(__dirname,f)).toString('base64');
 const bild=(f,t)=>`<img src="data:image/${t};base64,${b64(f)}">`;
@@ -9,5 +9,4 @@ await s.setContent(`<style>@font-face{font-family:O;src:url(data:font/ttf;base64
 <div><div id=web>${bild('symbol.png','png')}<span>OneBerlinShop</span></div></div><div id=kachel>${bild('gross.png','png')}</div>`);
 await s.evaluate(()=>document.fonts.ready);
 for(const [i,f] of [['web','logo-web'],['kachel','logo-kachel']])await s.locator('#'+i).screenshot({path:p.join(__dirname,f+'.png'),omitBackground:true});
-fs.copyFileSync(p.join(__dirname,'logo-web.png'),p.join(__dirname,'../plugin/holdirshop/logo.png'));
 await b.close()})();

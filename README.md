@@ -71,7 +71,7 @@ Beide Bereiche gehören zu OneBerlinNews. Eigene Namen und eigene Apps dafür gi
 `shop/` gehört zu https://oneberlinmedia.de/shop/ (früher HolDirShop):
 
 - `logo/`: Logo, Symbol und Kachel. `python3 shop/logo/bauen.py && node shop/logo/bauen.js` erzeugt alle Größen aus `oneberlinshop.webp`.
-- `plugin/holdirshop/`: WordPress-Plugin für Kopf, Startbereich und Aussehen aller Shopseiten. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce.
+- `plugin/holdirshop/`: WordPress-Plugin für Kopf, Startbereich und Aussehen aller Shopseiten. Produkte, Warenkorb und Bezahlung verwaltet weiter WooCommerce. **Achtung:** Dieser Stand ist älter als der auf der Webseite (Petrol und Orange). Nicht hochladen, sonst kommt das alte Aussehen zurück.
 - `android/`: die App (Paket `de.onemultimedia.holdirshop`) mit automatischen Updates. Sie hat einen eigenen Schlüssel: `HDS_KEYSTORE=/pfad/holdirshop.p12 HDS_PASSWORT=... gradle -p shop/android assembleRelease`. Er liegt nicht in diesem Repo.
 - `update/`: aktuelle Version. Neue Version mit `python3 shop/update/bereitstellen.py "Was ist neu"`.
 - `test/`: Prüfung auf Android 10, 14 und 16

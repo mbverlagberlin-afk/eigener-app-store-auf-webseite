@@ -60,8 +60,8 @@ sh('settings put secure show_ime_with_hard_keyboard 0')
 sh('settings put global hide_error_dialogs 1')  # Meldungen fremder Apps verdecken sonst alles
 
 start()
-if not warte('Suchen', 60): time.sleep(60); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
-pruefe('Startseite', warte('Suchen', 60)); time.sleep(6); bild('start')
+if not warte('Ergebnisse', 60): time.sleep(60); sh(f'am force-stop {P}'); start()  # die Webseite bremst viele Testgeräte auf einmal
+pruefe('Startseite', warte('Ergebnisse', 60)); time.sleep(6); bild('start')
 pruefe('Kopf der Webseite ist ausgeblendet', not any('OneNews' == t for t in texte()))
 pruefe('Update wird gemeldet', warte('9.9.9'))
 
@@ -86,9 +86,12 @@ if laeuft_werbung():
         sh('input tap %d %d' % anzeige()); time.sleep(12); bild('getippt')
         vorn = sh('dumpsys window | grep mCurrentFocus'); print(vorn.strip()); offen = [x['url'] for x in json.load(urllib.request.urlopen('http://localhost:9222/json'))]; print(offen)
         pruefe('Antippen öffnet das Angebot', P not in vorn or any('/zaehlerheld' in u and 'zhk_live' not in u for u in offen))
-        sh(f'am force-stop {P}'); start(); warte('Suchen', 60)
-for name, seite in (('Abos', 'Immobilien'), ('Warenkorb', 'Warenkorb')):
-    tippe(name); pruefe(name, warte(seite)); time.sleep(3); bild(name.lower())
+        sh(f'am force-stop {P}'); start(); warte('Ergebnisse', 60)
+tippe('Bücher'); pruefe('Kategorie', warte('Stilles Wasser')); time.sleep(3); bild('buecher')
+tippe('Suche'); time.sleep(2); sh('input text Wasser'); bild('tippen'); sh('input keyevent 66')
+pruefe('Suche', warte('Stilles Wasser')); time.sleep(3); bild('suche')
+tippe('Warenkorb'); pruefe('Warenkorb', warte('Dein Warenkorb')); time.sleep(3); bild('warenkorb')
+pruefe('Suche nur auf den Listen', 'Suchen' not in texte())
 tippe('Mehr'); pruefe('Mehr', warte('AGB und Widerruf')); bild('mehr')
 
 # Update mit Tippen
