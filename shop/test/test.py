@@ -41,11 +41,6 @@ def pruefe(name, ok):
 def nummer(): m = re.search(r'versionCode=(\d+)', sh('dumpsys package ' + P)); return m and m[1]  # beim Einspielen kurz leer
 def start(): sh(f'am start -W -n {P}/.MainActivity')
 
-def teil(text):
-    for n in knoten():
-        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n['bounds']))
-        if text in n['text'] + n['content-desc'] and y2 - y1 > 60: return (x1 + x2) // 2, (y1 + y2) // 2
-
 def laeuft_werbung():
     r = urllib.request.Request('https://oneberlinmedia.de/wp-json/holdir-plus/v1/banner', b'{"form":"handy","live":true}', {'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
     try: return bool(json.load(urllib.request.urlopen(r, timeout=30))['banner'])
@@ -73,24 +68,27 @@ def js(c): w.send(json.dumps(dict(id=1, method='Runtime.evaluate', params=dict(e
 pruefe('Ansicht für die App ist an', 'hds-app' in (js('document.documentElement.className') or ''))
 pruefe('Nichts ragt seitlich heraus', js('document.documentElement.scrollWidth-innerWidth') == 0)
 pruefe('Keine Werbeplätze', js("[...document.querySelectorAll('.wordads-tag,.onx-slot,.onx-overlay')].filter(e=>e.offsetHeight).length") == 0)
-w.close()
 
-# Das Werbebanner setzt die Webseite selbst auf die Shop-Seite. Antippen muss zum Angebot führen, nicht in einen leeren Rahmen.
+# Das Werbebanner setzt die Webseite selbst unter die Produkte. Antippen muss zum Angebot führen, nicht in einen leeren Rahmen.
 if laeuft_werbung():
-    def anzeige(): return next((p for t in ('Fang jetzt an zu sparen', 'App kostenlos holen') if (p := teil(t))), None)
+    r = None
     for _ in range(10):
-        if anzeige(): break
+        r = js("(()=>{const f=[...document.querySelectorAll('iframe[src*=zhk_live]')].find(f=>f.offsetHeight>40);if(!f)return '';f.scrollIntoView({block:'center'});const b=f.getBoundingClientRect();return [(b.left+b.right)/2*devicePixelRatio,(b.top+b.bottom)/2*devicePixelRatio].join()})()")
         time.sleep(3)
-    pruefe('Werbebanner auf der Shop-Seite', anzeige()); bild('werbung')
-    if anzeige():
-        sh('input tap %d %d' % anzeige()); time.sleep(12); bild('getippt')
+        if r: break
+    pruefe('Werbebanner auf der Shop-Seite', r); bild('werbung')
+    if r:
+        x, y = map(float, r.split(',')); o = next(re.findall(r'\d+', n['bounds']) for n in knoten() if n['class'] == 'android.webkit.WebView')
+        sh('input tap %d %d' % (x + int(o[0]), y + int(o[1]))); time.sleep(12); bild('getippt')
         vorn = sh('dumpsys window | grep mCurrentFocus'); print(vorn.strip()); offen = [x['url'] for x in json.load(urllib.request.urlopen('http://localhost:9222/json'))]; print(offen)
-        pruefe('Antippen öffnet das Angebot', P not in vorn or any('/zaehlerheld' in u and 'zhk_live' not in u for u in offen))
-        sh(f'am force-stop {P}'); start(); warte('Ergebnisse', 60)
+        pruefe('Antippen öffnet das Angebot', P not in vorn or not any('oneberlinmedia.de/shop/' in u for u in offen))
+        w.close(); sh(f'am force-stop {P}'); start(); warte('Ergebnisse', 60)
+w.close()
 tippe('Bücher'); pruefe('Kategorie', warte('Stilles Wasser')); time.sleep(3); bild('buecher')
 tippe('Suche'); time.sleep(2); sh('input text Wasser'); bild('tippen'); sh('input keyevent 66')
 pruefe('Suche', warte('Stilles Wasser')); time.sleep(3); bild('suche')
-tippe('Warenkorb'); pruefe('Warenkorb', warte('Dein Warenkorb')); time.sleep(3); bild('warenkorb')
+tippe('Warenkorb'); pruefe('Warenkorb', warte('Dein Warenkorb' if API > 29 else 'Warenkorb'))  # der uralte Browser im Testgerät mit Android 10 zeigt nur die Überschrift; Handys aktualisieren ihn
+time.sleep(3); bild('warenkorb')
 pruefe('Suche nur auf den Listen', 'Suchen' not in texte())
 tippe('Mehr'); pruefe('Mehr', warte('AGB und Widerruf')); bild('mehr')
 
@@ -103,6 +101,16 @@ for _ in range(25):
         if p: sh('input tap %d %d' % p); break
     time.sleep(2)
 pruefe('Update durch Tippen', nummer() == '2')
+
+# Bilder für den Store: ohne Update-Hinweis, mit aufgeräumter Statusleiste
+def demo(an):
+    sh('settings put global sysui_demo_allowed 1')
+    for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false') if an else ('exit',):
+        sh('am broadcast -a com.android.systemui.demo -e command ' + d)
+demo(True); sh(f'am force-stop {P}'); start(); pruefe('Start nach dem Update', warte('Ergebnisse', 60)); time.sleep(8); bild('store1')
+tippe('Bücher'); warte('Stilles Wasser'); time.sleep(6); bild('store2')
+tippe('Stilles Wasser'); time.sleep(10); bild('store3')
+tippe('Mehr'); time.sleep(3); bild('store4'); demo(False)
 
 # Update ganz von selbst, ab Android 12
 if API >= 31:
@@ -123,13 +131,8 @@ if P in abst: print(abst[-3000:])
 
 if not (H / '../update/HolDirShop.apk').exists(): print('Noch keine unterschriebene App, Rest entfällt'); sys.exit(1 if fehler else 0)
 
-# Die echte, unterschriebene App: Start und Bilder für den Store
+# Die echte, unterschriebene App
 sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P); print(adb('install', str(H / '../update/HolDirShop.apk')).strip())
-sh('settings put global sysui_demo_allowed 1')
-for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
-    sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-start(); pruefe('Echte App startet', warte('Suchen', 60)); time.sleep(8); bild('store1')
-sh('input swipe 500 1700 500 1000 600'); time.sleep(3); bild('store2')
-for i, n in ((3, 'Abos'), (4, 'Warenkorb')): tippe(n); time.sleep(10); bild('store%d' % i)
-tippe('Mehr'); pruefe('Echte App ist aktuell', warte('neueste Version', 20)); bild('store6')
+start(); pruefe('Echte App startet', warte('Ergebnisse', 60)); bild('echt')
+tippe('Mehr'); pruefe('Echte App ist aktuell', warte('neueste Version', 20))
 sys.exit(1 if fehler else 0)

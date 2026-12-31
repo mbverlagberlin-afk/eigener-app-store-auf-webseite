@@ -205,12 +205,14 @@ public final class MainActivity extends Activity {
 
     private void markiereNach(String url) {
         if (url == null || mehr.getVisibility() == View.VISIBLE) return;
-        boolean gesucht = url.startsWith(HAUS + "/?s="), liste = gesucht || url.startsWith(SHOP) || url.startsWith(ART);
-        markiere(gesucht ? 1 : url.startsWith(KORB) || url.startsWith(HAUS + "/kasse") || !url.startsWith(HAUS) ? 2 : liste || url.startsWith(HAUS + "/produkt/") ? 0 : 3);
+        boolean gesucht = url.startsWith(HAUS + "/?s="), alles = url.equals(SHOP) || url.startsWith(SHOP + "?") || url.startsWith(SHOP + "#") || url.startsWith(SHOP + "page/"),
+                liste = gesucht || alles || url.startsWith(ART); // Produkte liegen auch unter /shop/ und bekommen den schmalen Kopf
+        markiere(gesucht ? 1 : url.startsWith(KORB) || url.startsWith(HAUS + "/kasse") || !url.startsWith(HAUS) ? 2 : liste || url.startsWith(SHOP) ? 0 : 3);
         suchzeile.setVisibility(liste ? View.VISIBLE : View.GONE);
         artenzeile.setVisibility(suchzeile.getVisibility());
+        if (!gesucht && !suchfeld.hasFocus()) suchfeld.setText("");
         for (int i = 0; i < arten.length; i++) {
-            boolean an = url.startsWith(ARTEN[i][1]);
+            boolean an = i == 0 ? alles : url.startsWith(ARTEN[i][1]);
             arten[i].getChildAt(1).setVisibility(an ? View.VISIBLE : View.INVISIBLE);
             arten[i].setSelected(an);
         }
@@ -254,6 +256,7 @@ public final class MainActivity extends Activity {
         l.setPadding(dp(32), 0, dp(32), 0);
         l.setVisibility(View.GONE);
         TextView t = text("Keine Verbindung", 24, true, R.color.petrol), u = text("Prüf dein Internet und versuch es noch einmal.", 16, false, R.color.leise);
+        t.setGravity(Gravity.CENTER);
         u.setGravity(Gravity.CENTER);
         u.setPadding(0, dp(8), 0, dp(22));
         l.addView(t);
