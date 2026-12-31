@@ -115,6 +115,7 @@ if P in abst: print(abst[-3000:])
 sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P); print(adb('install', str(H / '../update/HolDirMedien.apk')).strip())
 start(); pruefe('Echte App startet', warte('Aus unserem Verlag', 60)); time.sleep(4); bild('echt')
 tippe('Mehr'); time.sleep(3)
+for _ in range(2): sh('input swipe 500 1600 500 700 400'); time.sleep(2)  # „Updates“ steht unten auf der Seite
 if finde('Nach Updates suchen'): tippe('Nach Updates suchen')
 pruefe('Echte App ist aktuell', warte('neueste Version', 30))
 sys.exit(1 if fehler else 0)
