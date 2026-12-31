@@ -1,10 +1,12 @@
 {
-  "version": "1.0.3",
-  "build": 10003,
-  "apk": "HolDirMedien.apk?v=1.0.3",
-  "size": 140704,
-  "sha256": "268c05792e95d8336ef27c3e31c9f1af228c41e876954cfaf53771f0d219e1ae",
+  "version": "1.1.0",
+  "build": 10100,
+  "apk": "HolDirMedien.apk?v=1.1.0",
+  "size": 177279,
+  "sha256": "a602142f7de35ceddbe4ab699dd5fa55f4f7711f3630a766fceeab806e1b07c3",
   "neu": [
-    "Ohne Werbeplätze der Webseite"
+    "Neuer Name, neues Logo und neues Aussehen: OneBerlinMedien",
+    "CDs und Vinyl",
+    "Drehbücher direkt unten in der Leiste"
   ]
 }
