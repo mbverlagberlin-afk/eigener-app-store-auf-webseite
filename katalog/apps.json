@@ -457,9 +457,9 @@
   {
    "id": "holdirshop",
    "name": "OneBerlinShop",
-   "kurz": "Bücher, Shirts und Abos",
+   "kurz": "Bücher, Shirts und Reise-eSIM",
    "kategorie": "Einkaufen",
-   "suche": "shop buch bücher t-shirt shirt abo abos warenkorb kaufen bestellen",
+   "suche": "shop buch bücher t-shirt shirt esim reise warenkorb kaufen bestellen",
    "symbol": "img/oneberlinshop-symbol.webp",
    "paket": "de.onemultimedia.holdirshop",
    "signatur": [
@@ -471,22 +471,26 @@
    "bewertung": "holdirshop",
    "bilder": [
     {
-     "datei": "img/holdirshop-1.webp",
-     "text": "Shop mit Suche"
+     "datei": "img/oneberlinshop-1.webp",
+     "text": "Shop mit Suche und Kategorien"
     },
     {
-     "datei": "img/holdirshop-2.webp",
-     "text": "Alle Abos auf einen Blick"
+     "datei": "img/oneberlinshop-2.webp",
+     "text": "Bücher"
     },
     {
-     "datei": "img/holdirshop-3.webp",
+     "datei": "img/oneberlinshop-3.webp",
+     "text": "Buch in der Ansicht"
+    },
+    {
+     "datei": "img/oneberlinshop-4.webp",
      "text": "Menü mit Konto und Updates"
     }
    ],
    "abschnitte": [
     {
      "titel": "Über diese App",
-     "text": "OneBerlinShop ist der Shop von OneBerlinMedia auf deinem Handy: Bücher und T-Shirts an einem Ort, dazu eine Übersicht aller Abos.\n\nWarenkorb und Konto erreichst du direkt über die App. Einige Bücher kaufst du bei Bookmundo. Dafür öffnet sich dein Browser.\n\nAuf der Shop-Seite steht ein Werbebanner."
+     "text": "OneBerlinShop ist der Shop von OneBerlinMedia auf deinem Handy: Bücher, T-Shirts und eSIMs für die Reise an einem Ort. Du suchst direkt oben in der App oder wählst eine Kategorie.\n\nWarenkorb und Konto erreichst du direkt über die App. Einige Bücher kaufst du bei Bookmundo, die eSIMs beim Anbieter. Dafür öffnet sich dein Browser.\n\nAuf der Shop-Seite steht ein Werbebanner."
     },
     {
      "titel": "Datenschutz",
