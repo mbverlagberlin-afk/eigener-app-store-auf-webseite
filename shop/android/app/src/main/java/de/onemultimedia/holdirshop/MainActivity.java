@@ -127,6 +127,7 @@ public final class MainActivity extends Activity {
             if (w != null) w.setSystemBarsAppearance(unten, unten | WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
             alles.setOnApplyWindowInsetsListener((v, i) -> {
                 Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()), t = i.getInsets(WindowInsets.Type.ime());
+                boolean tippt0 = t.bottom > s.bottom; android.util.Log.i("HDSDIAG", "tastatur " + tippt0);
                 boolean tippt = t.bottom > s.bottom;
                 kopf.setPadding(0, s.top, 0, 0);
                 v.setPadding(s.left, 0, s.right, Math.max(s.bottom, t.bottom));
@@ -229,6 +230,7 @@ public final class MainActivity extends Activity {
     }
 
     private void sucheLos() {
+        android.util.Log.i("HDSDIAG", "sucheLos [" + suchfeld.getText() + "]");
         String s = suchfeld.getText().toString().trim();
         if (s.isEmpty()) { suche(); return; }
         gehe(HAUS + "/?s=" + Uri.encode(s) + "&post_type=product");
@@ -237,6 +239,7 @@ public final class MainActivity extends Activity {
     private InputMethodManager tastatur() { return getSystemService(InputMethodManager.class); }
 
     private void gehe(String url) {
+        android.util.Log.i("HDSDIAG", "gehe " + url + " fokus " + getCurrentFocus());
         zeigeMehr(false);
         tastatur().hideSoftInputFromWindow(suchfeld.getWindowToken(), 0);
         kopf.requestFocus(); // nicht die Webseite, sonst bleibt die Tastatur offen und verdeckt die Leiste
@@ -372,6 +375,7 @@ public final class MainActivity extends Activity {
         suchfeld.setBackground(flaeche(android.R.color.white, 10));
         suchfeld.setPadding(dp(14), 0, dp(14), 0);
         suchfeld.setOnEditorActionListener((v, a, e) -> {
+            android.util.Log.i("HDSDIAG", "aktion " + a + " " + e);
             if (e == null || e.getAction() == KeyEvent.ACTION_DOWN) sucheLos();
             return true;
         });
@@ -493,16 +497,18 @@ public final class MainActivity extends Activity {
             return !r.isForMainFrame() && (u.startsWith("https://www.it-recht-kanzlei.de/trustwidget/") || h.endsWith("pubmine.com") || u.contains("/wordads"))
                     ? new WebResourceResponse("text/javascript", "utf-8", new java.io.ByteArrayInputStream(new byte[0])) : null;
         }
-        @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap b) { kaputt = false; markiereNach(url); }
+        @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap b) { android.util.Log.i("HDSDIAG", "start " + url); kaputt = false; markiereNach(url); }
         @Override public void doUpdateVisitedHistory(WebView v, String url, boolean neu) { markiereNach(url); }
         @Override public void onPageFinished(WebView v, String url) {
             fehlt.setVisibility(kaputt ? View.VISIBLE : View.GONE);
             CookieManager.getInstance().flush();
         }
         @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+            android.util.Log.i("HDSDIAG", "fehler " + r.isForMainFrame() + " " + r.getUrl() + " " + e.getDescription());
             if (r.isForMainFrame()) { kaputt = true; fehlt.setVisibility(View.VISIBLE); }
         }
         @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) {
+            android.util.Log.i("HDSDIAG", "http " + r.isForMainFrame() + " " + e.getStatusCode());
             if (r.isForMainFrame() && e.getStatusCode() >= 500) { kaputt = true; fehlt.setVisibility(View.VISIBLE); }
         }
         @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
@@ -514,6 +520,7 @@ public final class MainActivity extends Activity {
 
     private class Rahmen extends WebChromeClient {
         @Override public void onProgressChanged(WebView v, int p) {
+            android.util.Log.i("HDSDIAG", "fortschritt " + p + " " + v.getUrl());
             balken.setProgress(p);
             balken.setVisibility(p < 100 ? View.VISIBLE : View.GONE);
         }
