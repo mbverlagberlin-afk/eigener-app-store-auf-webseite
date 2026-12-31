@@ -409,10 +409,10 @@
   {
    "id": "holdirmedien",
    "name": "OneBerlinMedien",
-   "kurz": "Bücher, Musik und Film",
+   "kurz": "Bücher, CDs, Vinyl und Drehbücher",
    "kategorie": "Bücher & Medien",
-   "suche": "verlag bücher buch krimi records musik album pictures film kino starttermin drehbuch",
-   "symbol": "img/holdirmedien-symbol.webp",
+   "suche": "verlag bücher buch krimi records musik cd vinyl schallplatte album pictures film drehbuch",
+   "symbol": "img/oneberlinmedien-symbol.webp",
    "paket": "de.onemultimedia.holdirmedien",
    "signatur": [
     "559d3d20a9a26d9281913be46bd31c6ac27c65a8d2cb54f82fad2a5a9eae44ec"
@@ -423,26 +423,26 @@
    "bewertung": "holdirmedien",
    "bilder": [
     {
-     "datei": "img/holdirmedien-1.webp",
+     "datei": "img/oneberlinmedien-1.webp",
      "text": "Startseite mit allen Bereichen"
     },
     {
-     "datei": "img/holdirmedien-2.webp",
+     "datei": "img/oneberlinmedien-2.webp",
      "text": "Bücher aus dem Verlag"
     },
     {
-     "datei": "img/holdirmedien-3.webp",
-     "text": "Alben zum Anhören"
+     "datei": "img/oneberlinmedien-3.webp",
+     "text": "CDs und Vinyl"
     },
     {
-     "datei": "img/holdirmedien-4.webp",
-     "text": "Filmstarts und Drehbücher"
+     "datei": "img/oneberlinmedien-4.webp",
+     "text": "Drehbücher"
     }
    ],
    "abschnitte": [
     {
      "titel": "Über diese App",
-     "text": "HolDirMedien zeigt dir alles von OneBerlin Verlag, OneBerlin Records und OneBerlin Pictures an einem Ort: Bücher mit Leseinfos und Link zum Kaufen, Alben zum Anhören und Starttermine von Filmen.\n\nFilmschaffende finden auch unsere Drehbücher. Preise, Exposé und Serienbibel siehst du erst nach kostenloser Registrierung mit Firma und Funktion.\n\nBücher und Musik teilst du direkt aus der App. Wenn du möchtest, meldet sie dir Neues. Diese Meldungen sind am Anfang ausgeschaltet."
+     "text": "OneBerlinMedien zeigt dir alles von OneBerlin Verlag, OneBerlin Records und OneBerlin Pictures an einem Ort: Bücher mit Leseinfos und Link zum Kaufen, CDs und Vinyl sowie Drehbücher.\n\nCDs und Vinyl kaufst du bei elasticStage. Die Drehbücher sind für Filmschaffende. Preise, Exposé und Serienbibel siehst du erst nach kostenloser Registrierung mit Firma und Funktion.\n\nBücher und Musik teilst du direkt aus der App. Wenn du möchtest, meldet sie dir Neues. Diese Meldungen sind am Anfang ausgeschaltet.\n\nAuf der Startseite steht ein Werbebanner."
     },
     {
      "titel": "Datenschutz",
