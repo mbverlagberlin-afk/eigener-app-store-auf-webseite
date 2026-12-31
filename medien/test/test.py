@@ -59,7 +59,7 @@ for name, seite in (('Bücher', 'Bücher durchsuchen'), ('Musik', 'CDs und Vinyl
     tippe(name); pruefe(name, warte(seite)); time.sleep(4); bild(name.lower().replace('ü', 'ue'))
 sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/film/drehbuecher/')
 pruefe('Drehbücher für Filmschaffende', warte('Roter Horizont', 60)); time.sleep(4); bild('drehbuch')
-pruefe('Kein Preis ohne Anmeldung', warte('Preis nach Registrierung', 40) and not any('€' in t for t in texte()))
+pruefe('Kein Preis ohne Anmeldung', warte('Den Preis sehen Sie nach der Freischaltung', 40) and not any('€' in t for t in texte()))
 sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/wp-content/plugins/woocommerce/assets/fonts/WooCommerce.woff2')
 time.sleep(12); pruefe('Dateien landen auf dem Handy', 'WooCommerce' in sh('ls /sdcard/Download'))
 
@@ -95,6 +95,15 @@ if API >= 31:
         time.sleep(2)
     pruefe('Update ohne Nachfrage', nummer() == '2')
 
+# Bilder für den Store: die neue Fassung ohne Update-Hinweis
+sh('settings put global sysui_demo_allowed 1')
+for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
+    sh('am broadcast -a com.android.systemui.demo -e command ' + d)
+start(); pruefe('Start nach dem Update', warte('Aus unserem Verlag', 60)); time.sleep(8); bild('store1')
+for i, s in enumerate(('medien/buecher', 'medien/musik', 'film/drehbuecher'), 2):
+    sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/{s}/'); time.sleep(12); bild(f'store{i}')
+sh('am broadcast -a com.android.systemui.demo -e command exit')
+
 # Ohne Internet
 sh('svc wifi disable'); sh('svc data disable'); time.sleep(3); sh(f'am force-stop {P}'); start()
 pruefe('Hinweis ohne Internet', warte('Keine Verbindung', 60)); bild('offline')
@@ -102,16 +111,10 @@ abst = adb('logcat', '-d', '-b', 'crash'); pruefe('Kein Absturz', P not in abst)
 (B / f'{API}-absturz.txt').write_text(abst)
 if P in abst: print(abst[-3000:])
 
-# Die echte, unterschriebene App: Start und Bilder für den Store
+# Die echte, unterschriebene App
 sh('svc wifi enable'); sh('svc data enable'); time.sleep(10); adb('uninstall', P); print(adb('install', str(H / '../update/HolDirMedien.apk')).strip())
-sh('settings put global sysui_demo_allowed 1')
-for d in ('enter', 'clock -e hhmm 1000', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4 -e fully true', 'notifications -e visible false'):
-    sh('am broadcast -a com.android.systemui.demo -e command ' + d)
-start(); pruefe('Echte App startet', warte('Aus unserem Verlag', 60)); time.sleep(8); bild('store1')
-for i, s in enumerate(('medien/buecher', 'medien/musik', 'film/drehbuecher'), 2):
-    sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/{s}/'); time.sleep(12); bild(f'store{i}')
+start(); pruefe('Echte App startet', warte('Aus unserem Verlag', 60)); time.sleep(4); bild('echt')
 tippe('Mehr'); time.sleep(3)
 if finde('Nach Updates suchen'): tippe('Nach Updates suchen')
-pruefe('Echte App ist aktuell', warte('neueste Version', 30)); bild('store5')
-sh(f'am start -n {P}/.MainActivity --es ziel https://oneberlinmedia.de/film/drehbuecher/'); time.sleep(12); bild('store6')
+pruefe('Echte App ist aktuell', warte('neueste Version', 30))
 sys.exit(1 if fehler else 0)
