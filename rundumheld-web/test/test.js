@@ -34,11 +34,18 @@ const server = http.createServer((q, a) => {
   const namen = o => s.evaluate(o => namen(window[o]), o);
   await klick('Ordner öffnen'); await s.getByRole('heading', { name: /^11 Dateien/ }).waitFor();
   await s.getByText('Versteckte Einträge übersprungen: 1.').waitFor(); await bild('2-uebersicht'); console.log('OK einlesen');
+  // Dateiprüfung erkennt Tarnung und meldet normale Dateien nicht
+  await s.evaluate(async () => { const v = await quelle.getDirectoryHandle('Pruef', { create: true }); await schreib(v, 'Rechnung.pdf.exe', 'MZ90'); await schreib(v, 'Foto.jpg', 'MZ90'); await schreib(v, 'Liste.xlsm', 'PK12'); await schreib(v, 'MZ Notiz.txt', 'MZ90'); await schreib(v, 'Vertrag.pdf', '%PDF-1.7'); await schreib(v, 'Bericht 1.2.docx', 'PK12'); });
+  await klick('Rundum-Pflege starten'); await s.locator('.punkt').nth(4).waitFor(); await klick('Neu einlesen'); await s.getByRole('heading', { name: /^17 Dateien/ }).waitFor();
+  await klick('Rundum-Pflege starten'); await s.getByText('3 Dateien solltest du dir ansehen').waitFor(); await s.getByText(/Kopien belegen/).waitFor(); await bild('12-pflege');
+  await klick('Dateiprüfung'); assert.deepEqual((await s.locator('.datei .n b').allTextContents()).sort(), ['Foto.jpg', 'Liste.xlsm', 'Rechnung.pdf.exe']); await bild('13-pruefung');
+  await klick('Alles auswählen'); await klick('Löschen'); await klick('Endgültig löschen', dlg); await titel('3 Dateien gelöscht'); await klick('Schließen', dlg);
+  await s.evaluate(() => quelle.removeEntry('Pruef', { recursive: true })); await klick('Übersicht'); await klick('Neu einlesen'); await s.getByRole('heading', { name: /^11 Dateien/ }).waitFor(); console.log('OK Pflege und Dateiprüfung');
   // Unterordner und einzelne Dateien daraus dürfen nicht doppelt zählen
   await s.evaluate(() => { window.wahl = unter; }); await klick('Ordner öffnen'); await titel('Schon geöffnet'); await klick('Schließen', dlg);
   await s.evaluate(async () => { window.dateiWahl = [await quelle.getFileHandle('Film.mp4')]; }); await klick('Einzelne Dateien öffnen');
   await s.waitForTimeout(500); await s.getByRole('heading', { name: /^11 Dateien/ }).waitFor(); console.log('OK nichts zählt doppelt');
-  await klick('Doppelte Dateien suchen'); await s.locator('#liste .feld').nth(1).waitFor();
+  await klick('Doppelt und groß'); await klick('Suchen'); await s.locator('#liste .feld').nth(1).waitFor();
   assert.equal(await s.locator('#liste .feld').count(), 2); await klick('Alle Kopien auswählen');
   assert.match(await s.locator('#wahl').textContent(), /^2 Dateien/); await bild('3-doppelt');
   // Original verschwindet nach der Suche: die Kopie muss bleiben
@@ -63,7 +70,7 @@ const server = http.createServer((q, a) => {
   assert.deepEqual(await namen('quelle'), ['.geheim', 'Urlaub/Notiz.txt']); console.log('OK alles löschen, Geändertes bleibt');
   // Einzeln geöffnete Datei löschen
   await s.reload(); await s.evaluate(async () => { const w = await navigator.storage.getDirectory(), q = await w.getDirectoryHandle('Eigene'), h = await (await q.getDirectoryHandle('Urlaub')).getFileHandle('Notiz.txt'); window.q2 = q; window.showOpenFilePicker = async () => [h]; });
-  await klick('Einzelne Dateien öffnen'); await s.getByRole('heading', { name: /^1 Datei/ }).waitFor(); await klick('Aufräumen'); await klick('Alles auswählen'); await klick('Löschen'); await klick('Endgültig löschen', dlg); await titel('1 Datei gelöscht'); await klick('Schließen', dlg);
+  await klick('Einzelne Dateien öffnen'); await s.getByRole('heading', { name: /^1 Datei,/ }).waitFor(); await klick('Aufräumen'); await klick('Alles auswählen'); await klick('Löschen'); await klick('Endgültig löschen', dlg); await titel('1 Datei gelöscht'); await klick('Schließen', dlg);
   assert.deepEqual(await s.evaluate(async () => { const r = []; for await (const h of (await q2.getDirectoryHandle('Urlaub')).values()) r.push(h.name); return r; }), []); console.log('OK einzelne Datei löschen');
   await s.evaluate(() => navigator.serviceWorker.ready); await s.waitForTimeout(500); await k.setOffline(true); await s.reload(); await s.getByRole('heading', { name: 'Übersicht' }).waitFor(); await k.setOffline(false); console.log('OK ohne Internet');
   // Neue Seiten
@@ -73,6 +80,13 @@ const server = http.createServer((q, a) => {
   await klick('Netzwerk'); await klick('Verbindung testen'); await s.getByText('Du bist online').waitFor(); await bild('9-netz'); await k.setOffline(true); await klick('Noch einmal'); await s.getByText('Keine Verbindung').waitFor(); await k.setOffline(false); console.log('OK Netzwerk');
   await klick('Mein Gerät'); await s.getByText('Bildpunkte').waitFor(); await bild('10-geraet'); console.log('OK Mein Gerät');
   await klick('Sicherung'); await s.getByText(/Dateien gesichert, .*Ziel: Stick/).waitFor(); await bild('11-sicherung'); console.log('OK Sicherung');
+  // Alle Bereiche öffnen sich
+  await k.route('https://versionhistory.googleapis.com/**', r => r.fulfill({ json: { versions: [{ version: '999.0.0.0' }] }, headers: { 'access-control-allow-origin': '*' } }));
+  await klick('Sicherheit'); await klick('Version prüfen'); await s.getByText(/neu ist 999/).waitFor(); await s.locator('#h-sperre').check(); await s.getByRole('img', { name: '17 von 100 Punkten' }).waitFor(); await bild('14-sicherheit');
+  for (const x of ['Privatsphäre', 'Autostart', 'Programme', 'Reparieren', 'Daten vom Handy']) { await klick(x); await s.getByRole('heading', { name: x, exact: true, level: 1 }).waitFor(); await bild('15-' + x); }
+  await klick('Einstellungen'); await s.locator('#e-gross').selectOption('100'); await s.locator('#e-erinnern').check(); await klick('Nach Updates suchen'); await s.getByText('Du hast die neueste Version.').waitFor(); await bild('16-einstellungen');
+  await s.reload(); await s.getByRole('img', { name: '17 von 100 Punkten' }).waitFor(); await klick('Einstellungen'); assert.equal(await s.locator('#e-gross').inputValue(), '100'); assert.ok(await s.locator('#e-erinnern').isChecked());
+  assert.equal(await s.locator('nav button').count(), 15); console.log('OK alle 15 Bereiche');
   await s.setViewportSize({ width: 390, height: 800 }); assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await bild('7-schmal');
   const cdp = await k.newCDPSession(s), inst = await cdp.send('Page.getInstallabilityErrors'); console.log('Installierbar:', JSON.stringify(inst.installabilityErrors));
   assert.deepEqual(fehler.filter(f => !/ERR_INTERNET_DISCONNECTED/.test(f)), []); console.log('Alles bestanden'); await b.close(); server.close();

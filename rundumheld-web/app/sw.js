@@ -1,6 +1,6 @@
 // Zuerst das Netz, damit neue Versionen von selbst kommen. Ohne Netz läuft die gespeicherte Fassung.
 // Der Server speichert Dateien sehr lange zwischen. Die Zahl hinter ?z= holt deshalb spätestens nach einer Stunde die neue Fassung.
-const LAGER = 'rundumheld-web-1.1.0';
+const LAGER = 'rundumheld-web-1.2.0';
 const DATEIEN = ['index.html', 'app.js', 'style.css', 'figtree.woff2', 'logo.svg', 'manifest.webmanifest', 'symbol-192.png'];
 const frisch = pfad => fetch(pfad + '?z=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' });
 self.addEventListener('install', e => {
