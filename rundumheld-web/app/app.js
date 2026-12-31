@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const GROSS = 50 * 1024 * 1024, SEITE = 200, STUECK = 8 * 1024 * 1024;
 const $ = s => document.querySelector(s);
 const ARTEN = {
@@ -33,7 +33,33 @@ function el(art, eig = {}, ...kinder) {
   e.append(...kinder.flat().filter(k => k !== null && k !== undefined));
   return e;
 }
+function svg(inhalt, klasse = 'icon', feld = '0 0 24 24') {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  e.setAttribute('viewBox', feld); e.setAttribute('class', klasse); e.setAttribute('aria-hidden', 'true');
+  e.innerHTML = inhalt; // nur feste Zeichnungen und Zahlen aus diesem Programm
+  return e;
+}
+const kopf = (titel, vor) => [el('h1', {}, titel), absatz(vor, 'vor')];
+const feld = (titel, ...k) => el('section', { class: 'feld' }, titel ? el('h2', {}, titel) : null, ...k);
 const knopf = (text, tun, art = 'b') => el('button', { type: 'button', class: art, onclick: tun }, text);
+
+// Liniensymbole wie in der Windows-Version
+const SYMBOLE = {
+  home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  clean: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/>',
+  save: '<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/><path d="M12 8v4.5l3 1.8"/>',
+  files: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l3 3"/>',
+  pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+  wifi: '<path d="M3 9.5a13 13 0 0 1 18 0M6.2 13a8.5 8.5 0 0 1 11.6 0M9.3 16.3a4 4 0 0 1 5.4 0"/><path d="M12 19.5v.01"/>',
+};
+const NAV = [
+  ['', [['start', 'home', 'Übersicht']]],
+  ['Schützen', [['passwort', 'key', 'Passwörter']]],
+  ['Pflegen', [['alle', 'clean', 'Aufräumen']]],
+  ['Dateien', [['sicherung', 'save', 'Sicherung'], ['doppelt', 'files', 'Doppelt und groß']]],
+  ['Gerät', [['geraet', 'pc', 'Mein Gerät'], ['netz', 'wifi', 'Netzwerk']]],
+];
 
 let quellen = [];           // { h: Ordner oder Datei, ordner: bool }
 let alle = [];              // alle gefundenen Dateien
@@ -227,8 +253,8 @@ async function loesche() {
 
 /* ---------- Sichern: kopieren, zurücklesen, vergleichen ---------- */
 const sauber = n => n.replace(/[<>:"\/\\|?*\u0000-\u001f]/g, '_').replace(/[. ]+$/, '_') || '_';
-async function sichere() {
-  const l = [...gewaehlt]; if (!l.length) return;
+async function sichere(l) {
+  if (!l.length) return;
   let ziel;
   try { ziel = await showDirectoryPicker({ id: 'ziel', mode: 'readwrite' }); }
   catch (f) { if (f.name !== 'AbortError') await hinweis('Das Ziel lässt sich nicht öffnen', fehlerText(f)); return; }
@@ -269,7 +295,9 @@ async function sichere() {
       fertig = start + d.size * 2;
     }
   } catch (x) { fehler.push([ziel.name, fehlerText(x)]); }
-  const rest = l.length - gut.length; p.zu(); zeige();
+  const rest = l.length - gut.length;
+  if (gut.length) localStorage.setItem('sicherung', JSON.stringify({ zeit: Date.now(), zahl: gut.length, rest, ziel: ziel.name }));
+  p.zu(); zeige();
   await hinweis(gut.length ? dateien(gut.length) + ' gesichert' : 'Nichts gesichert',
     ...(gut.length ? ['Kopiert und geprüft. Du findest alles in „' + ziel.name + '“ im Ordner „' + name + '“.', 'Wirf den USB-Stick in der App „Dateien“ aus, bevor du ihn abziehst.'] : []),
     ...(rest ? [absatz(dateien(rest) + ' nicht gesichert.'), fehlerListe(fehler)] : []));
@@ -326,38 +354,149 @@ function zeichneListe() {
   if (seite === 'doppelt') mehr(ziel, gruppen, g => el('div', { class: 'feld' }, g.map((d, i) => zeile(d, i === 0))));
   else { const l = liste(); mehr(ziel, l, d => zeile(d)); if (!l.length) ziel.append(absatz(suche || art ? 'Keine passende Datei gefunden.' : seite === 'gross' ? 'Keine Datei ist größer als 50 MB.' : 'Hier sind keine Dateien.', 'leise')); }
 }
+const FARBEN = ['#0f8a5f', '#14263f', '#e39a1f', '#5bbd97', '#6d86a5', '#c3d4cc'];
+function ring(teile, oben, unten) {
+  const lang = 2 * Math.PI * 44, ganz = teile.reduce((s, t) => s + t, 0); let vorher = 0;
+  const bogen = teile.map((t, i) => { const x = `<circle cx="50" cy="50" r="44" stroke="${FARBEN[i]}" stroke-dasharray="${lang * t / ganz} ${lang}" stroke-dashoffset="${-lang * vorher / ganz}"/>`; vorher += t; return x; });
+  return el('div', { class: 'ring' }, svg('<circle cx="50" cy="50" r="44" stroke="#e3ece8"/>' + (ganz ? bogen.join('') : ''), '', '0 0 100 100'), el('b', {}, oben, el('small', {}, unten)));
+}
+const letzte = () => { try { return JSON.parse(localStorage.getItem('sicherung')); } catch { return null; } };
+const letzteText = () => { const s = letzte(); return s ? dateien(s.zahl) + ' gesichert, ' + datum(s.zeit) + (s.rest ? '. Nicht gesichert: ' + dateien(s.rest) + '.' : '') : 'Noch nicht gesichert'; };
+const oeffnen = () => [knopf('Ordner öffnen', ordnerOeffnen, 'haupt gross'), knopf('Einzelne Dateien öffnen', dateienOeffnen, 'b gross')];
+const karte = (symbol, titel, text, knopfText, tun) => el('div', { class: 'karte' }, el('div', { class: 'kachel' }, svg(SYMBOLE[symbol])), el('h2', {}, titel), absatz(text, 'leise'), knopf(knopfText, tun));
 function startSeite() {
-  if (!quellen.length) return [
-    el('section', { class: 'start' }, el('div', {}, el('h1', {}, 'Schaff Platz auf deinem Chromebook'), absatz('Öffne einen Ordner. Rundumheld zeigt dir große und doppelte Dateien. Du entscheidest, was gelöscht oder auf einen USB-Stick gesichert wird.'),
-      el('div', { class: 'reihe' }, knopf('Ordner öffnen', ordnerOeffnen, 'haupt'), knopf('Einzelne Dateien öffnen', dateienOeffnen), gemerkte.length ? knopf('Zuletzt: ' + gemerkte.map(h => h.name).join(', ').slice(0, 60), wiederOeffnen) : null)), el('img', { src: 'logo.svg', alt: '' })),
-    el('section', { class: 'feld', style: 'margin-top:16px' }, el('h2', {}, 'Wenn Chrome einen Ordner nicht erlaubt'), absatz('Manche Ordner sperrt Chrome als Ganzes, zum Beispiel „Downloads“. Tippe dann auf „Einzelne Dateien öffnen“, geh in den Ordner und drücke Strg und A. So öffnest du alle Dateien darin auf einmal.')),
-    el('section', { class: 'feld' }, el('h2', {}, 'Deine Dateien bleiben bei dir'), absatz('Rundumheld arbeitet nur auf deinem Gerät und lädt keine Dateien hoch.')),
-  ];
+  const offen = quellen.length > 0;
   const jeArt = [...Object.keys(ARTEN), 'Sonstiges'].map(a => [a, summe(alle.filter(d => d.art === a))]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
-  const max = jeArt.length ? jeArt[0][1] : 1, g = alle.filter(d => d.size >= GROSS);
+  const [wert, einheit] = groesse(summe(alle)).split(' ');
   return [
-    el('h1', {}, dateien(alle.length) + ', ' + groesse(summe(alle))), absatz('Tippe auf eine Art, um die Dateien zu sehen.', 'vor'),
-    el('section', { class: 'feld' }, el('h2', {}, 'Was den Platz belegt'), jeArt.length ? el('div', { class: 'arten' }, jeArt.map(([a, s]) => el('button', { type: 'button', onclick: () => gehe('alle', a) }, el('span', {}, a), el('i', { style: `width:${s / max * 100}%` }), el('b', {}, groesse(s))))) : absatz('Hier sind keine Dateien.', 'leise')),
-    el('section', { class: 'feld' }, el('h2', {}, 'Hier kannst du aufräumen'), el('div', { class: 'reihe' }, knopf(g.length ? dateien(g.length) + ' über 50 MB ansehen' : 'Große Dateien ansehen', () => gehe('gross')), knopf('Doppelte Dateien suchen', () => { gehe('doppelt'); if (!gruppen) sucheDoppelte(); }))),
-    el('section', { class: 'feld' }, el('h2', {}, 'Geöffnet'), quellen.filter(q => q.ordner).map(q => el('div', { class: 'ordner' }, el('span', {}, q.h.name), knopf('Entfernen', () => { quellen = quellen.filter(x => x !== q); alle = alle.filter(d => d.q !== q); gruppen = null; gewaehlt.clear(); merke(); zeige(); }))),
+    ...kopf('Übersicht', offen ? 'So steht es um deine Dateien.' : 'Schaff Platz und sichere, was dir wichtig ist.'),
+    el('section', { class: 'feld held' }, ring(jeArt.map(x => x[1]), offen ? wert : '–', offen ? einheit : 'offen'),
+      el('div', {}, el('h2', {}, offen ? dateien(alle.length) + ', ' + groesse(summe(alle)) : 'Was belegt deinen Speicher?'),
+        absatz(offen ? 'Aus: ' + [...quellen.filter(q => q.ordner).map(q => q.h.name), ...(quellen.some(q => !q.ordner) ? ['einzelne Dateien'] : [])].join(', ') : 'Öffne einen Ordner. Rundumheld liest ihn nur aus und ändert nichts, bis du es sagst.', 'leise'),
+        el('div', { class: 'reihe' }, ...(offen ? [knopf('Doppelte Dateien suchen', () => { gehe('doppelt'); if (!gruppen) sucheDoppelte(); }, 'haupt gross'), knopf('Neu einlesen', einlesen, 'b gross')] : oeffnen()), !offen && gemerkte.length ? knopf('Zuletzt: ' + gemerkte.map(h => h.name).join(', ').slice(0, 60), wiederOeffnen, 'b gross') : null))),
+    offen && jeArt.length ? feld('Was den Platz belegt', el('div', { class: 'arten' }, jeArt.map(([a, s], i) => el('button', { type: 'button', onclick: () => gehe('alle', a) }, el('span', {}, a), el('span', { class: 'spur' }, el('i', { style: `width:${s / jeArt[0][1] * 100}%;background:${FARBEN[i]}` })), el('b', {}, groesse(s)))))) : null,
+    el('div', { class: 'karten' },
+      karte('clean', 'Aufräumen', 'Alle Dateien ansehen, auswählen und löschen', 'Aufräumen', () => gehe('alle')),
+      karte('files', 'Doppelt und groß', gruppen ? (gruppen.length ? 'Kopien belegen ' + groesse(summe(kopien())) : 'Keine doppelten Dateien') : 'Noch nicht gesucht', 'Öffnen', () => gehe('doppelt')),
+      karte('save', 'Sicherung', letzteText(), 'Öffnen', () => gehe('sicherung'))),
+    offen ? feld('Geöffnet', quellen.filter(q => q.ordner).map(q => el('div', { class: 'ordner' }, el('span', {}, q.h.name), knopf('Entfernen', () => { quellen = quellen.filter(x => x !== q); alle = alle.filter(d => d.q !== q); gruppen = null; gewaehlt.clear(); merke(); zeige(); }))),
       quellen.some(q => !q.ordner) ? el('div', { class: 'ordner' }, el('span', {}, dateien(quellen.filter(q => !q.ordner).length) + ' einzeln geöffnet'), knopf('Entfernen', () => { quellen = quellen.filter(q => q.ordner); alle = alle.filter(d => d.q.ordner); gruppen = null; gewaehlt.clear(); zeige(); })) : null,
       absatz('„Entfernen“ nimmt sie nur aus der Übersicht. Gelöscht wird dabei nichts.', 'klein leise'),
-      el('div', { class: 'reihe', style: 'margin-top:12px' }, knopf('Ordner öffnen', ordnerOeffnen), knopf('Einzelne Dateien öffnen', dateienOeffnen), knopf('Neu einlesen', einlesen))),
+      el('div', { class: 'reihe', style: 'margin-top:12px' }, knopf('Ordner öffnen', ordnerOeffnen), knopf('Einzelne Dateien öffnen', dateienOeffnen))) : null,
     versteckt || unlesbar ? absatz([versteckt ? 'Versteckte Einträge übersprungen: ' + zahl(versteckt) + '.' : '', unlesbar ? 'Nicht lesbar: ' + zahl(unlesbar) + '.' : ''].join(' ').trim(), 'klein leise') : null,
+    offen ? null : feld('Wenn Chrome einen Ordner nicht erlaubt', absatz('Manche Ordner sperrt Chrome als Ganzes, zum Beispiel „Downloads“. Klicke dann auf „Einzelne Dateien öffnen“, geh in den Ordner und drücke Strg und A. So öffnest du alle Dateien darin auf einmal. Deine Dateien bleiben auf deinem Gerät, es wird nichts hochgeladen.')),
   ];
 }
+
+/* ---------- Sicherung ---------- */
+function sicherungSeite() {
+  const s = letzte();
+  return [...kopf('Sicherung', 'Kopiert deine geöffneten Dateien auf einen USB-Stick oder in einen anderen Ordner.'),
+    feld('Jetzt sichern', quellen.length ? el('div', { class: 'reihe' }, absatz(dateien(alle.length) + ', ' + groesse(summe(alle)), 'weit'), knopf('Alles sichern', () => sichere([...alle]), 'haupt')) : absatz('Öffne zuerst den Ordner, den du sichern willst.'), quellen.length ? null : el('div', { class: 'reihe', style: 'margin-top:14px' }, oeffnen())),
+    feld('Letzte Sicherung', absatz(letzteText().replace(/\.?$/, '.') + (s ? ' Ziel: ' + s.ziel : ''))),
+    el('div', { class: 'hinweis' }, absatz('Jede Kopie wird nach dem Schreiben mit dem Original verglichen. Das Änderungsdatum der Kopie ist der Tag der Sicherung. Von allein sichert die App nicht, denn das erlaubt Chrome nicht.'))];
+}
+
+/* ---------- Passwörter ---------- */
+const ZEICHEN = ['abcdefghijkmnopqrstuvwxyz', 'ABCDEFGHJKLMNPQRSTUVWXYZ', '23456789', '!#$%&*+-=?@_'];
+let pwLang = 16, pwSonder = true, pw = '';
+function zufall(n) { const g = 2 ** 32 - 2 ** 32 % n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= g); return a[0] % n; }
+function neuesPasswort() {
+  const gr = pwSonder ? ZEICHEN : ZEICHEN.slice(0, 3), voll = gr.join(''), nimm = s => s[zufall(s.length)];
+  const z = [...gr.map(nimm), ...Array.from({ length: pwLang - gr.length }, () => nimm(voll))];
+  for (let i = z.length - 1; i > 0; i--) { const j = zufall(i + 1); [z[i], z[j]] = [z[j], z[i]]; }
+  pw = z.join('');
+}
+function passwortSeite() {
+  if (!pw) neuesPasswort();
+  const feldPw = el('div', { class: 'passwort' }), staerke = el('span'), lang = el('label', { for: 'pwlang' });
+  const male = () => {
+    const bits = pwLang * Math.log2((pwSonder ? ZEICHEN : ZEICHEN.slice(0, 3)).join('').length);
+    feldPw.textContent = pw; lang.textContent = pwLang + ' Zeichen';
+    staerke.className = bits >= 65 ? 'bleibt' : 'bleibt warn'; staerke.textContent = bits >= 90 ? 'Sehr stark' : bits >= 65 ? 'Stark' : 'Für wichtige Konten zu kurz';
+  };
+  const neu = () => { neuesPasswort(); male(); };
+  const kopieren = knopf('Kopieren', async () => { try { await navigator.clipboard.writeText(pw); kopieren.textContent = 'Kopiert'; } catch { kopieren.textContent = 'Bitte von Hand kopieren'; } setTimeout(() => { kopieren.textContent = 'Kopieren'; }, 2000); }, 'haupt');
+  male();
+  return [...kopf('Passwörter', 'Erzeugt zufällige Passwörter auf deinem Gerät. Nichts davon wird gespeichert oder übertragen.'),
+    feld('', el('div', { class: 'reihe' }, feldPw, knopf('Neu', neu), kopieren), el('p', { style: 'margin:14px 0' }, staerke),
+      el('div', { class: 'reihe einstellung' }, lang, el('input', { type: 'range', id: 'pwlang', min: 8, max: 40, value: pwLang, oninput: e => { pwLang = +e.target.value; neu(); } })),
+      el('div', { class: 'reihe einstellung' }, el('label', { for: 'pwsonder' }, 'Sonderzeichen'), el('input', { type: 'checkbox', class: 'schalter', id: 'pwsonder', checked: pwSonder, onchange: e => { pwSonder = e.target.checked; neu(); } }))),
+    el('div', { class: 'hinweis' }, absatz('Nimm für jedes Konto ein eigenes Passwort und bewahre es in einem Passwort-Manager auf, zum Beispiel in Chrome.'))];
+}
+
+/* ---------- Mein Gerät ---------- */
+async function geraetLesen() {
+  const u = navigator.userAgentData, h = u ? await u.getHighEntropyValues(['platformVersion', 'architecture', 'bitness', 'fullVersionList']).catch(() => ({})) : {};
+  const chrome = (h.fullVersionList || []).find(x => /Chrome|Edge/.test(x.brand)) || (h.fullVersionList || []).find(x => x.brand === 'Chromium');
+  let grafik = '';
+  try { const g = document.createElement('canvas').getContext('webgl'), i = g.getExtension('WEBGL_debug_renderer_info'); grafik = g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* keine Angabe */ }
+  const akku = navigator.getBattery ? await navigator.getBattery().catch(() => null) : null, sp = navigator.deviceMemory;
+  return { akku, speicher: sp ? (sp >= 8 ? 'mindestens ' : 'etwa ') + zahl(sp) + ' GB' : 'Nicht erkannt', angaben: [
+    ['System', [u ? u.platform.replace('Chrome OS', 'ChromeOS') : 'Nicht erkannt', u && /Chrom/.test(u.platform) ? h.platformVersion : ''].filter(Boolean).join(' ')],
+    ['Browser', chrome ? chrome.brand + ' ' + chrome.version : 'Nicht erkannt'],
+    ['Prozessor', zahl(navigator.hardwareConcurrency) + ' Kerne' + (h.architecture ? ', ' + h.architecture + (h.bitness ? ' mit ' + h.bitness + ' Bit' : '') : '')],
+    ['Grafik', grafik || 'Nicht erkannt'],
+    ['Bildschirm', Math.round(screen.width * devicePixelRatio) + ' × ' + Math.round(screen.height * devicePixelRatio) + ' Bildpunkte'],
+  ] };
+}
+const wertKarte = (titel, wert, text, anteil) => el('div', { class: 'karte' }, el('h2', {}, titel), el('span', { class: 'wert' }, wert), text ? el('span', { class: 'leise' }, text) : null, anteil === undefined ? null : el('span', { class: 'spur' }, el('i', { style: `width:${anteil * 100}%;background:${anteil < .2 ? '#b3261e' : '#0f8a5f'}` })));
+function geraetSeite() {
+  const ziel = el('div', {}, absatz('Gerät wird gelesen …', 'leise'));
+  geraetLesen().then(g => {
+    // Ein PC ohne Akku meldet: voll, lädt, Ladezeit 0
+    const mit = g.akku && !(g.akku.charging && g.akku.level === 1 && g.akku.chargingTime === 0);
+    const text = [...g.angaben, ['Arbeitsspeicher', g.speicher]];
+    const kopieren = knopf('Angaben kopieren', async () => { try { await navigator.clipboard.writeText(text.map(z => z.join(': ')).join('\n')); kopieren.textContent = 'Kopiert'; } catch { kopieren.textContent = 'Hat nicht geklappt'; } });
+    ziel.replaceChildren(
+      el('div', { class: 'karten' }, mit ? wertKarte('Akku', Math.round(g.akku.level * 100) + ' %', g.akku.charging ? 'Wird geladen' : 'Läuft auf Akku', g.akku.level) : wertKarte('Akku', g.akku ? 'Voll am Netz' : 'Nicht erkannt', g.akku ? 'Oder das Gerät hat keinen Akku' : ''),
+        wertKarte('Arbeitsspeicher', g.speicher, 'Chrome nennt nur einen gerundeten Wert'), wertKarte('Internet', navigator.onLine ? 'Verbunden' : 'Getrennt', '')),
+      feld('Ausstattung', el('dl', {}, g.angaben.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])), el('div', { class: 'reihe', style: 'margin-top:16px' }, kopieren)));
+  });
+  return [...kopf('Mein Gerät', 'Akku und Ausstattung deines Chromebooks.'), ziel,
+    feld('Das erledigt Chrome OS selbst', el('dl', {},
+      el('dt', {}, 'Virenschutz'), el('dd', {}, 'Ist eingebaut und immer an.'),
+      el('dt', {}, 'Updates'), el('dd', {}, 'Einstellungen, „Über ChromeOS“, „Nach Updates suchen“'),
+      el('dt', {}, 'Freier Speicher'), el('dd', {}, 'Einstellungen, „Systemeinstellungen“, „Speicherverwaltung“'),
+      el('dt', {}, 'Apps entfernen'), el('dd', {}, 'App im Launcher mit der rechten Maustaste anklicken, „Deinstallieren“')))];
+}
+
+/* ---------- Netzwerk ---------- */
+let netz = null;
+async function netzTest() {
+  netz = 'läuft'; zeige();
+  const zeiten = []; let ohne = 0;
+  for (let i = 0; i < 6; i++) {
+    const t = performance.now();
+    try { const a = await fetch('logo.svg?messen=' + Date.now() + i, { cache: 'no-store', signal: AbortSignal.timeout(5000) }); await a.arrayBuffer(); if (!a.ok) throw 0; if (i) zeiten.push(performance.now() - t); } catch { if (i) ohne++; else if (!navigator.onLine) { ohne = 5; break; } }
+  }
+  netz = { ms: zeiten.length ? Math.round(zeiten.sort((a, b) => a - b)[zeiten.length >> 1]) : null, ohne };
+  if (seite === 'netz') zeige();
+}
+function netzSeite() {
+  const v = navigator.connection || {}, art = { wifi: 'WLAN', ethernet: 'Kabel', cellular: 'Mobilfunk', none: 'Keine' }[v.type] || 'Nicht erkannt';
+  const gut = netz && netz.ms !== null, warn = gut && (netz.ohne || netz.ms > 300);
+  return [...kopf('Netzwerk', 'Prüft deine Verbindung ins Internet.'),
+    feld('Internetverbindung', !netz ? el('div', { class: 'reihe' }, absatz('Misst, wie schnell unsere Webseite antwortet.', 'weit'), knopf('Verbindung testen', netzTest, 'haupt'))
+      : netz === 'läuft' ? absatz('Verbindung wird getestet …', 'leise')
+        : el('div', { class: 'reihe' }, el('span', { class: 'zeichen ' + (gut ? warn ? 'warn' : 'gut' : 'schlecht') }, gut ? warn ? '!' : '✓' : '✕'),
+          el('div', { class: 'weit' }, el('strong', {}, gut ? 'Du bist online' : 'Keine Verbindung'), absatz(gut ? 'Antwort nach ' + zahl(netz.ms) + ' ms' + (netz.ohne ? ', ' + netz.ohne + ' von 5 Versuchen ohne Antwort' : '') + (warn ? '. Das ist langsam oder wackelig.' : '') : 'Unsere Webseite antwortet nicht. Prüfe WLAN und Router.', 'leise')), knopf('Noch einmal', netzTest))),
+    feld('Dieses Gerät', el('dl', {}, el('dt', {}, 'Verbindung'), el('dd', {}, art), el('dt', {}, 'Status'), el('dd', {}, navigator.onLine ? 'Verbunden' : 'Getrennt'))),
+    el('div', { class: 'hinweis' }, absatz('Den Namen deines WLANs, gespeicherte Passwörter und andere Geräte im Netz darf eine App in Chrome OS nicht lesen. Du findest sie in den Einstellungen unter „Internet“.'))];
+}
 function listenSeite() {
-  const titel = { alle: 'Alle Dateien', gross: 'Große Dateien', doppelt: 'Doppelte Dateien' }[seite];
-  if (!quellen.length) return [el('h1', {}, titel), absatz('Öffne zuerst einen Ordner oder einzelne Dateien.', 'vor'), el('div', { class: 'reihe' }, knopf('Ordner öffnen', ordnerOeffnen, 'haupt'), knopf('Einzelne Dateien öffnen', dateienOeffnen))];
+  const titel = seite === 'alle' ? 'Aufräumen' : 'Doppelt und groß';
+  const wechsel = seite === 'alle' ? null : el('div', { class: 'chips' }, [['doppelt', 'Doppelte Dateien'], ['gross', 'Große Dateien']].map(([k, t]) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === seite), onclick: () => gehe(k) }, t)));
+  if (!quellen.length) return [el('h1', {}, titel), absatz('Öffne zuerst einen Ordner oder einzelne Dateien.', 'vor'), el('div', { class: 'reihe' }, oeffnen())];
   const wahl = () => el('button', { type: 'button', class: 'b', id: 'allewahl', onclick: allesWaehlen });
   if (seite === 'doppelt') {
-    if (!gruppen) return [el('h1', {}, titel), absatz('Rundumheld vergleicht den Inhalt der Dateien. Der Name spielt keine Rolle.', 'vor'), knopf('Suche starten', sucheDoppelte, 'haupt')];
-    if (!gruppen.length) return [el('h1', {}, titel), absatz('Keine doppelten Dateien gefunden.', 'vor')];
-    return [el('h1', {}, titel), absatz('Die Kopien belegen ' + groesse(summe(kopien())) + '. Die älteste Fassung bleibt immer stehen.', 'vor'), el('div', { class: 'werkzeug' }, wahl()), el('div', { id: 'liste' })];
+    if (!gruppen) return [...kopf(titel, 'Findet Dateien, die unnötig Platz belegen.'), wechsel, feld('Doppelte Dateien', el('div', { class: 'reihe' }, absatz('Vergleicht den Inhalt aller geöffneten Dateien. Der Name spielt keine Rolle.', 'weit'), knopf('Suchen', sucheDoppelte, 'haupt')))];
+    if (!gruppen.length) return [el('h1', {}, titel), absatz('Findet Dateien, die unnötig Platz belegen.', 'vor'), wechsel, feld('', absatz('Keine doppelten Dateien gefunden.', 'leise'))];
+    return [el('h1', {}, titel), absatz('Die Kopien belegen ' + groesse(summe(kopien())) + '. Die älteste Fassung bleibt immer stehen.', 'vor'), wechsel, el('div', { class: 'werkzeug' }, wahl()), el('div', { id: 'liste' })];
   }
   const neu = () => { gewaehlt.clear(); gezeigt = SEITE; zeichneListe(); leiste(); };
   const auswahl = (name, werte, wert, tun) => el('select', { 'aria-label': name, onchange: e => { tun(e.target.value); neu(); } }, werte.map(([v, t]) => el('option', { value: v, selected: v === wert }, t)));
-  return [el('h1', {}, titel), absatz(seite === 'gross' ? 'Alles ab 50 MB.' : 'Hake an, was du löschen oder sichern willst.', 'vor'),
+  return [el('h1', {}, titel), absatz(seite === 'gross' ? 'Alles ab 50 MB.' : 'Hake an, was du löschen oder sichern willst.', 'vor'), wechsel,
     el('div', { class: 'werkzeug' }, el('input', { type: 'search', placeholder: 'Dateien suchen', 'aria-label': 'Dateien suchen', value: suche, oninput: e => { suche = e.target.value.trim(); neu(); } }),
       auswahl('Art', [['', 'Alle Arten'], ...[...Object.keys(ARTEN), 'Sonstiges'].map(a => [a, a])], art, v => { art = v; }),
       auswahl('Sortierung', [['groesse', 'Größte zuerst'], ['alt', 'Älteste zuerst'], ['neu', 'Neueste zuerst'], ['name', 'Nach Name']], sortierung, v => { sortierung = v; }), wahl()),
@@ -365,20 +504,20 @@ function listenSeite() {
 }
 function zeige() {
   const kann = 'showDirectoryPicker' in window && window.isSecureContext;
-  document.querySelectorAll('nav button').forEach(b => b.dataset.seite === seite ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#inhalt').replaceChildren(...(!kann ? [el('h1', {}, 'Bitte in Chrome am Computer öffnen'), absatz('Dieser Browser kann keine Ordner öffnen. Auf einem Chromebook oder in Chrome und Edge am PC funktioniert es.', 'vor')] : seite === 'start' ? startSeite() : listenSeite()).filter(Boolean));
+  document.querySelectorAll('nav button').forEach(b => b.dataset.seite === (seite === 'gross' ? 'doppelt' : seite) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('#inhalt').replaceChildren(...(!kann ? [el('h1', {}, 'Bitte in Chrome am Computer öffnen'), absatz('Dieser Browser kann keine Ordner öffnen. Auf einem Chromebook oder in Chrome und Edge am PC funktioniert es.', 'vor')] : ({ start: startSeite, sicherung: sicherungSeite, passwort: passwortSeite, geraet: geraetSeite, netz: netzSeite }[seite] || listenSeite)()).filter(Boolean));
   zeichneListe(); leiste();
 }
 // Beim Wechseln wird die Auswahl geleert, damit nie etwas Unsichtbares gelöscht wird
 function gehe(s, a = '') { seite = s; art = a; suche = ''; gezeigt = SEITE; gewaehlt.clear(); zeige(); $('#inhalt').scrollTop = 0; $('#inhalt').focus(); }
 
-document.querySelectorAll('nav button').forEach(b => { b.onclick = () => gehe(b.dataset.seite); });
-$('#loeschen').onclick = loesche; $('#sichern').onclick = sichere; $('#version').textContent = VERSION;
+$('nav').append(...NAV.flatMap(([g, l]) => [g ? el('div', { class: 'gruppe' }, g) : null, ...l.map(([id, sy, t]) => { const b = el('button', { type: 'button', onclick: () => gehe(id) }, svg(SYMBOLE[sy]), t); b.dataset.seite = id; return b; })]).filter(Boolean));
+$('#loeschen').onclick = loesche; $('#sichern').onclick = () => sichere([...gewaehlt]); $('#version').textContent = VERSION;
 addEventListener('beforeunload', e => { if (arbeitet) e.preventDefault(); });
 let einladung = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); einladung = e; $('#installieren').hidden = false; });
 addEventListener('appinstalled', () => { $('#installieren').hidden = true; });
 $('#installieren').onclick = async () => { if (einladung) { await einladung.prompt(); einladung = null; $('#installieren').hidden = true; } };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=' + VERSION).catch(() => {});
 zeige();
 lager(s => s.get('zuletzt')).then(l => { gemerkte = l || []; if (gemerkte.length && !quellen.length && seite === 'start') zeige(); }).catch(() => {});

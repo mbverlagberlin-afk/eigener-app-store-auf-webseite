@@ -5,21 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; media-src blob:; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Rundumheld für Chromebook</title>
-<meta name="description" content="Findet große und doppelte Dateien auf deinem Chromebook, löscht sie auf Wunsch und sichert Dateien auf einen USB-Stick.">
+<meta name="description" content="Aufräumen, Sicherung auf USB-Stick, Passwörter, Netzwerk und Geräteinfos für dein Chromebook.">
 <meta name="theme-color" content="#14263f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 </head>
 <body>
 <aside>
-  <div class="marke"><img src="logo.svg" alt="" width="44" height="44"><div><strong>Rundumheld</strong><span>für Chromebook</span></div></div>
-  <nav aria-label="Bereiche">
-    <button type="button" data-seite="start">Übersicht</button>
-    <button type="button" data-seite="alle">Alle Dateien</button>
-    <button type="button" data-seite="gross">Große Dateien</button>
-    <button type="button" data-seite="doppelt">Doppelte Dateien</button>
-  </nav>
+  <div class="marke"><img src="logo.svg" alt="" width="44" height="44"><div><strong>Rundumheld</strong><span>Für dein Chromebook</span></div></div>
+  <nav aria-label="Bereiche"></nav>
   <div class="unten"><button type="button" id="installieren" class="haupt" hidden>App installieren</button><p>Version <span id="version"></span><br><a href="https://oneberlinmedia.de/impressum/" target="_blank" rel="noopener">Impressum</a> <a href="https://oneberlinmedia.de/datenschutzerklaerung/" target="_blank" rel="noopener">Datenschutz</a></p></div>
 </aside>
 <div class="rechts">
@@ -27,6 +22,6 @@
   <div id="leiste" hidden><b id="wahl" aria-live="polite"></b><button type="button" id="sichern">Auf USB-Stick sichern</button><button type="button" id="loeschen" class="rot">Löschen</button></div>
 </div>
 <dialog id="dialog"></dialog>
-<script src="app.js"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

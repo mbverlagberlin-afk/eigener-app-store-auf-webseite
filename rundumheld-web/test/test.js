@@ -47,8 +47,8 @@ const server = http.createServer((q, a) => {
   await klick('Abbrechen', dlg); assert.ok((await namen('quelle')).includes('Urlaub/Film Kopie.mp4')); console.log('OK abbrechen löscht nichts');
   await klick('Löschen'); await klick('Endgültig löschen', dlg); await titel('1 Datei gelöscht'); await dlg.getByText('Das Original fehlt').waitFor(); await klick('Schließen', dlg);
   let n = await namen('quelle'); assert.ok(n.includes('Film.mp4') && n.includes('Urlaub/Film anders.mp4') && n.includes('Urlaub/Brief (1).txt') && !n.includes('Urlaub/Film Kopie.mp4')); console.log('OK doppelte löschen');
-  await klick('Große Dateien'); assert.equal(await s.locator('.datei').count(), 1); console.log('OK große Dateien');
-  await klick('Alle Dateien'); await klick('Alles auswählen'); await s.getByRole('searchbox').fill('notiz');
+  await klick('Doppelt und groß'); await klick('Große Dateien'); assert.equal(await s.locator('.datei').count(), 1); console.log('OK große Dateien');
+  await klick('Aufräumen'); await klick('Alles auswählen'); await s.getByRole('searchbox').fill('notiz');
   assert.ok(await s.locator('#leiste').isHidden()); assert.equal(await s.locator('.datei').count(), 1); await s.getByRole('searchbox').fill(''); console.log('OK Suche leert die Auswahl');
   await klick('Bild.png ansehen'); await s.waitForFunction(() => document.querySelector('#dialog img')?.naturalWidth === 300); await klick('Schließen', dlg); console.log('OK ansehen');
   // Ziel im aufgeräumten Ordner wird abgelehnt
@@ -63,9 +63,16 @@ const server = http.createServer((q, a) => {
   assert.deepEqual(await namen('quelle'), ['.geheim', 'Urlaub/Notiz.txt']); console.log('OK alles löschen, Geändertes bleibt');
   // Einzeln geöffnete Datei löschen
   await s.reload(); await s.evaluate(async () => { const w = await navigator.storage.getDirectory(), q = await w.getDirectoryHandle('Eigene'), h = await (await q.getDirectoryHandle('Urlaub')).getFileHandle('Notiz.txt'); window.q2 = q; window.showOpenFilePicker = async () => [h]; });
-  await klick('Einzelne Dateien öffnen'); await s.getByRole('heading', { name: /^1 Datei/ }).waitFor(); await klick('Alle Dateien'); await klick('Alles auswählen'); await klick('Löschen'); await klick('Endgültig löschen', dlg); await titel('1 Datei gelöscht'); await klick('Schließen', dlg);
+  await klick('Einzelne Dateien öffnen'); await s.getByRole('heading', { name: /^1 Datei/ }).waitFor(); await klick('Aufräumen'); await klick('Alles auswählen'); await klick('Löschen'); await klick('Endgültig löschen', dlg); await titel('1 Datei gelöscht'); await klick('Schließen', dlg);
   assert.deepEqual(await s.evaluate(async () => { const r = []; for await (const h of (await q2.getDirectoryHandle('Urlaub')).values()) r.push(h.name); return r; }), []); console.log('OK einzelne Datei löschen');
-  await s.evaluate(() => navigator.serviceWorker.ready); await s.waitForTimeout(500); await k.setOffline(true); await s.reload(); await s.getByRole('heading', { name: /Schaff Platz/ }).waitFor(); await k.setOffline(false); console.log('OK ohne Internet');
+  await s.evaluate(() => navigator.serviceWorker.ready); await s.waitForTimeout(500); await k.setOffline(true); await s.reload(); await s.getByRole('heading', { name: 'Übersicht' }).waitFor(); await k.setOffline(false); console.log('OK ohne Internet');
+  // Neue Seiten
+  await klick('Passwörter'); const pws = new Set();
+  for (let i = 0; i < 20; i++) { const x = await s.locator('.passwort').textContent(); assert.ok(x.length === 16 && /[a-z]/.test(x) && /[A-Z]/.test(x) && /\d/.test(x) && /[^a-zA-Z0-9]/.test(x), x); pws.add(x); await klick('Neu'); }
+  assert.equal(pws.size, 20); await s.locator('#pwsonder').uncheck(); await s.locator('#pwlang').fill('8'); assert.match(await s.locator('.passwort').textContent(), /^[a-zA-Z0-9]{8}$/); await s.getByText('Für wichtige Konten zu kurz').waitFor(); await bild('8-passwort'); console.log('OK Passwörter');
+  await klick('Netzwerk'); await klick('Verbindung testen'); await s.getByText('Du bist online').waitFor(); await bild('9-netz'); await k.setOffline(true); await klick('Noch einmal'); await s.getByText('Keine Verbindung').waitFor(); await k.setOffline(false); console.log('OK Netzwerk');
+  await klick('Mein Gerät'); await s.getByText('Bildpunkte').waitFor(); await bild('10-geraet'); console.log('OK Mein Gerät');
+  await klick('Sicherung'); await s.getByText(/Dateien gesichert, .*Ziel: Stick/).waitFor(); await bild('11-sicherung'); console.log('OK Sicherung');
   await s.setViewportSize({ width: 390, height: 800 }); assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await bild('7-schmal');
   const cdp = await k.newCDPSession(s), inst = await cdp.send('Page.getInstallabilityErrors'); console.log('Installierbar:', JSON.stringify(inst.installabilityErrors));
   assert.deepEqual(fehler.filter(f => !/ERR_INTERNET_DISCONNECTED/.test(f)), []); console.log('Alles bestanden'); await b.close(); server.close();
